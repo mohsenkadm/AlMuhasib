@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models.SalesRep;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -205,27 +206,78 @@ public partial class SalesRepStatementViewModel : ReportViewModelBase
     {
         try
         {
+            var repName = SelectedSalesRep?.Name ?? "—";
             if (SelectedTabIndex == 0)
             {
-                var cols = new[] { "الفاتورة", "التاريخ", "العميل", "الصافي", "المدفوع", "المتبقي", "العمولة" };
-                IList<object[]> rows = _allInvoices.Select(r => new object[]
+                CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
                 {
-                    r.InvoiceNumber, r.Date.ToString("yyyy/MM/dd"), r.CustomerName,
-                    r.NetAmount.ToString("N0"), r.PaidAmount.ToString("N0"),
-                    r.RemainingAmount.ToString("N0"), r.CommissionAmount.ToString("N0")
-                }).ToList();
-                _exportService.PrintTable($"كشف حساب المندوب — فواتير — {SelectedSalesRep?.Name}", cols, rows);
+                    Title = $"كشف حساب المندوب — فواتير — {repName}",
+                    From = DateFrom,
+                    To = DateTo,
+                    PillText = "كشف مندوب",
+                    FilterRows =
+                    [
+                        ("المندوب", repName),
+                        ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                        ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—")
+                    ],
+                    SummaryRows =
+                    [
+                        ("عدد الفواتير", _allInvoices.Count.ToString("N0")),
+                        ("المبيعات", TotalSales),
+                        ("التحصيل", TotalCollections),
+                        ("العمولات", TotalCommissions)
+                    ],
+                    LeftPillLabel = "المبيعات",
+                    LeftPillValue = TotalSales,
+                    RightPillLabel = "العمولات",
+                    RightPillValue = TotalCommissions,
+                    TableTitle = "فواتير المندوب",
+                    Columns = ["الفاتورة", "التاريخ", "العميل", "الصافي", "المدفوع", "المتبقي", "العمولة"],
+                    ColumnWeights = [1.3, 1.1, 1.6, 1.1, 1.1, 1.1, 1.1],
+                    Rows = _allInvoices.Select(r => new[]
+                    {
+                        r.InvoiceNumber, r.Date.ToString("yyyy/MM/dd"), r.CustomerName,
+                        r.NetAmount.ToString("N0"), r.PaidAmount.ToString("N0"),
+                        r.RemainingAmount.ToString("N0"), r.CommissionAmount.ToString("N0")
+                    }).ToList()
+                });
             }
             else
             {
-                var cols = new[] { "الفاتورة", "التاريخ", "العميل", "النوع", "العمولة", "المتبقي" };
-                IList<object[]> rows = _allCommissions.Select(r => new object[]
+                CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
                 {
-                    r.InvoiceNumber, r.InvoiceDate.ToString("yyyy/MM/dd"), r.CustomerName,
-                    SalesRepCommissionTypeLabels.Get(r.CommissionType),
-                    r.CommissionAmount.ToString("N0"), r.UnpaidAmount.ToString("N0")
-                }).ToList();
-                _exportService.PrintTable($"كشف حساب المندوب — عمولات — {SelectedSalesRep?.Name}", cols, rows);
+                    Title = $"كشف حساب المندوب — عمولات — {repName}",
+                    From = DateFrom,
+                    To = DateTo,
+                    PillText = "كشف مندوب",
+                    FilterRows =
+                    [
+                        ("المندوب", repName),
+                        ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                        ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—")
+                    ],
+                    SummaryRows =
+                    [
+                        ("عدد العمولات", _allCommissions.Count.ToString("N0")),
+                        ("المبيعات", TotalSales),
+                        ("التحصيل", TotalCollections),
+                        ("العمولات", TotalCommissions)
+                    ],
+                    LeftPillLabel = "العمولات",
+                    LeftPillValue = TotalCommissions,
+                    RightPillLabel = "التحصيل",
+                    RightPillValue = TotalCollections,
+                    TableTitle = "عمولات المندوب",
+                    Columns = ["الفاتورة", "التاريخ", "العميل", "النوع", "العمولة", "المتبقي"],
+                    ColumnWeights = [1.3, 1.1, 1.8, 1.3, 1.1, 1.1],
+                    Rows = _allCommissions.Select(r => new[]
+                    {
+                        r.InvoiceNumber, r.InvoiceDate.ToString("yyyy/MM/dd"), r.CustomerName,
+                        SalesRepCommissionTypeLabels.Get(r.CommissionType),
+                        r.CommissionAmount.ToString("N0"), r.UnpaidAmount.ToString("N0")
+                    }).ToList()
+                });
             }
         }
         catch (Exception ex)

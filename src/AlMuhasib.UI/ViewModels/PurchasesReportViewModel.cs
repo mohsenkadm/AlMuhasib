@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -395,16 +397,54 @@ public partial class PurchasesReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "رقم الفاتورة", "النوع", "التاريخ", "المورد", "المخزن", "طريقة الدفع", "المبلغ", "الخصم", "الصافي", "المدفوع", "المتبقي" };
-        var rows = _allRows.Select(r => new object[]
+        try
         {
-            r.InvoiceNumber, r.InvoiceTypeLabel, r.Date.ToString("yyyy/MM/dd"), r.SupplierName, r.WarehouseName, r.PaymentMethod,
-            r.TotalAmount.ToString("N0"), r.Discount.ToString("N0"), r.NetAmount.ToString("N0"),
-            r.PaidAmount.ToString("N0"), r.RemainingAmount.ToString("N0")
-        }).ToList();
-        rows.Add(new object[] { "الإجمالي", "", "", "", "", "", _allRows.Sum(r => r.TotalAmount).ToString("N0"), _allRows.Sum(r => r.Discount).ToString("N0"), _allRows.Sum(r => r.NetAmount).ToString("N0"), _allRows.Sum(r => r.PaidAmount).ToString("N0"), _allRows.Sum(r => r.RemainingAmount).ToString("N0") });
-        _exportService.PrintTable("تقرير المشتريات", cols, rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = PurchasesReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "تقرير المشتريات",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private PurchasesReportPrintModel BuildPrintModel()
+    {
+        var supplierName = SelectedSupplierId is int sid
+            ? Suppliers.FirstOrDefault(s => s.Id == sid)?.Name ?? "الكل"
+            : "الكل";
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new PurchasesReportPrintModel
+        {
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            SupplierName = supplierName,
+            WarehouseName = warehouseName,
+            PaymentMethodName = SelectedPaymentMethodItem?.Label ?? "الكل",
+            TotalPurchasesText = TotalPurchases,
+            TotalPurchasesUsdText = ShowTotalPurchasesUsd ? TotalPurchasesUsd : null,
+            InvoiceCountText = InvoiceCount,
+            AverageInvoiceText = AverageInvoice,
+            TodayPurchasesText = TodayPurchases,
+            TodayPurchasesUsdText = ShowTodayPurchasesUsd ? TodayPurchasesUsd : null,
+            NetTotalText = FormatCurrency(_allRows.Sum(r => r.NetAmount)),
+            RemainingTotalText = FormatCurrency(_allRows.Sum(r => r.RemainingAmount)),
+            Rows = _allRows
+        };
     }
 }

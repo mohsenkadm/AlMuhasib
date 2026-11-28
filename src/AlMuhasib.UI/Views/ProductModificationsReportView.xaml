@@ -52,14 +52,7 @@
                 </Grid>
             </Border>
             <WrapPanel Margin="0,12,0,0">
-                <DatePicker Width="140" Margin="0,0,8,8"
-                            md:HintAssist.Hint="من تاريخ التعديل"
-                            Style="{StaticResource FilledDatePicker}"
-                            SelectedDate="{Binding DateFrom}"/>
-                <DatePicker Width="140" Margin="0,0,8,8"
-                            md:HintAssist.Hint="إلى تاريخ التعديل"
-                            Style="{StaticResource FilledDatePicker}"
-                            SelectedDate="{Binding DateTo}"/>
+                <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 <ComboBox Width="160" Margin="0,0,8,8"
                           md:HintAssist.Hint="المعدِّل"
                           Style="{StaticResource FilledComboBox}"

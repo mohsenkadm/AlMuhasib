@@ -1,5 +1,6 @@
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
+using AlMuhasib.Core.Models;
 
 namespace AlMuhasib.Core.Interfaces.Services;
 
@@ -63,6 +64,20 @@ public interface IProductService
         int page,
         int pageSize,
         string? searchTerm = null,
+        CancellationToken ct = default);
+
+    /// <summary>بحث خفيف بالاسم أو الباركود ضمن الفرع الحالي، بعدد محدود وبدون تحميل الكتالوج.</summary>
+    Task<IReadOnlyList<Product>> SearchVisibleLiteAsync(string term, int take = 30, CancellationToken ct = default);
+
+    /// <summary>معرّف واسم وباركود المنتجات الظاهرة. للاستيراد فقط، وليس لربطها بواجهة.</summary>
+    Task<IReadOnlyList<Product>> GetVisibleIdentityAsync(CancellationToken ct = default);
+
+    /// <summary>صفحة خفيفة من المنتجات الظاهرة، مع اسم الصنف، للبحث والتعديل الجماعي.</summary>
+    Task<(IReadOnlyList<ProductCatalogRow> Items, int TotalCount)> GetVisibleCatalogPageAsync(
+        int page,
+        int pageSize,
+        string? searchTerm = null,
+        IReadOnlyCollection<int>? categoryIds = null,
         CancellationToken ct = default);
 
     /// <summary>هل المنتج ظاهر في الفرع؟ منتجات بلا أي ربط تُعامل كظاهرة (توافق قديم).</summary>

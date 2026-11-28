@@ -215,14 +215,7 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
 
-                            <DatePicker Grid.Column="1" SelectedDate="{Binding DateFrom}"
-                                        Style="{StaticResource FilledDatePicker}"
-                                        materialDesign:HintAssist.Hint="من تاريخ"
-                                        Width="140" Margin="0,0,8,0"/>
-                            <DatePicker Grid.Column="2" SelectedDate="{Binding DateTo}"
-                                        Style="{StaticResource FilledDatePicker}"
-                                        materialDesign:HintAssist.Hint="إلى تاريخ"
-                                        Width="140" Margin="0,0,12,0"/>
+                            <controls:DateRangePicker Grid.Column="1" DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
 
                             <Button Grid.Column="3" Content="عرض الملف"
                                     Style="{StaticResource PrimaryButton}"

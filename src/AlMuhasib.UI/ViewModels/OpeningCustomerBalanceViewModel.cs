@@ -7,6 +7,7 @@ using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
@@ -638,18 +639,42 @@ public partial class OpeningCustomerBalanceViewModel : ViewModelBase
                 ? ColumnFilterEngine.Apply(allResult.Items, ColumnFilters).ToList()
                 : allResult.Items.ToList();
 
-            var columns = new[] { "رقم", "العميل", "الهاتف", "المبلغ", "المتبقي", "التاريخ", "ملاحظات" };
-            IList<object[]> rows = rowsData.Select(r => new object[]
+            var totalAmount = rowsData.Sum(r => r.Amount);
+            var totalRemaining = rowsData.Sum(r => r.RemainingAmount);
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.InvoiceNumber,
-                r.PartyName,
-                r.Phone ?? string.Empty,
-                r.Amount.ToString("N0"),
-                r.RemainingAmount.ToString("N0"),
-                r.Date.ToString("yyyy/MM/dd"),
-                r.UserNotes
-            }).ToList();
-            _exportService.PrintTable("أرصدة العملاء الافتتاحية", columns, rows);
+                Title = "أرصدة العملاء الافتتاحية",
+                PillText = "أرصدة افتتاحية",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim()),
+                    ("فلاتر الأعمدة", MasterDataColumnFilterHelper.HasActiveColumnFilters(ColumnFilters) ? "مفعّلة" : "—")
+                ],
+                SummaryRows =
+                [
+                    ("عدد السجلات", rowsData.Count.ToString("N0")),
+                    ("إجمالي المبلغ", totalAmount.ToString("N0")),
+                    ("إجمالي المتبقي", totalRemaining.ToString("N0"))
+                ],
+                LeftPillLabel = "إجمالي المبلغ",
+                LeftPillValue = totalAmount.ToString("N0"),
+                RightPillLabel = "المتبقي",
+                RightPillValue = totalRemaining.ToString("N0"),
+                TableTitle = "تفاصيل الأرصدة الافتتاحية",
+                Columns = ["رقم", "العميل", "الهاتف", "المبلغ", "المتبقي", "التاريخ", "ملاحظات"],
+                ColumnWeights = [1.0, 2.0, 1.3, 1.2, 1.2, 1.1, 1.8],
+                Rows = rowsData.Select(r => new[]
+                {
+                    r.InvoiceNumber,
+                    r.PartyName,
+                    r.Phone ?? string.Empty,
+                    r.Amount.ToString("N0"),
+                    r.RemainingAmount.ToString("N0"),
+                    r.Date.ToString("yyyy/MM/dd"),
+                    r.UserNotes
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

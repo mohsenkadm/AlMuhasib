@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -93,10 +94,48 @@ public partial class ExpensesReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "نوع المصروف", "المبلغ", "الصندوق", "ملاحظات", "بواسطة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.ExpenseTypeName, r.Amount, r.CashBoxName, r.Notes, r.CreatedBy }).ToList();
-        _exportService.PrintTable("تقرير المصاريف", cols, rows);
+        var type = SelectedExpenseTypeId is null
+            ? "الكل"
+            : ExpenseTypes.FirstOrDefault(t => t.Id == SelectedExpenseTypeId)?.Name ?? "—";
+        var cashBox = SelectedCashBoxId is null
+            ? "الكل"
+            : CashBoxes.FirstOrDefault(c => c.Id == SelectedCashBoxId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تقرير المصاريف",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "مصاريف الفترة",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("نوع المصروف", type),
+                ("الصندوق", cashBox)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي المصاريف", TotalExpenses),
+                ("مصاريف اليوم", TodayExpenses),
+                ("مصاريف الشهر", MonthExpenses),
+                ("أعلى نوع", TopExpenseType)
+            ],
+            LeftPillLabel = "الإجمالي",
+            LeftPillValue = TotalExpenses,
+            RightPillLabel = "مصاريف الشهر",
+            RightPillValue = MonthExpenses,
+            TableTitle = "تفاصيل المصاريف",
+            Columns = ["التاريخ", "نوع المصروف", "المبلغ", "الصندوق", "ملاحظات", "بواسطة"],
+            ColumnWeights = [1.2, 1.5, 1.2, 1.3, 2.0, 1.2],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.ExpenseTypeName, MoneyCell(r.Amount),
+                r.CashBoxName, r.Notes ?? "", r.CreatedBy ?? ""
+            }).ToList()
+        });
     }
 }

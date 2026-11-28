@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -113,17 +114,47 @@ public partial class InstallmentAgingReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "العميل", "الهاتف", "الخطة", "العملة", "الاستحقاق", "المبلغ", "المتبقي", "أيام التأخير", "الفئة" };
-        var rows = _allRows.Select(r => new object[]
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var summary = new List<(string, string)>
         {
-            r.CustomerName, r.Phone, r.PlanNumber, r.CurrencyLabel,
-            r.DueDate.ToString("yyyy/MM/dd"),
-            r.Currency == AccountingCurrency.USD ? r.Amount.ToString("N2") : r.Amount.ToString("N0"),
-            r.Currency == AccountingCurrency.USD ? r.RemainingAmount.ToString("N2") : r.RemainingAmount.ToString("N0"),
-            r.DaysOverdue, r.AgingBucket
-        }).ToList();
-        _exportService.PrintTable("أعمار ذمم الأقساط", cols, rows);
+            ("إجمالي المتبقي", TotalOutstanding),
+            ("عدد الأقساط", InstallmentCount),
+            ("عدد العملاء", CustomerCount)
+        };
+        if (ShowTotalOutstandingUsd)
+            summary.Insert(1, ("المتبقي بالدولار", TotalOutstandingUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "أعمار ذمم الأقساط",
+            From = AsOfDate,
+            To = AsOfDate,
+            PillText = "حتى تاريخ التقرير",
+            FilterRows =
+            [
+                ("حتى تاريخ", AsOfDate.ToString("yyyy/MM/dd")),
+                ("العميل", customer)
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "إجمالي المتبقي",
+            LeftPillValue = TotalOutstanding,
+            RightPillLabel = "عدد الأقساط",
+            RightPillValue = InstallmentCount,
+            TableTitle = "تفاصيل أعمار الذمم",
+            Columns = ["العميل", "الهاتف", "الخطة", "العملة", "الاستحقاق", "المبلغ", "المتبقي", "أيام التأخير", "الفئة"],
+            ColumnWeights = [2.2, 1.2, 1.1, 0.8, 1.1, 1.1, 1.1, 1.0, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.CustomerName, r.Phone, r.PlanNumber, r.CurrencyLabel,
+                r.DueDate.ToString("yyyy/MM/dd"),
+                r.Currency == AccountingCurrency.USD ? r.Amount.ToString("N2") : r.Amount.ToString("N0"),
+                r.Currency == AccountingCurrency.USD ? r.RemainingAmount.ToString("N2") : r.RemainingAmount.ToString("N0"),
+                r.DaysOverdue.ToString(), r.AgingBucket
+            }).ToList()
+        });
     }
 }

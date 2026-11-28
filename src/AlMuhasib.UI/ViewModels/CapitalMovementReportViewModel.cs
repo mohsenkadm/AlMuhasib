@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -87,10 +88,39 @@ public partial class CapitalMovementReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "النوع", "المبلغ", "ملاحظات", "بواسطة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.TypeDisplay, r.Amount, r.Notes, r.CreatedBy }).ToList();
-        _exportService.PrintTable("حركة رأس المال", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "حركة رأس المال",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "حركة رأس المال والتسويات",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows =
+            [
+                ("رأس المال (حقوق الملكية)", EquityCapital),
+                ("رأس المال الابتدائي", InitialCapital),
+                ("التسويات", Adjustments),
+                ("رصيد الأرباح الافتتاحي", ProfitOpening)
+            ],
+            LeftPillLabel = "حقوق الملكية",
+            LeftPillValue = EquityCapital,
+            RightPillLabel = "التسويات",
+            RightPillValue = Adjustments,
+            TableTitle = "تفاصيل حركة رأس المال",
+            Columns = ["التاريخ", "النوع", "المبلغ", "ملاحظات", "بواسطة"],
+            ColumnWeights = [1.3, 1.5, 1.3, 2.6, 1.3],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.TypeDisplay, MoneyCell(r.Amount),
+                r.Notes ?? "", r.CreatedBy ?? ""
+            }).ToList()
+        });
     }
 }

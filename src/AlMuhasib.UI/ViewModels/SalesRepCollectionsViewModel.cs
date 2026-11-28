@@ -5,6 +5,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
@@ -455,18 +456,41 @@ public partial class SalesRepCollectionsViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.SalesRepCollections.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "المندوب", "العميل", "المبلغ", "التاريخ", "رقم الوصل", "المسلّم", "المتبقي" };
-            IList<object[]> rows = allItems.Select(MapRow).Select(r => new object[]
+            var mapped = allItems.Select(MapRow).ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.SalesRepresentativeName,
-                r.CustomerName,
-                r.Amount.ToString("N0"),
-                r.CollectionDate.ToString("yyyy/MM/dd"),
-                r.ReceiptNumber ?? "",
-                r.HandedOverAmount.ToString("N0"),
-                r.PendingHandoverAmount.ToString("N0")
-            }).ToList();
-            _exportService.PrintTable("تحصيلات المندوبين", columns, rows);
+                Title = "تحصيلات المندوبين",
+                PillText = "تحصيلات",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد السجلات", mapped.Count.ToString("N0")),
+                    ("إجمالي المبلغ", mapped.Sum(r => r.Amount).ToString("N0")),
+                    ("المسلّم", mapped.Sum(r => r.HandedOverAmount).ToString("N0")),
+                    ("المتبقي", mapped.Sum(r => r.PendingHandoverAmount).ToString("N0"))
+                ],
+                LeftPillLabel = "إجمالي المبلغ",
+                LeftPillValue = mapped.Sum(r => r.Amount).ToString("N0"),
+                RightPillLabel = "المتبقي",
+                RightPillValue = mapped.Sum(r => r.PendingHandoverAmount).ToString("N0"),
+                TableTitle = "تفاصيل التحصيلات",
+                Columns = ["المندوب", "العميل", "المبلغ", "التاريخ", "رقم الوصل", "المسلّم", "المتبقي"],
+                ColumnWeights = [1.5, 1.5, 1.1, 1.1, 1.1, 1.1, 1.1],
+                Rows = mapped.Select(r => new[]
+                {
+                    r.SalesRepresentativeName,
+                    r.CustomerName,
+                    r.Amount.ToString("N0"),
+                    r.CollectionDate.ToString("yyyy/MM/dd"),
+                    r.ReceiptNumber ?? "",
+                    r.HandedOverAmount.ToString("N0"),
+                    r.PendingHandoverAmount.ToString("N0")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

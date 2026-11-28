@@ -6,6 +6,7 @@ using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 
 namespace AlMuhasib.UI.ViewModels;
@@ -147,16 +148,37 @@ public partial class CapitalAdjustmentViewModel : ViewModelBase
     private void PrintCapital()
     {
         if (Entries.Count == 0) return;
-        var cols = new[] { "التاريخ", "النوع", "المبلغ", "الملاحظات", "بواسطة" };
-        var rows = Entries.Select(e => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            e.Date.ToString("yyyy/MM/dd"),
-            e.TypeDisplay,
-            e.Amount.ToString("N0"),
-            e.Notes,
-            e.CreatedBy
-        }).ToList();
-        _exportService.PrintTable("رأس المال والتسويات", cols, (IList<object[]>)rows);
+            Title = "رأس المال والتسويات",
+            PillText = "رأس المال",
+            FilterRows =
+            [
+                ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm"))
+            ],
+            SummaryRows =
+            [
+                ("عدد القيود", Entries.Count.ToString("N0")),
+                ("رأس المال الابتدائي", InitialCapital.ToString("N0")),
+                ("إجمالي التسويات", TotalAdjustments.ToString("N0")),
+                ("رأس المال الحالي", CurrentCapital.ToString("N0"))
+            ],
+            LeftPillLabel = "رأس المال الابتدائي",
+            LeftPillValue = InitialCapital.ToString("N0"),
+            RightPillLabel = "رأس المال الحالي",
+            RightPillValue = CurrentCapital.ToString("N0"),
+            TableTitle = "تفاصيل القيود",
+            Columns = ["التاريخ", "النوع", "المبلغ", "الملاحظات", "بواسطة"],
+            ColumnWeights = [1.2, 1.4, 1.2, 2.2, 1.4],
+            Rows = Entries.Select(e => new[]
+            {
+                e.Date.ToString("yyyy/MM/dd"),
+                e.TypeDisplay,
+                e.Amount.ToString("N0"),
+                e.Notes,
+                e.CreatedBy
+            }).ToList()
+        });
     }
 
     public override async Task InitializeAsync()

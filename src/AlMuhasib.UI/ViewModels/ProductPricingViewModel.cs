@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
@@ -25,7 +26,6 @@ public partial class ProductPricingViewModel : ViewModelBase
     private readonly IProductService _productService;
 
     public ObservableCollection<ProductPriceEditRow> Rows { get; } = [];
-    public ObservableCollection<Product> Products { get; } = [];
     public ObservableCollection<PricingType> PricingTypes { get; } = [];
     public ObservableCollection<Category> Categories { get; } = [];
 
@@ -50,6 +50,9 @@ public partial class ProductPricingViewModel : ViewModelBase
     private System.Timers.Timer? _debounceTimer;
     private readonly HashSet<int> _dirtyIds = [];
     private readonly HashSet<ProductPriceEditRow> _newRows = [];
+    private int _loadVersion;
+    private bool _suppressAutoReload;
+    private const int ProductSuggestionLimit = 30;
 
     public ProductPricingViewModel(
         IProductPriceService productPriceService,
@@ -81,7 +84,15 @@ public partial class ProductPricingViewModel : ViewModelBase
         {
             LoadPermissions(_currentUserService, "ProductPricing");
             await _pricingTypeService.EnsureDefaultExistsAsync();
-            await LoadLookupsAsync();
+            _suppressAutoReload = true;
+            try
+            {
+                await LoadLookupsAsync();
+            }
+            finally
+            {
+                _suppressAutoReload = false;
+            }
             await LoadAsync();
         }
         finally
@@ -92,10 +103,6 @@ public partial class ProductPricingViewModel : ViewModelBase
 
     private async Task LoadLookupsAsync()
     {
-        Products.Clear();
-        foreach (var p in (await _productService.GetVisibleInCurrentBranchAsync()).OrderBy(p => p.Name))
-            Products.Add(p);
-
         PricingTypes.Clear();
         foreach (var t in await _pricingTypeService.GetActiveAsync())
             PricingTypes.Add(t);
@@ -110,19 +117,26 @@ public partial class ProductPricingViewModel : ViewModelBase
 
     private async Task LoadAsync()
     {
-        decimal? minSale = ParseDecimal(MinSalePriceText);
-        decimal? maxSale = ParseDecimal(MaxSalePriceText);
-        decimal? minPurchase = ParseDecimal(MinPurchasePriceText);
-        decimal? maxPurchase = ParseDecimal(MaxPurchasePriceText);
-        int? categoryId = FilterCategory is { Id: > 0 } ? FilterCategory.Id : null;
-        int? pricingTypeId = FilterPricingType?.Id;
+        var version = ++_loadVersion;
+        if (CurrentPage < 1)
+            CurrentPage = 1;
 
-        var (items, totalCount) = await _productPriceService.GetPagedAsync(
-            CurrentPage, PageSize, SearchText, null, pricingTypeId, categoryId,
-            minSale, maxSale, minPurchase, maxPurchase);
+        var (items, totalCount) = await QueryPricesAsync(CurrentPage, PageSize);
+        if (version != _loadVersion)
+            return;
 
         TotalCount = totalCount;
         TotalPages = PaginationHelper.ComputeTotalPages(totalCount, PageSize);
+        if (totalCount > 0 && CurrentPage > TotalPages)
+        {
+            CurrentPage = TotalPages;
+            (items, totalCount) = await QueryPricesAsync(CurrentPage, PageSize);
+            if (version != _loadVersion)
+                return;
+            TotalCount = totalCount;
+            TotalPages = PaginationHelper.ComputeTotalPages(totalCount, PageSize);
+        }
+
         PaginationText = PaginationHelper.BuildPaginationText(totalCount, CurrentPage, PageSize);
 
         Rows.Clear();
@@ -132,11 +146,30 @@ public partial class ProductPricingViewModel : ViewModelBase
 
         foreach (var item in items)
         {
-            var row = ProductPriceEditRow.FromEntity(item, Products, PricingTypes);
+            var row = ProductPriceEditRow.FromEntity(item, PricingTypes, SearchProductsAsync);
             row.Changed += OnRowChanged;
             Rows.Add(row);
         }
     }
+
+    private Task<(IEnumerable<ProductPrice> Items, int TotalCount)> QueryPricesAsync(int page, int pageSize)
+    {
+        int? categoryId = FilterCategory is { Id: > 0 } ? FilterCategory.Id : null;
+        return _productPriceService.GetPagedAsync(
+            page,
+            pageSize,
+            SearchText,
+            null,
+            FilterPricingType?.Id,
+            categoryId,
+            ParseDecimal(MinSalePriceText),
+            ParseDecimal(MaxSalePriceText),
+            ParseDecimal(MinPurchasePriceText),
+            ParseDecimal(MaxPurchasePriceText));
+    }
+
+    private Task<IReadOnlyList<Product>> SearchProductsAsync(string term, CancellationToken ct) =>
+        _productService.SearchVisibleLiteAsync(term, ProductSuggestionLimit, ct);
 
     private void OnRowChanged(ProductPriceEditRow row)
     {
@@ -150,15 +183,29 @@ public partial class ProductPricingViewModel : ViewModelBase
     private static decimal? ParseDecimal(string? text) =>
         decimal.TryParse(text?.Trim(), out var value) ? value : null;
 
-    partial void OnSearchTextChanged(string value) => DebounceReload();
-    partial void OnFilterCategoryChanged(Category? value) => DebounceReload();
-    partial void OnFilterPricingTypeChanged(PricingType? value) => DebounceReload();
+    partial void OnSearchTextChanged(string value)
+    {
+        if (!_suppressAutoReload)
+            DebounceReload();
+    }
+
+    partial void OnFilterCategoryChanged(Category? value)
+    {
+        if (!_suppressAutoReload)
+            DebounceReload();
+    }
+
+    partial void OnFilterPricingTypeChanged(PricingType? value)
+    {
+        if (!_suppressAutoReload)
+            DebounceReload();
+    }
 
     private void DebounceReload()
     {
         _debounceTimer?.Stop();
         _debounceTimer?.Dispose();
-        _debounceTimer = new System.Timers.Timer(350);
+        _debounceTimer = new System.Timers.Timer(220);
         _debounceTimer.Elapsed += async (_, _) =>
         {
             _debounceTimer?.Stop();
@@ -175,14 +222,23 @@ public partial class ProductPricingViewModel : ViewModelBase
     [RelayCommand]
     private async Task ClearFilters()
     {
-        SearchText = string.Empty;
-        FilterCategory = Categories.FirstOrDefault();
-        FilterPricingType = null;
-        MinSalePriceText = string.Empty;
-        MaxSalePriceText = string.Empty;
-        MinPurchasePriceText = string.Empty;
-        MaxPurchasePriceText = string.Empty;
-        CurrentPage = 1;
+        _suppressAutoReload = true;
+        try
+        {
+            SearchText = string.Empty;
+            FilterCategory = Categories.FirstOrDefault();
+            FilterPricingType = null;
+            MinSalePriceText = string.Empty;
+            MaxSalePriceText = string.Empty;
+            MinPurchasePriceText = string.Empty;
+            MaxPurchasePriceText = string.Empty;
+            CurrentPage = 1;
+        }
+        finally
+        {
+            _suppressAutoReload = false;
+        }
+
         await LoadAsync();
     }
 
@@ -207,9 +263,9 @@ public partial class ProductPricingViewModel : ViewModelBase
         var defaultType = PricingTypes.FirstOrDefault(t => t.IsDefault) ?? PricingTypes.FirstOrDefault();
         var row = new ProductPriceEditRow
         {
-            AvailableProducts = Products,
             AvailablePricingTypes = PricingTypes,
-            SelectedPricingType = defaultType
+            SelectedPricingType = defaultType,
+            SearchProducts = SearchProductsAsync
         };
         row.Changed += OnRowChanged;
         Rows.Insert(0, row);
@@ -345,10 +401,7 @@ public partial class ProductPricingViewModel : ViewModelBase
     {
         try
         {
-            var (items, _) = await _productPriceService.GetPagedAsync(1, int.MaxValue, SearchText,
-                null, FilterPricingType?.Id, FilterCategory is { Id: > 0 } ? FilterCategory.Id : null,
-                ParseDecimal(MinSalePriceText), ParseDecimal(MaxSalePriceText),
-                ParseDecimal(MinPurchasePriceText), ParseDecimal(MaxPurchasePriceText));
+            var (items, _) = await QueryPricesAsync(1, int.MaxValue);
 
             var dialog = new SaveFileDialog
             {
@@ -399,34 +452,58 @@ public partial class ProductPricingViewModel : ViewModelBase
     {
         try
         {
-            var (items, _) = await _productPriceService.GetPagedAsync(1, int.MaxValue, SearchText,
-                null, FilterPricingType?.Id, FilterCategory is { Id: > 0 } ? FilterCategory.Id : null,
-                ParseDecimal(MinSalePriceText), ParseDecimal(MaxSalePriceText),
-                ParseDecimal(MinPurchasePriceText), ParseDecimal(MaxPurchasePriceText));
+            var (items, _) = await QueryPricesAsync(1, int.MaxValue);
 
+            var list = items.ToList();
             var columns = ShowMultiCurrency
                 ? new[] { "المنتج", "الباركود", "نوع التسعير", "بيع د.ع", "شراء د.ع", "بيع $", "شراء $" }
                 : new[] { "المنتج", "الباركود", "نوع التسعير", "سعر البيع", "سعر الشراء" };
-            IList<object[]> rows = ShowMultiCurrency
-                ? items.Select(p => new object[]
-                {
-                    p.Product?.Name ?? "",
-                    p.Product?.Barcode ?? "",
-                    p.PricingType?.Name ?? "",
-                    p.SalePrice,
-                    p.PurchasePrice,
-                    p.SalePriceUsd,
-                    p.PurchasePriceUsd
-                }).ToList()
-                : items.Select(p => new object[]
-                {
-                    p.Product?.Name ?? "",
-                    p.Product?.Barcode ?? "",
-                    p.PricingType?.Name ?? "",
-                    p.SalePrice,
-                    p.PurchasePrice
-                }).ToList();
-            _exportService.PrintTable("قائمة تسعير المنتجات", columns, rows);
+            var weights = ShowMultiCurrency
+                ? new[] { 2.2, 1.3, 1.4, 1.1, 1.1, 1.0, 1.0 }
+                : new[] { 2.4, 1.4, 1.6, 1.3, 1.3 };
+
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+            {
+                Title = "قائمة تسعير المنتجات",
+                PillText = "تسعير المنتجات",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim()),
+                    ("التصنيف", FilterCategory is { Id: > 0 } ? FilterCategory.Name : "الكل"),
+                    ("نوع التسعير", FilterPricingType?.Name ?? "الكل")
+                ],
+                SummaryRows =
+                [
+                    ("عدد الأسعار", list.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد الأسعار",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل التسعير",
+                Columns = columns,
+                ColumnWeights = weights,
+                Rows = ShowMultiCurrency
+                    ? list.Select(p => new[]
+                    {
+                        p.Product?.Name ?? "",
+                        p.Product?.Barcode ?? "",
+                        p.PricingType?.Name ?? "",
+                        p.SalePrice.ToString("N0"),
+                        p.PurchasePrice.ToString("N0"),
+                        p.SalePriceUsd.ToString("N2"),
+                        p.PurchasePriceUsd.ToString("N2")
+                    }).ToList()
+                    : list.Select(p => new[]
+                    {
+                        p.Product?.Name ?? "",
+                        p.Product?.Barcode ?? "",
+                        p.PricingType?.Name ?? "",
+                        p.SalePrice.ToString("N0"),
+                        p.PurchasePrice.ToString("N0")
+                    }).ToList()
+            });
         }
         catch (Exception ex)
         {
@@ -446,8 +523,9 @@ public partial class ProductPricingViewModel : ViewModelBase
             };
             if (dialog.ShowDialog() != true) return;
 
-            var productsByName = Products.ToDictionary(p => p.Name.Trim(), p => p, StringComparer.OrdinalIgnoreCase);
-            var productsByBarcode = Products
+            var products = await _productService.GetVisibleIdentityAsync();
+            var productsByName = products.ToDictionary(p => p.Name.Trim(), p => p, StringComparer.OrdinalIgnoreCase);
+            var productsByBarcode = products
                 .Where(p => !string.IsNullOrWhiteSpace(p.Barcode))
                 .GroupBy(p => p.Barcode!.Trim(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);

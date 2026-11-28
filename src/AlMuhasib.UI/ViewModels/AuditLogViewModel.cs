@@ -7,6 +7,7 @@ using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 
@@ -128,16 +129,40 @@ public partial class AuditLogViewModel : PagedViewModelBase
     private void PrintAuditLog()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "التاريخ", "المستخدم", "العملية", "الجدول", "معرف السجل" };
-        var rows = Rows.Select(r => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            r.Timestamp.ToString("yyyy/MM/dd HH:mm"),
-            r.Username,
-            r.ActionDisplay,
-            r.EntityName,
-            r.EntityId
-        }).ToList();
-        _exportService.PrintTable("سجل العمليات", cols, (IList<object[]>)rows);
+            Title = "سجل العمليات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "سجل العمليات",
+            FilterRows =
+            [
+                ("المستخدم", SelectedUser?.Display ?? "الكل"),
+                ("العملية", SelectedAction?.Display ?? "الكل"),
+                ("الجدول", string.IsNullOrWhiteSpace(SelectedEntity) ? "الكل" : SelectedEntity),
+                ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—")
+            ],
+            SummaryRows =
+            [
+                ("عدد السجلات", Rows.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = Rows.Count.ToString("N0"),
+            RightPillLabel = "تاريخ الطباعة",
+            RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+            TableTitle = "تفاصيل العمليات",
+            Columns = ["التاريخ", "المستخدم", "العملية", "الجدول", "معرف السجل"],
+            ColumnWeights = [1.5, 1.3, 1.3, 1.4, 1.2],
+            Rows = Rows.Select(r => new[]
+            {
+                r.Timestamp.ToString("yyyy/MM/dd HH:mm"),
+                r.Username,
+                r.ActionDisplay,
+                r.EntityName,
+                r.EntityId.ToString()
+            }).ToList()
+        });
     }
 
     protected override Task OnPageChangedAsync() => ExecuteQueryAsync();

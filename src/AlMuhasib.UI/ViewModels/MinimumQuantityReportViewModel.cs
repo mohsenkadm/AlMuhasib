@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -197,25 +198,46 @@ public partial class MinimumQuantityReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[]
-        {
-            "المنتج", "الباركود", "التصنيف", "المخزن",
-            "الكمية الحالية", "الحد الأدنى", "الفرق", "الحالة"
-        };
-        var rows = _allRows.Select(r => new object[]
-        {
-            r.ProductName,
-            r.Barcode ?? "",
-            r.CategoryName,
-            r.WarehouseName,
-            r.CurrentQuantity.ToString("N0"),
-            r.MinQuantity.ToString("N0"),
-            r.Difference.ToString("N0"),
-            r.StatusDisplay
-        }).ToList();
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+        var category = SelectedCategoryId is null
+            ? "الكل"
+            : Categories.FirstOrDefault(c => c.Id == SelectedCategoryId)?.Name ?? "—";
+        var filter = StatusFilters.FirstOrDefault(f => f.Value == SelectedFilter)?.Label ?? "الكل";
 
-        _exportService.PrintTable("كميات الحد الأدنى", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "كميات الحد الأدنى",
+            PillText = "مقارنة المخزون مع الحد الأدنى",
+            FilterRows =
+            [
+                ("المخزن", warehouse),
+                ("التصنيف", category),
+                ("التصفية", filter)
+            ],
+            SummaryRows =
+            [
+                ("عدد الأصناف", TotalItems),
+                ("تحت الحد", BelowMinimumCount),
+                ("مساوٍ للحد", AtMinimumCount),
+                ("فوق الحد", AboveMinimumCount),
+                ("إجمالي النقص", TotalShortage)
+            ],
+            LeftPillLabel = "تحت الحد",
+            LeftPillValue = BelowMinimumCount,
+            RightPillLabel = "إجمالي النقص",
+            RightPillValue = TotalShortage,
+            TableTitle = "تفاصيل الحد الأدنى",
+            Columns = ["المنتج", "الباركود", "التصنيف", "المخزن", "الكمية الحالية", "الحد الأدنى", "الفرق", "الحالة"],
+            ColumnWeights = [1.8, 1.1, 1.2, 1.2, 1.1, 1.0, 1.0, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.Barcode ?? "", r.CategoryName, r.WarehouseName,
+                MoneyCell(r.CurrentQuantity), MoneyCell(r.MinQuantity), MoneyCell(r.Difference), r.StatusDisplay
+            }).ToList()
+        });
     }
 }

@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -310,16 +311,36 @@ public partial class DriversViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.Drivers.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "الاسم", "الهاتف", "العنوان", "ملاحظات", "تاريخ الإنشاء" };
-            IList<object[]> rows = allItems.Select(d => new object[]
+            var list = allItems.ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                d.Name,
-                d.Phone ?? "",
-                d.Address ?? "",
-                d.Notes ?? "",
-                d.CreatedAt.ToString("yyyy/MM/dd")
-            }).ToList();
-            _exportService.PrintTable("قائمة السواقين", columns, rows);
+                Title = "قائمة السواقين",
+                PillText = "دليل السواقين",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد السواقين", list.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد السواقين",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل السواقين",
+                Columns = ["الاسم", "الهاتف", "العنوان", "ملاحظات", "تاريخ الإنشاء"],
+                ColumnWeights = [2.2, 1.4, 2.0, 2.0, 1.2],
+                Rows = list.Select(d => new[]
+                {
+                    d.Name,
+                    d.Phone ?? "",
+                    d.Address ?? "",
+                    d.Notes ?? "",
+                    d.CreatedAt.ToString("yyyy/MM/dd")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

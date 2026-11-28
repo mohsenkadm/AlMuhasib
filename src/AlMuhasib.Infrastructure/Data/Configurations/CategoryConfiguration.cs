@@ -14,6 +14,12 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.Property(c => c.ShowInCashier)
+            .HasDefaultValue(true);
+
+        builder.Property(c => c.PosColorKey)
+            .HasMaxLength(32);
+
         builder.HasIndex(c => c.Name)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");

@@ -4,6 +4,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -552,17 +553,37 @@ public partial class CustomersViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.Customers.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "الاسم", "الهاتف", "العنوان", "رقم العميل", "ملاحظات", "تاريخ الإنشاء" };
-            IList<object[]> rows = allItems.Select(c => new object[]
+            var list = allItems.ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                c.Name,
-                c.Phone ?? "",
-                c.Address ?? "",
-                c.FileNumber ?? "",
-                c.Notes ?? "",
-                c.CreatedAt.ToString("yyyy/MM/dd")
-            }).ToList();
-            _exportService.PrintTable("قائمة العملاء", columns, rows);
+                Title = "قائمة العملاء",
+                PillText = "دليل العملاء",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد العملاء", list.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد العملاء",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل العملاء",
+                Columns = ["الاسم", "الهاتف", "العنوان", "رقم العميل", "ملاحظات", "تاريخ الإنشاء"],
+                ColumnWeights = [2.0, 1.3, 1.8, 1.2, 1.8, 1.2],
+                Rows = list.Select(c => new[]
+                {
+                    c.Name,
+                    c.Phone ?? "",
+                    c.Address ?? "",
+                    c.FileNumber ?? "",
+                    c.Notes ?? "",
+                    c.CreatedAt.ToString("yyyy/MM/dd")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

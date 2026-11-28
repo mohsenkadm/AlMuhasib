@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -488,28 +490,55 @@ public partial class SalesReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = ShowMobileShopColumns
-            ? new[] { "رقم الفاتورة", "النوع", "التاريخ", "العميل", "المخزن", "طريقة الدفع", "المبلغ", "الخصم", "الصافي", "نسبة الشركة", "المدفوع", "المتبقي", "انتهاء الضمان", "حالة الضمان", "المتبقي للضمان" }
-            : new[] { "رقم الفاتورة", "النوع", "التاريخ", "العميل", "المخزن", "طريقة الدفع", "المبلغ", "الخصم", "الصافي", "نسبة الشركة", "المدفوع", "المتبقي" };
-        var rows = _allRows.Select(r => ShowMobileShopColumns
-            ? new object[]
-            {
-                r.InvoiceNumber, r.InvoiceTypeLabel, r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.WarehouseName, r.PaymentMethod,
-                r.TotalAmount.ToString("N0"), r.Discount.ToString("N0"), r.NetAmount.ToString("N0"),
-                r.CompanyFeeAmount.ToString("N0"), r.PaidAmount.ToString("N0"), r.RemainingAmount.ToString("N0"),
-                r.WarrantyEndDate?.ToString("yyyy/MM/dd") ?? "", r.WarrantyStatusLabel, r.WarrantyRemainingLabel
-            }
-            : new object[]
-            {
-                r.InvoiceNumber, r.InvoiceTypeLabel, r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.WarehouseName, r.PaymentMethod,
-                r.TotalAmount.ToString("N0"), r.Discount.ToString("N0"), r.NetAmount.ToString("N0"),
-                r.CompanyFeeAmount.ToString("N0"), r.PaidAmount.ToString("N0"), r.RemainingAmount.ToString("N0")
-            }).ToList();
-        rows.Add(ShowMobileShopColumns
-            ? new object[] { "الإجمالي", "", "", "", "", "", _allRows.Sum(r => r.TotalAmount).ToString("N0"), _allRows.Sum(r => r.Discount).ToString("N0"), _allRows.Sum(r => r.NetAmount).ToString("N0"), _allRows.Sum(r => r.CompanyFeeAmount).ToString("N0"), _allRows.Sum(r => r.PaidAmount).ToString("N0"), _allRows.Sum(r => r.RemainingAmount).ToString("N0"), "", "", "" }
-            : new object[] { "الإجمالي", "", "", "", "", "", _allRows.Sum(r => r.TotalAmount).ToString("N0"), _allRows.Sum(r => r.Discount).ToString("N0"), _allRows.Sum(r => r.NetAmount).ToString("N0"), _allRows.Sum(r => r.CompanyFeeAmount).ToString("N0"), _allRows.Sum(r => r.PaidAmount).ToString("N0"), _allRows.Sum(r => r.RemainingAmount).ToString("N0") });
-        _exportService.PrintTable("تقرير المبيعات", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = SalesReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "تقرير المبيعات",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private SalesReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new SalesReportPrintModel
+        {
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            CustomerName = SelectedCustomer?.Name ?? "الكل",
+            WarehouseName = warehouseName,
+            PaymentMethodName = SelectedPaymentMethodItem?.Label ?? "الكل",
+            ShowMobileShopColumns = ShowMobileShopColumns,
+            TotalSalesText = TotalSales,
+            TotalSalesUsdText = ShowTotalSalesUsd ? TotalSalesUsd : null,
+            CashSalesText = CashSales,
+            CreditSalesText = CreditSales,
+            InstallmentSalesText = InstallmentSales,
+            InvoiceCountText = InvoiceCount,
+            AverageInvoiceText = AverageInvoice,
+            TodaySalesText = TodaySales,
+            TotalCompanyFeesText = TotalCompanyFees,
+            NetTotalText = FormatCurrency(_allRows.Sum(r => r.NetAmount)),
+            RemainingTotalText = FormatCurrency(_allRows.Sum(r => r.RemainingAmount)),
+            Rows = _allRows
+        };
     }
 }

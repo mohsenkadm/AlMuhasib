@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -117,17 +118,36 @@ public partial class DeletedInvoicesReportViewModel : SupervisoryReportViewModel
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "رقم الفاتورة", "النوع", "الطرف", "المخزن", "المبلغ", "تاريخ الفاتورة", "تاريخ الحذف", "حذف بواسطة", "ملاحظات" };
-        var data = Rows.Select(r => new object[]
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.InvoiceNumber, r.InvoiceTypeDisplay, r.PartyName, r.WarehouseName,
-            r.NetAmount.ToString("N0"), r.InvoiceDate.ToString("yyyy/MM/dd"),
-            r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy, r.Notes ?? ""
-        }).ToList();
-        ExportService.PrintTable("فواتير محذوفة", cols, (IList<object[]>)data);
+            Title = "فواتير محذوفة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تقرير رقابي",
+            FilterRows = BuildSupervisoryFilterRows(("نوع الفاتورة", SelectedInvoiceType?.Name ?? "الكل")),
+            SummaryRows =
+            [
+                ("عدد السجلات", TotalRecords.ToString("N0")),
+                ("إجمالي المبالغ (الصفحة)", Rows.Sum(r => r.NetAmount).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = TotalRecords.ToString("N0"),
+            RightPillLabel = "مبالغ الصفحة",
+            RightPillValue = Rows.Sum(r => r.NetAmount).ToString("N0"),
+            TableTitle = "تفاصيل الفواتير المحذوفة",
+            Columns = ["رقم الفاتورة", "النوع", "الطرف", "المخزن", "المبلغ", "تاريخ الفاتورة", "تاريخ الحذف", "حذف بواسطة", "ملاحظات"],
+            ColumnWeights = [1.2, 1.1, 1.5, 1.2, 1.1, 1.2, 1.3, 1.2, 1.5],
+            Rows = Rows.Select(r => new[]
+            {
+                r.InvoiceNumber, r.InvoiceTypeDisplay, r.PartyName, r.WarehouseName,
+                r.NetAmount.ToString("N0"), r.InvoiceDate.ToString("yyyy/MM/dd"),
+                r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy, r.Notes ?? ""
+            }).ToList()
+        });
     }
 }
 

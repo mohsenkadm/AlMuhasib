@@ -4,6 +4,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
@@ -136,7 +137,7 @@ public partial class ExecutiveSummaryReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
         if (Sections.Count == 0)
         {
@@ -144,8 +145,40 @@ public partial class ExecutiveSummaryReportViewModel : ReportViewModelBase
             return;
         }
 
-        var (cols, rows) = BuildExportRows();
-        _exportService.PrintTable("الملخص التنفيذي للأعمال", cols, rows);
+        var (cols, rawRows) = BuildExportRows();
+        var printRows = rawRows.Select(r => r.Select(c => c?.ToString() ?? "").ToArray()).ToList();
+        var topCards = Sections.SelectMany(s => s.Cards).Take(4).ToList();
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "الملخص التنفيذي للأعمال",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "ملخص مؤشرات الأعمال",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("الفترة", string.IsNullOrWhiteSpace(PeriodHint) ? "—" : PeriodHint),
+                ("عدد المؤشرات", CardCount.ToString("N0"))
+            ],
+            SummaryRows = topCards
+                .Select(c => (c.Title, c.ShowSecondaryValue && !string.IsNullOrWhiteSpace(c.SecondaryValue)
+                    ? $"{c.Value} · {c.SecondaryValue}"
+                    : c.Value))
+                .ToList(),
+            LeftPillLabel = topCards.ElementAtOrDefault(0)?.Title ?? "المؤشرات",
+            LeftPillValue = topCards.ElementAtOrDefault(0)?.Value ?? CardCount.ToString("N0"),
+            RightPillLabel = topCards.ElementAtOrDefault(1)?.Title ?? "عدد المؤشرات",
+            RightPillValue = topCards.ElementAtOrDefault(1)?.Value ?? CardCount.ToString("N0"),
+            TableTitle = "تفاصيل المؤشرات التنفيذية",
+            Columns = cols,
+            ColumnWeights = ShowMultiCurrency
+                ? [1.6, 2.2, 1.5, 1.4]
+                : [1.8, 2.6, 1.6],
+            NameColumnIndex = 1,
+            Rows = printRows
+        });
     }
 
     private (string[] Cols, List<object[]> Rows) BuildExportRows()

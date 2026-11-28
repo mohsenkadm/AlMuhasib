@@ -1,12 +1,16 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Media;
+using AlMuhasib.Core;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using AlMuhasib.UI.Controls;
+using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
 
@@ -23,6 +27,7 @@ public partial class CategoriesViewModel : ViewModelBase
 
     public ObservableCollection<Category> Categories { get; } = [];
     public ObservableCollection<ProductBranchOption> BranchOptions { get; } = [];
+    public ObservableCollection<PosColorSwatch> PosColorSwatches { get; } = [];
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -62,6 +67,24 @@ public partial class CategoriesViewModel : ViewModelBase
     private string _editName = string.Empty;
 
     [ObservableProperty]
+    private bool _editShowInCashier = true;
+
+    [ObservableProperty]
+    private string? _selectedPosColorKey;
+
+    [ObservableProperty]
+    private Brush _posColorPreviewBackground = Brushes.Transparent;
+
+    [ObservableProperty]
+    private Brush _posColorPreviewBorder = Brushes.Transparent;
+
+    [ObservableProperty]
+    private Brush _posColorPreviewAccent = Brushes.Transparent;
+
+    [ObservableProperty]
+    private string _posColorPreviewLabel = "بدون لون مخصص (مظهر النظام)";
+
+    [ObservableProperty]
     private string _dialogError = string.Empty;
 
     [ObservableProperty]
@@ -93,6 +116,8 @@ public partial class CategoriesViewModel : ViewModelBase
         _categoryService = categoryService;
         IsCardView = ListViewModeHelper.LoadIsCardView(_userPreferences, ListViewModeKeys.Categories);
         PageTitle = "تصنيفات المنتجات";
+        BuildPosColorSwatches();
+        ThemeService.ThemeChanged += (_, _) => RefreshPosColorPreview();
     }
 
     public override async Task InitializeAsync()
@@ -272,6 +297,10 @@ public partial class CategoriesViewModel : ViewModelBase
         IsEditMode = false;
         DialogTitle = "إضافة تصنيف جديد";
         EditName = string.Empty;
+        EditShowInCashier = true;
+        SelectedPosColorKey = null;
+        SyncPosColorSwatchSelection();
+        RefreshPosColorPreview();
         DialogError = string.Empty;
         ResetBranchSelectionForNew();
         IsDialogOpen = true;
@@ -285,6 +314,10 @@ public partial class CategoriesViewModel : ViewModelBase
         IsEditMode = true;
         DialogTitle = "تعديل التصنيف";
         EditName = category.Name;
+        EditShowInCashier = category.ShowInCashier;
+        SelectedPosColorKey = ProductPosColorKeys.Normalize(category.PosColorKey);
+        SyncPosColorSwatchSelection();
+        RefreshPosColorPreview();
         DialogError = string.Empty;
         await ApplyBranchSelectionForEditAsync(category.Id);
         IsDialogOpen = true;
@@ -343,6 +376,8 @@ public partial class CategoriesViewModel : ViewModelBase
                 }
 
                 category.Name = name;
+                category.ShowInCashier = EditShowInCashier;
+                category.PosColorKey = ProductPosColorKeys.Normalize(SelectedPosColorKey);
                 category.UpdatedAt = DateTime.UtcNow;
                 category.UpdatedBy = username;
                 _unitOfWork.Categories.Update(category);
@@ -363,6 +398,8 @@ public partial class CategoriesViewModel : ViewModelBase
                 {
                     softDeleted.RestoreFromSoftDelete(username);
                     softDeleted.Name = name;
+                    softDeleted.ShowInCashier = EditShowInCashier;
+                    softDeleted.PosColorKey = ProductPosColorKeys.Normalize(SelectedPosColorKey);
                     _unitOfWork.Categories.Update(softDeleted);
                     await _unitOfWork.SaveChangesAsync();
                     categoryId = softDeleted.Id;
@@ -372,6 +409,8 @@ public partial class CategoriesViewModel : ViewModelBase
                     var category = new Category
                     {
                         Name = name,
+                        ShowInCashier = EditShowInCashier,
+                        PosColorKey = ProductPosColorKeys.Normalize(SelectedPosColorKey),
                         CreatedBy = username
                     };
                     await _unitOfWork.Categories.AddAsync(category);
@@ -481,6 +520,7 @@ public partial class CategoriesViewModel : ViewModelBase
             var exportData = allList.Select(c => new
             {
                 الاسم = c.Name,
+                كاشير = c.ShowInCashier ? "نعم" : "لا",
                 الفروع = c.BranchesDisplay,
                 تاريخ_الإنشاء = c.CreatedAt.ToString("yyyy/MM/dd")
             });
@@ -512,14 +552,34 @@ public partial class CategoriesViewModel : ViewModelBase
             var (allItems, _) = await _unitOfWork.Categories.GetPagedAsync(1, int.MaxValue);
             var allList = allItems as IList<Category> ?? allItems.ToList();
             await ApplyBranchNamesAsync(allList);
-            var columns = new[] { "الاسم", "الفروع", "تاريخ الإنشاء" };
-            IList<object[]> rows = allList.Select(c => new object[]
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                c.Name,
-                c.BranchesDisplay,
-                c.CreatedAt.ToString("yyyy/MM/dd")
-            }).ToList();
-            _exportService.PrintTable("قائمة التصنيفات", columns, rows);
+                Title = "قائمة التصنيفات",
+                PillText = "تصنيفات المنتجات",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد التصنيفات", allList.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد التصنيفات",
+                LeftPillValue = allList.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل التصنيفات",
+                Columns = ["الاسم", "كاشير", "الفروع", "تاريخ الإنشاء"],
+                ColumnWeights = [2.0, 0.9, 2.2, 1.1],
+                Rows = allList.Select(c => new[]
+                {
+                    c.Name,
+                    c.ShowInCashier ? "نعم" : "لا",
+                    c.BranchesDisplay,
+                    c.CreatedAt.ToString("yyyy/MM/dd")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {
@@ -529,4 +589,81 @@ public partial class CategoriesViewModel : ViewModelBase
 
     partial void OnIsCardViewChanged(bool value) =>
         ListViewModeHelper.SaveIsCardView(_userPreferences, ListViewModeKeys.Categories, value);
+
+    [RelayCommand]
+    private async Task ToggleShowInCashier(Category? category)
+    {
+        if (category is null || !CanEdit) return;
+        var newValue = !category.ShowInCashier;
+        try
+        {
+            var entity = await _unitOfWork.Categories.GetByIdAsync(category.Id);
+            if (entity is null) return;
+            entity.ShowInCashier = newValue;
+            entity.UpdatedAt = DateTime.UtcNow;
+            entity.UpdatedBy = _currentUserService.Username ?? "System";
+            _unitOfWork.Categories.Update(entity);
+            await _unitOfWork.SaveChangesAsync();
+            category.ShowInCashier = newValue;
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError($"تعذّر تحديث إظهار الكاشير: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void SelectPosColor(string? key)
+    {
+        SelectedPosColorKey = ProductPosColorKeys.Normalize(key);
+        SyncPosColorSwatchSelection();
+        RefreshPosColorPreview();
+    }
+
+    partial void OnSelectedPosColorKeyChanged(string? value)
+    {
+        SyncPosColorSwatchSelection();
+        RefreshPosColorPreview();
+    }
+
+    private void BuildPosColorSwatches()
+    {
+        PosColorSwatches.Clear();
+        PosColorSwatches.Add(new PosColorSwatch
+        {
+            Key = string.Empty,
+            DisplayName = "افتراضي",
+            SwatchBrush = ProductPosColorHelper.ResolveDefaultBrushes().Background,
+            IsDefault = true
+        });
+        foreach (var opt in ProductPosColorKeys.Options)
+        {
+            PosColorSwatches.Add(new PosColorSwatch
+            {
+                Key = opt.Key,
+                DisplayName = opt.DisplayNameAr,
+                SwatchBrush = ProductPosColorHelper.SwatchBrush(opt.Hex),
+                IsDefault = false
+            });
+        }
+        SyncPosColorSwatchSelection();
+        RefreshPosColorPreview();
+    }
+
+    private void SyncPosColorSwatchSelection()
+    {
+        foreach (var swatch in PosColorSwatches)
+            swatch.IsSelected = ProductPosColorKeys.Normalize(swatch.Key) == SelectedPosColorKey;
+    }
+
+    private void RefreshPosColorPreview()
+    {
+        var brushes = ProductPosColorHelper.ResolveCardBrushes(SelectedPosColorKey);
+        PosColorPreviewBackground = brushes.Background;
+        PosColorPreviewBorder = brushes.Border;
+        PosColorPreviewAccent = brushes.Accent;
+        PosColorPreviewLabel = SelectedPosColorKey is null
+            ? "بدون لون مخصص (مظهر النظام)"
+            : (ProductPosColorKeys.Find(SelectedPosColorKey)?.DisplayNameAr ?? SelectedPosColorKey);
+    }
 }

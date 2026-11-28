@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -91,10 +92,43 @@ public partial class TransfersReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "من", "إلى", "المبلغ", "العملة", "ملاحظات", "بواسطة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.FromAccount, r.ToAccount, r.Amount, r.CurrencyLabel, r.Notes, r.CreatedBy }).ToList();
-        _exportService.PrintTable("تقرير التحويلات", cols, rows);
+        var summary = new List<(string, string)>
+        {
+            ("إجمالي التحويلات د.ع", TotalAmount),
+            ("عدد التحويلات", TransferCount),
+            ("متوسط المبلغ", AverageAmount)
+        };
+        if (ShowTotalAmountUsd)
+            summary.Insert(1, ("إجمالي التحويلات $", TotalAmountUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تقرير التحويلات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تحويلات بين الحسابات",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "الإجمالي د.ع",
+            LeftPillValue = TotalAmount,
+            RightPillLabel = "عدد التحويلات",
+            RightPillValue = TransferCount,
+            TableTitle = "تفاصيل التحويلات",
+            Columns = ["التاريخ", "من", "إلى", "المبلغ", "العملة", "ملاحظات", "بواسطة"],
+            ColumnWeights = [1.2, 1.6, 1.6, 1.2, 0.9, 1.8, 1.1],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.FromAccount, r.ToAccount,
+                r.CurrencyLabel == "$" ? UsdCell(r.Amount) : MoneyCell(r.Amount),
+                r.CurrencyLabel, r.Notes ?? "", r.CreatedBy ?? ""
+            }).ToList()
+        });
     }
 }

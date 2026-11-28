@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
@@ -147,16 +148,44 @@ public partial class CustomerNetProfitReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "#", "العميل", "الهاتف", "فواتير", "المبيعات", "التكلفة", "صافي الربح", "الهامش %", "الدين" };
-        var rows = _allRows.Select(r => new object[]
+        var filter = new List<(string, string)>
         {
-            r.Rank, r.CustomerName, r.Phone, r.InvoiceCount,
-            r.SalesAmount.ToString("N0"), r.Cost.ToString("N0"), r.NetProfit.ToString("N0"),
-            r.MarginPercent, r.OutstandingBalance.ToString("N0")
-        }).ToList();
-        _exportService.PrintTable(ReportTitle, cols, rows);
+            ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+            ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd"))
+        };
+        if (IsLeastProfitableMode)
+            filter.Add(("أعلى عدد", TopCount.ToString()));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = ReportTitle,
+            From = DateFrom,
+            To = DateTo,
+            PillText = IsLeastProfitableMode ? "أقل العملاء ربحاً" : "صافي أرباح العملاء",
+            FilterRows = filter,
+            SummaryRows =
+            [
+                ("صافي الربح", TotalNetProfit),
+                ("إجمالي الديون", TotalOutstanding),
+                ("عدد العملاء", CustomerCount),
+                ("متوسط الهامش", AverageMarginPercent)
+            ],
+            LeftPillLabel = "صافي الربح",
+            LeftPillValue = TotalNetProfit,
+            RightPillLabel = "الديون",
+            RightPillValue = TotalOutstanding,
+            TableTitle = "تفاصيل أرباح العملاء",
+            Columns = ["#", "العميل", "الهاتف", "فواتير", "المبيعات", "التكلفة", "صافي الربح", "الهامش %", "الدين"],
+            ColumnWeights = [0.6, 2.0, 1.2, 0.9, 1.2, 1.2, 1.2, 1.0, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Rank.ToString(), r.CustomerName, r.Phone, r.InvoiceCount.ToString(),
+                MoneyCell(r.SalesAmount), MoneyCell(r.Cost), MoneyCell(r.NetProfit),
+                r.MarginPercent.ToString("N1"), MoneyCell(r.OutstandingBalance)
+            }).ToList()
+        });
     }
 }
 

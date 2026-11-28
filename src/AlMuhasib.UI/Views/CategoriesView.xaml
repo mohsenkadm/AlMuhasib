@@ -109,6 +109,20 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="اسم التصنيف" Binding="{Binding Name}" Width="*"
                                             behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="Name"/>
+                        <DataGridTemplateColumn Header="كاشير" Width="90" IsReadOnly="True"
+                                                behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="ShowInCashier">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding ShowInCashier, Mode=OneWay}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              ToolTip="إظهار التصنيف في شاشة الكاشير"
+                                              IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              Command="{Binding DataContext.ToggleShowInCashierCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الفروع" Binding="{Binding BranchesDisplay}" Width="180"
                                             behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="BranchesDisplay"/>
                         <DataGridTextColumn Header="تاريخ الإنشاء" Binding="{Binding CreatedAt, StringFormat=yyyy/MM/dd}" Width="130"
@@ -154,7 +168,7 @@
         <!-- ═══ Add/Edit Dialog ═══ -->
         <md:DialogHost IsOpen="{Binding IsDialogOpen}" CloseOnClickAway="False" Grid.RowSpan="2">
             <md:DialogHost.DialogContent>
-                <md:Card Padding="24" MinWidth="420" MaxWidth="520" MaxHeight="640">
+                <md:Card Padding="24" MinWidth="440" MaxWidth="560" MaxHeight="720">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding DialogTitle}" FontSize="18" FontWeight="Bold" Margin="0,0,0,16"/>
 
@@ -171,10 +185,73 @@
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding DialogError}" Foreground="#D32F2F" Margin="0,0,0,8"
                                    Visibility="{Binding DialogError, Converter={StaticResource NullToCollapsedConverter}}"/>
 
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="560">
                         <StackPanel>
                             <TextBox md:HintAssist.Hint="اسم التصنيف *"
                                      Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>
+
+                            <CheckBox Content="إظهار في شاشة الكاشير"
+                                      IsChecked="{Binding EditShowInCashier}"
+                                      Margin="0,0,0,14"
+                                      ToolTip="عند التعطيل لن يظهر التصنيف ومنتجاته في شبكة الكاشير"/>
+
+                            <TextBlock Text="لون التصنيف (الكاشير)" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="لون ناعم لبطاقات منتجات هذا التصنيف في الكاشير"
+                                       FontSize="11.5" Opacity="0.7" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding PosColorSwatches}" Margin="0,0,0,10">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.SelectPosColorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Key}"
+                                                ToolTip="{Binding DisplayName}"
+                                                Margin="0,0,8,8" Width="34" Height="34" Padding="0"
+                                                Cursor="Hand" Background="Transparent" BorderThickness="0">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Outer" Width="34" Height="34" CornerRadius="17"
+                                                            BorderThickness="2" BorderBrush="Transparent" Padding="3">
+                                                        <Border CornerRadius="12" Background="{Binding SwatchBrush}"
+                                                                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter TargetName="Outer" Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Margin="0,0,0,14" Width="175" Height="100" CornerRadius="14"
+                                    Background="{Binding PosColorPreviewBackground}"
+                                    BorderBrush="{Binding PosColorPreviewBorder}"
+                                    BorderThickness="1" HorizontalAlignment="Right" Padding="12,10">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding EditName, TargetNullValue=اسم التصنيف}"
+                                                   FontWeight="SemiBold" FontSize="13"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding PosColorPreviewLabel}" FontSize="11" Margin="0,4,0,0"
+                                                   Foreground="{DynamicResource HintForegroundBrush}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" FontWeight="Bold" FontSize="15"
+                                               Foreground="{Binding PosColorPreviewAccent}" Text="معاينة البطاقة"/>
+                                </Grid>
+                            </Border>
 
                             <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="10" Padding="12">
                                 <DockPanel>
@@ -213,6 +290,7 @@
                                 </DockPanel>
                             </Border>
                         </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
                 </md:Card>
             </md:DialogHost.DialogContent>

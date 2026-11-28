@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models.SalesRep;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -152,14 +153,40 @@ public partial class SalesRepPerformanceReportViewModel : ReportViewModelBase
     {
         try
         {
-            var cols = new[] { "المندوب", "المنطقة", "المبيعات", "التحصيل", "العمولات", "نسبة التحقق %" };
-            IList<object[]> rows = _allRows.Select(r => new object[]
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.Name, r.Region ?? "",
-                r.TotalSales.ToString("N0"), r.TotalCollections.ToString("N0"),
-                r.TotalCommissions.ToString("N0"), r.AchievementPercent.ToString("N1")
-            }).ToList();
-            _exportService.PrintTable("تقرير أداء المندوبين", cols, rows);
+                Title = "تقرير أداء المندوبين",
+                From = DateFrom,
+                To = DateTo,
+                PillText = "أداء المندوبين",
+                FilterRows =
+                [
+                    ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد المندوبين", RepCount),
+                    ("المبيعات", TotalSales),
+                    ("التحصيل", TotalCollections),
+                    ("العمولات", TotalCommissions),
+                    ("متوسط التحقق", AverageAchievement)
+                ],
+                LeftPillLabel = "المبيعات",
+                LeftPillValue = TotalSales,
+                RightPillLabel = "التحصيل",
+                RightPillValue = TotalCollections,
+                TableTitle = "تفاصيل الأداء",
+                Columns = ["المندوب", "المنطقة", "المبيعات", "التحصيل", "العمولات", "نسبة التحقق %"],
+                ColumnWeights = [1.8, 1.3, 1.2, 1.2, 1.2, 1.2],
+                Rows = _allRows.Select(r => new[]
+                {
+                    r.Name, r.Region ?? "",
+                    r.TotalSales.ToString("N0"), r.TotalCollections.ToString("N0"),
+                    r.TotalCommissions.ToString("N0"), r.AchievementPercent.ToString("N1")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

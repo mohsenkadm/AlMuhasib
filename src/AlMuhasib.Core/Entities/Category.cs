@@ -7,6 +7,14 @@ public class Category : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>إظهار التصنيف ومنتجاته في شبكة شاشة الكاشير.</summary>
+    public bool ShowInCashier { get; set; } = true;
+
+    /// <summary>
+    /// مفتاح لون بطاقات أصناف هذا التصنيف في الكاشير (مثل softBlue). null = الافتراضي.
+    /// </summary>
+    public string? PosColorKey { get; set; }
+
     /// <summary>عرض أسماء الفروع المرتبطة (للواجهة فقط — غير مخزّن).</summary>
     [NotMapped]
     public string BranchesDisplay { get; set; } = "—";

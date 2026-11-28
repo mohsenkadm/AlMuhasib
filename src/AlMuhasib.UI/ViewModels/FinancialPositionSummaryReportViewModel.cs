@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -78,10 +79,39 @@ public partial class FinancialPositionSummaryReportViewModel : ReportViewModelBa
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "القسم", "البند", "المبلغ" };
-        var rows = _allRows.Select(r => new object[] { r.Section, r.LineName, r.Amount }).ToList();
-        _exportService.PrintTable("ملخص المركز المالي", cols, rows);
+        var asOf = AsOfDate ?? DateTime.Today;
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "ملخص المركز المالي",
+            From = asOf,
+            To = asOf,
+            PillText = "حتى تاريخ التقرير",
+            FilterRows =
+            [
+                ("حتى تاريخ", asOf.ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الأصول", TotalAssets),
+                ("إجمالي الالتزامات", TotalLiabilities),
+                ("حقوق الملكية", TotalEquity),
+                ("رأس المال العامل", NetWorkingCapital)
+            ],
+            LeftPillLabel = "الأصول",
+            LeftPillValue = TotalAssets,
+            RightPillLabel = "حقوق الملكية",
+            RightPillValue = TotalEquity,
+            TableTitle = "بنود المركز المالي",
+            Columns = ["القسم", "البند", "المبلغ"],
+            ColumnWeights = [1.6, 2.8, 1.4],
+            NameColumnIndex = 1,
+            BoldLastRow = true,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Section, r.LineName, MoneyCell(r.Amount)
+            }).ToList()
+        });
     }
 }

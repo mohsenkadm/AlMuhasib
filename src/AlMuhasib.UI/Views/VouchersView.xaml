@@ -569,14 +569,7 @@
                                   DisplayMemberPath="Name"
                                   materialDesign:HintAssist.Hint="نوع السند"
                                   Style="{StaticResource FilledComboBox}"/>
-                        <DatePicker Width="130" Margin="0,0,8,0"
-                                    SelectedDate="{Binding DateFrom}"
-                                    materialDesign:HintAssist.Hint="من تاريخ"
-                                    Style="{StaticResource FilledDatePicker}"/>
-                        <DatePicker Width="130" Margin="0,0,8,0"
-                                    SelectedDate="{Binding DateTo}"
-                                    materialDesign:HintAssist.Hint="إلى تاريخ"
-                                    Style="{StaticResource FilledDatePicker}"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <TextBox Width="220" Margin="0,0,8,0"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  materialDesign:HintAssist.Hint="بحث برقم السند أو الطرف..."

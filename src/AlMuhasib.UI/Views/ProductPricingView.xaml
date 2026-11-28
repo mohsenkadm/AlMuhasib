@@ -10,6 +10,53 @@
 
     
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <Style x:Key="PricingCellTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource DataGridCellForegroundBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource DataGridCellForegroundBrush}"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+            <EventSetter Event="PreviewKeyDown" Handler="ProductQuery_PreviewKeyDown"/>
+            <EventSetter Event="LostKeyboardFocus" Handler="ProductQuery_LostKeyboardFocus"/>
+        </Style>
+
+        <Style x:Key="PricingCellComboBox" TargetType="ComboBox" BasedOn="{StaticResource InvoiceGridComboBox}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource DataGridCellForegroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="MaxDropDownHeight" Value="240"/>
+        </Style>
+
+        <Style x:Key="ProductSuggestionButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="4,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HighlightLightBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <ContextMenu x:Key="PageActionsMenu">
             <MenuItem Header="تحديث" Command="{Binding RefreshCommand}">
                 <MenuItem.Icon><md:PackIcon Kind="Refresh" Width="16" Height="16"/></MenuItem.Icon>
@@ -46,7 +93,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="0" Padding="20" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp2">
+        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="0" Padding="20" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp2"
+                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
             <StackPanel>
                 <TextBlock Text="تسعير منتجات" FontSize="16" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
@@ -94,9 +142,10 @@
             </StackPanel>
         </md:Card>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="1" Padding="16" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp1">
+        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="1" Padding="16" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp1"
+                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
             <WrapPanel>
-                <TextBox md:HintAssist.Hint="بحث داخل الجدول"
+                <TextBox md:HintAssist.Hint="بحث سريع بالاسم أو الباركود"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource FilledTextBox}" MinWidth="200" Margin="0,0,8,8"/>
                 <ComboBox md:HintAssist.Hint="التصنيف"
@@ -130,7 +179,8 @@
             </WrapPanel>
         </md:Card>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="2" Padding="0" md:ElevationAssist.Elevation="Dp2">
+        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="2" Padding="0" md:ElevationAssist.Elevation="Dp2"
+                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -155,6 +205,9 @@
                           SelectionMode="Single"
                           SelectionUnit="Cell"
                           HeadersVisibility="Column"
+                          EnableRowVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
                           behaviors:DataGridColumnFilterBehavior.IsEnabled="True"
                           behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen="{Binding IsColumnFilterPanelOpen, Mode=TwoWay}"
                           behaviors:DataGridColumnFilterBehavior.FilterChangedCommand="{Binding ApplyColumnFiltersCommand}">
@@ -162,6 +215,9 @@
                         <Style TargetType="DataGrid" BasedOn="{StaticResource ModernDataGrid}">
                             <Setter Property="IsReadOnly" Value="False"/>
                             <Setter Property="SelectionUnit" Value="Cell"/>
+                            <Setter Property="RowHeight" Value="56"/>
+                            <Setter Property="MinRowHeight" Value="56"/>
+                            <Setter Property="md:DataGridAssist.CellPadding" Value="12,8"/>
                         </Style>
                     </DataGrid.Style>
                     <DataGrid.Columns>
@@ -169,12 +225,72 @@
                                                 behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="ProductName">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox ItemsSource="{Binding AvailableProducts}"
-                                              SelectedItem="{Binding SelectedProduct, UpdateSourceTrigger=PropertyChanged}"
-                                              DisplayMemberPath="Name"
-                                              IsEditable="True"
-                                              IsTextSearchEnabled="True"
-                                              StaysOpenOnEdit="True"/>
+                                    <Grid>
+                                        <TextBox x:Name="ProductQueryBox"
+                                                 Text="{Binding ProductQuery, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource PricingCellTextBox}"
+                                                 ToolTip="اكتب اسم المنتج أو الباركود. تظهر أول 30 نتيجة فقط"/>
+                                        <Popup PlacementTarget="{Binding ElementName=ProductQueryBox}"
+                                               IsOpen="{Binding IsProductPopupOpen, Mode=TwoWay}"
+                                               Placement="Bottom"
+                                               StaysOpen="True"
+                                               AllowsTransparency="True"
+                                               PopupAnimation="Fade">
+                                            <Border MinWidth="300" MaxWidth="420"
+                                                    DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=Popup}}"
+                                                    Background="{DynamicResource CardBrush}"
+                                                    BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    Padding="4">
+                                                <StackPanel>
+                                                    <TextBlock Text="لا توجد منتجات مطابقة"
+                                                               Margin="10,8"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Visibility="{Binding HasNoProductMatch, Converter={StaticResource BoolVis}}"/>
+                                                    <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto"
+                                                                  Visibility="{Binding HasProductMatches, Converter={StaticResource BoolVis}}">
+                                                        <ItemsControl ItemsSource="{Binding ProductSuggestions}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Button Style="{StaticResource ProductSuggestionButton}"
+                                                                            Command="{Binding DataContext.ChooseProductCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                            CommandParameter="{Binding}">
+                                                                        <StackPanel>
+                                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                                       TextTrimming="CharacterEllipsis"/>
+                                                                            <TextBlock Text="{Binding Barcode}" FontSize="11"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                                       TextTrimming="CharacterEllipsis">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                                        <Style.Triggers>
+                                                                                            <Trigger Property="Text" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                            </Trigger>
+                                                                                            <Trigger Property="Text" Value="">
+                                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                            </Trigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </StackPanel>
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </ScrollViewer>
+                                                    <TextBlock Text="أول 30 نتيجة — تابع الكتابة للتضييق"
+                                                               Margin="10,6,10,8" FontSize="11"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Visibility="{Binding HasProductMatches, Converter={StaticResource BoolVis}}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -184,7 +300,8 @@
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding AvailablePricingTypes}"
                                               SelectedItem="{Binding SelectedPricingType, UpdateSourceTrigger=PropertyChanged}"
-                                              DisplayMemberPath="Name"/>
+                                              DisplayMemberPath="Name"
+                                              Style="{StaticResource PricingCellComboBox}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -226,15 +343,21 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="حذف" Width="80"
+                        <DataGridTemplateColumn Header="حذف" Width="80" MinWidth="72"
                                                 behaviors:DataGridColumnFilterBehavior.IsFilterable="False">
+                            <DataGridTemplateColumn.CellStyle>
+                                <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>
+                            </DataGridTemplateColumn.CellStyle>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Command="{Binding DataContext.ConfirmDeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}"
                                             Style="{StaticResource TableDeleteIconButton}"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
                                             IsEnabled="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=DataGrid}}">
-                                        <md:PackIcon Kind="DeleteOutline" Width="18" Height="18"/>
+                                        <md:PackIcon Kind="DeleteOutline" Width="18" Height="18"
+                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -247,17 +370,24 @@
 
         <md:DialogHost IsOpen="{Binding IsDeleteDialogOpen}" CloseOnClickAway="False" Grid.RowSpan="3">
             <md:DialogHost.DialogContent>
-                <md:Card Padding="24" MinWidth="360">
+                <Border Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource SubtleBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="24"
+                        MinWidth="360">
                     <StackPanel>
-                        <TextBlock Text="تأكيد الحذف" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"/>
-                        <TextBlock Text="هل تريد حذف سعر المنتج المحدد؟" Margin="0,0,0,16"/>
+                        <TextBlock Text="تأكيد الحذف" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="هل تريد حذف سعر المنتج المحدد؟" Margin="0,0,0,16"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="حذف" Command="{Binding ExecuteDeleteCommand}" Margin="0,0,8,0"
                                     Style="{StaticResource MaterialDesignRaisedButton}" Background="#C62828" Foreground="White"/>
                             <Button Content="إلغاء" Command="{Binding CancelDeleteCommand}" Style="{StaticResource FlatButton}"/>
                         </StackPanel>
                     </StackPanel>
-                </md:Card>
+                </Border>
             </md:DialogHost.DialogContent>
         </md:DialogHost>
     </Grid>

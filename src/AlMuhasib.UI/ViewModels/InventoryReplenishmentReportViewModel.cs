@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -166,23 +167,49 @@ public partial class InventoryReplenishmentReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[]
-        {
-            "المنتج", "المخزن", "المخزون", "المباع", "توريد مقترح", "الحالة"
-        };
-        var rows = _allRows.Select(r => new object[]
-        {
-            r.ProductName,
-            r.WarehouseName,
-            r.CurrentQuantity,
-            r.QuantitySold,
-            r.SuggestedOrderQuantity,
-            r.StatusDisplay
-        }).ToList();
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+        var filter = Filters.FirstOrDefault(f => f.Value == SelectedFilter)?.Label ?? "الكل";
 
-        _exportService.PrintTable("تقرير احتياج المخزون", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "احتياج المخزون",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "توريد مقترح حسب المبيعات",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المخزن", warehouse),
+                ("التصفية", filter),
+                ("حد أدنى للمخزون", MinimumStock.ToString("N0"))
+            ],
+            SummaryRows =
+            [
+                ("عدد المنتجات", TotalProducts),
+                ("المخزون الحالي", TotalCurrentQuantity),
+                ("المباع", TotalSoldQuantity),
+                ("توريد مقترح", TotalSuggestedOrder),
+                ("يحتاج توريد", ItemsNeedingReplenishment),
+                ("قيمة التوريد التقديرية", EstimatedOrderValue)
+            ],
+            LeftPillLabel = "توريد مقترح",
+            LeftPillValue = TotalSuggestedOrder,
+            RightPillLabel = "يحتاج توريد",
+            RightPillValue = ItemsNeedingReplenishment,
+            TableTitle = "تفاصيل احتياج المخزون",
+            Columns = ["المنتج", "المخزن", "المخزون", "المباع", "توريد مقترح", "الحالة"],
+            ColumnWeights = [2.2, 1.4, 1.1, 1.1, 1.2, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.WarehouseName, MoneyCell(r.CurrentQuantity), MoneyCell(r.QuantitySold),
+                MoneyCell(r.SuggestedOrderQuantity), r.StatusDisplay
+            }).ToList()
+        });
     }
 
     private static Axis[] CreateQuantityYAxis() =>

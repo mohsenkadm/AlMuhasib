@@ -70,10 +70,7 @@
 
             <Border Style="{StaticResource FilterBar}" Margin="0,0,0,16">
                 <WrapPanel>
-                    <DatePicker Width="150" md:HintAssist.Hint="من تاريخ" SelectedDate="{Binding DateFrom}"
-                                Style="{StaticResource FilledDatePicker}" Margin="0,0,8,8"/>
-                    <DatePicker Width="150" md:HintAssist.Hint="إلى تاريخ" SelectedDate="{Binding DateTo}"
-                                Style="{StaticResource FilledDatePicker}" Margin="0,0,8,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <TextBox Width="200" md:HintAssist.Hint="بحث في التقرير..."
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource FilledTextBox}" Margin="0,0,8,8"/>

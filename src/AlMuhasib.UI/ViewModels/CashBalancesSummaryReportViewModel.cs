@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -90,10 +91,39 @@ public partial class CashBalancesSummaryReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "النوع", "الاسم", "رقم الحساب", "العملة", "الرصيد" };
-        var rows = _allRows.Select(r => new object[] { r.AccountType, r.Name, r.AccountNumber, r.CurrencyLabel, r.Balance }).ToList();
-        _exportService.PrintTable("ملخص أرصدة نقدية", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "ملخص أرصدة نقدية",
+            PillText = "أرصدة الصناديق والمصارف",
+            FilterRows =
+            [
+                ("تاريخ الملخص", DateTime.Today.ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows =
+            [
+                ("إجمالي السيولة د.ع", TotalLiquid),
+                ("الصناديق د.ع", CashBoxesTotal),
+                ("المصارف د.ع", BanksTotal),
+                ("إجمالي السيولة $", TotalLiquidUsd),
+                ("الصناديق $", CashBoxesTotalUsd),
+                ("المصارف $", BanksTotalUsd),
+                ("عدد الحسابات", AccountCount)
+            ],
+            LeftPillLabel = "السيولة د.ع",
+            LeftPillValue = TotalLiquid,
+            RightPillLabel = "السيولة $",
+            RightPillValue = TotalLiquidUsd,
+            TableTitle = "تفاصيل الأرصدة",
+            Columns = ["النوع", "الاسم", "رقم الحساب", "العملة", "الرصيد"],
+            ColumnWeights = [1.3, 2.2, 1.4, 1.0, 1.4],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.AccountType, r.Name, r.AccountNumber ?? "", r.CurrencyLabel,
+                r.CurrencyLabel == "$" ? UsdCell(r.Balance) : MoneyCell(r.Balance)
+            }).ToList()
+        });
     }
 }

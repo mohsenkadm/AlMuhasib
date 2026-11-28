@@ -6,6 +6,8 @@ namespace AlMuhasib.Cloud.Core.Entities;
 public class CloudCategory : CloudBaseEntity
 {
     public string Name { get; set; } = string.Empty;
+    public bool ShowInCashier { get; set; } = true;
+    public string? PosColorKey { get; set; }
     public ICollection<CloudCategoryBranch> CategoryBranches { get; set; } = [];
 }
 public class CloudProduct : CloudBaseEntity

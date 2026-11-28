@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models.SalesRep;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -175,15 +176,42 @@ public partial class SalesRepCustomersReportViewModel : ReportViewModelBase
     {
         try
         {
-            var cols = new[] { "العميل", "الهاتف", "المبيعات", "المدفوع", "المتبقي", "آخر فاتورة" };
-            IList<object[]> rows = _allRows.Select(r => new object[]
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.CustomerName, r.Phone ?? "",
-                r.TotalSales.ToString("N0"), r.PaidAmount.ToString("N0"),
-                r.RemainingAmount.ToString("N0"),
-                r.LastInvoiceNumber ?? ""
-            }).ToList();
-            _exportService.PrintTable($"عملاء المندوب — {SelectedSalesRep?.Name}", cols, rows);
+                Title = $"عملاء المندوب — {SelectedSalesRep?.Name}",
+                From = DateFrom,
+                To = DateTo,
+                PillText = "عملاء مندوب",
+                FilterRows =
+                [
+                    ("المندوب", SelectedSalesRep?.Name ?? "—"),
+                    ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("فلتر الرصيد", SelectedBalanceFilter?.Name ?? "—"),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد العملاء", _allRows.Count.ToString("N0")),
+                    ("المبيعات", TotalSales),
+                    ("المدفوع", TotalPaid),
+                    ("المتبقي", TotalRemaining)
+                ],
+                LeftPillLabel = "المبيعات",
+                LeftPillValue = TotalSales,
+                RightPillLabel = "المتبقي",
+                RightPillValue = TotalRemaining,
+                TableTitle = "تفاصيل العملاء",
+                Columns = ["العميل", "الهاتف", "المبيعات", "المدفوع", "المتبقي", "آخر فاتورة"],
+                ColumnWeights = [2.0, 1.3, 1.2, 1.2, 1.2, 1.2],
+                Rows = _allRows.Select(r => new[]
+                {
+                    r.CustomerName, r.Phone ?? "",
+                    r.TotalSales.ToString("N0"), r.PaidAmount.ToString("N0"),
+                    r.RemainingAmount.ToString("N0"),
+                    r.LastInvoiceNumber ?? ""
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

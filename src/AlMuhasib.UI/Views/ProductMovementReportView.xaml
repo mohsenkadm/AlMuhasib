@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="AlMuhasib.UI.Views.ProductMovementReportView"
+<UserControl x:Class="AlMuhasib.UI.Views.ProductMovementReportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -49,8 +49,7 @@
 
                 <Border Style="{StaticResource FilterBar}">
                     <WrapPanel>
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}" materialDesign:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,12,8"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}" materialDesign:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,12,8"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                         <ComboBox ItemsSource="{Binding Warehouses}" SelectedValue="{Binding SelectedWarehouseId}" SelectedValuePath="Id" DisplayMemberPath="Name"
                                   Style="{StaticResource FilledComboBox}" materialDesign:HintAssist.Hint="المخزن" Width="150" Margin="0,0,12,8"/>
                         <ComboBox ItemsSource="{Binding Products}" SelectedValue="{Binding SelectedProductId}" SelectedValuePath="Id" DisplayMemberPath="Name"

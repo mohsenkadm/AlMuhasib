@@ -39,11 +39,11 @@
 
                 <!-- Filter Bar -->
                 <Border Style="{StaticResource FilterBar}" Margin="0,0,0,20">
-                    <StackPanel Orientation="Horizontal">
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="من تاريخ" Width="150" Margin="0,0,12,0"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="إلى تاريخ" Width="150" Margin="0,0,12,0"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}"
+                                                  DateTo="{Binding DateTo, Mode=TwoWay}"
+                                                  Width="280" Margin="0,0,12,0"
+                                                  VerticalAlignment="Center"/>
                         <Button Content="بحث" Style="{StaticResource PrimaryButton}" Command="{Binding LoadDataCommand}" Margin="0,0,12,0"/>
                         <Button Content="عرض تفاصيل الأرباح" Style="{StaticResource AccentButton}"
                                 Command="{Binding ToggleDetailsCommand}"/>

@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
@@ -288,7 +290,7 @@ public partial class DailyOperationsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
         if (_lastResult is null)
         {
@@ -296,61 +298,63 @@ public partial class DailyOperationsReportViewModel : ReportViewModelBase
             return;
         }
 
-        var summaryLines = new List<string>
+        try
         {
-            $"من {_lastResult.DateFrom:yyyy/MM/dd} إلى {_lastResult.DateTo:yyyy/MM/dd}",
-            $"مبيعات نقدية: {_lastResult.CashSales:N0}",
-            $"المصاريف: {_lastResult.Expenses:N0}",
-            $"مرجوعات المبيعات: {_lastResult.SalesReturns:N0}",
-            $"مدفوعات الموردين: {_lastResult.SupplierPayments:N0}",
-            $"وصولات القبض: {_lastResult.Receipts:N0}",
-            $"إيرادات أخرى: {_lastResult.OtherIncome:N0}",
-            $"الصافي: {_lastResult.NetAmount:N0}",
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var model = BuildPrintModel();
+            var document = DailyOperationsReportDocumentBuilder.Build(model);
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                $"التقرير اليومي — {model.DetailTitle}",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private DailyOperationsReportPrintModel BuildPrintModel()
+    {
+        var kind = SelectedDetailIndex switch
+        {
+            1 => DailyOperationsPrintDetailKind.Payment,
+            2 => DailyOperationsPrintDetailKind.Category,
+            3 => DailyOperationsPrintDetailKind.Product,
+            4 when ShowBranchSection => DailyOperationsPrintDetailKind.Branch,
+            _ => DailyOperationsPrintDetailKind.Users
         };
 
-        switch (SelectedDetailIndex)
+        return new DailyOperationsReportPrintModel
         {
-            case 1:
-                _exportService.PrintTable(
-                    "التقرير اليومي — طرق الدفع",
-                    ["طريقة الدفع", "عدد الفواتير", "المبلغ", "النسبة %"],
-                    _allPaymentRows.Select(r => new object[] { r.PaymentMethod, r.InvoiceCount, r.Amount, r.SharePercent }).ToList(),
-                    summaryLines);
-                break;
-            case 2:
-                _exportService.PrintTable(
-                    "التقرير اليومي — الأصناف",
-                    ["الصنف", "عدد البنود", "الكمية", "المبلغ", "النسبة %"],
-                    _allCategoryRows.Select(r => new object[] { r.CategoryName, r.LineCount, r.Quantity, r.Amount, r.SharePercent }).ToList(),
-                    summaryLines);
-                break;
-            case 3:
-                _exportService.PrintTable(
-                    "التقرير اليومي — المواد",
-                    ["الترتيب", "المادة", "الصنف", "الكمية", "المبلغ", "النسبة %"],
-                    _allProductRows.Select(r => new object[]
-                    {
-                        r.Rank, r.ProductName, r.CategoryName, r.Quantity, r.Amount, r.SharePercent
-                    }).ToList(),
-                    summaryLines);
-                break;
-            case 4 when ShowBranchSection:
-                _exportService.PrintTable(
-                    "التقرير اليومي — الفروع",
-                    ["الفرع", "مبيعات نقدية", "مصاريف", "مرتجعات", "مدفوعات", "قبض", "إيرادات أخرى", "الصافي"],
-                    _allBranchRows.Select(r => new object[]
-                    {
-                        r.BranchName, r.CashSales, r.Expenses, r.SalesReturns, r.SupplierPayments, r.Receipts, r.OtherIncome, r.NetAmount
-                    }).ToList(),
-                    summaryLines);
-                break;
-            default:
-                _exportService.PrintTable(
-                    "التقرير اليومي — المستخدمون",
-                    ["المستخدم", "عدد الفواتير", "المبلغ", "النسبة %"],
-                    _allUserRows.Select(r => new object[] { r.UserName, r.InvoiceCount, r.Amount, r.SharePercent }).ToList(),
-                    summaryLines);
-                break;
-        }
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            DetailTitle = DetailTableTitle,
+            DetailKind = kind,
+            CashSalesText = CashSales,
+            CashSalesCountText = CashSalesCount,
+            ExpensesText = Expenses,
+            ExpenseCountText = ExpenseCount,
+            SalesReturnsText = SalesReturns,
+            SalesReturnCountText = SalesReturnCount,
+            SupplierPaymentsText = SupplierPayments,
+            SupplierPaymentCountText = SupplierPaymentCount,
+            ReceiptsText = Receipts,
+            ReceiptCountText = ReceiptCount,
+            OtherIncomeText = OtherIncome,
+            OtherIncomeCountText = OtherIncomeCount,
+            NetAmountText = NetAmount,
+            UserRows = _allUserRows,
+            PaymentRows = _allPaymentRows,
+            CategoryRows = _allCategoryRows,
+            ProductRows = _allProductRows,
+            BranchRows = _allBranchRows
+        };
     }
 }

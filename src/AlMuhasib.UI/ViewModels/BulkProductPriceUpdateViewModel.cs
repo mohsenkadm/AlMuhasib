@@ -5,6 +5,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Core.Models;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
@@ -25,11 +26,17 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     private readonly ICurrentUserService _currentUserService;
     private readonly IFeatureFlagService _featureFlags;
 
-    private List<Product> _allProducts = [];
+    private readonly Dictionary<int, decimal> _manualPrices = [];
+    private readonly HashSet<int> _deselectedIds = [];
+    private readonly HashSet<int> _selectedIds = [];
     private bool _suppressRecalc;
     private bool _suppressCategorySync;
+    private bool _suppressAutoReload;
     private bool _hasPendingChanges;
+    private int _loadVersion;
     private System.Timers.Timer? _debounceTimer;
+    private const int PageSize = 50;
+    private const int SaveBatchSize = 200;
 
     public ObservableCollection<BulkPriceUpdateRow> Rows { get; } = [];
     public ObservableCollection<PricingType> PricingTypes { get; } = [];
@@ -57,6 +64,11 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     [ObservableProperty] private int _changingCount;
     [ObservableProperty] private string _averageChangePercentText = "0%";
     [ObservableProperty] private string _maxChangeText = "0";
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private string _paginationText = string.Empty;
+    [ObservableProperty] private string _changeScopeText = string.Empty;
 
     public bool IsDecrease
     {
@@ -120,8 +132,19 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
             }
 
             await _pricingTypeService.EnsureDefaultExistsAsync();
-            await LoadLookupsAsync();
-            await ReloadRowsAsync();
+            _suppressRecalc = true;
+            _suppressAutoReload = true;
+            try
+            {
+                await LoadLookupsAsync();
+            }
+            finally
+            {
+                _suppressRecalc = false;
+                _suppressAutoReload = false;
+            }
+
+            await LoadPageAsync();
             UpdateFormulaSummary();
         }
         finally
@@ -156,47 +179,57 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         SelectAllCategories = true;
         _suppressCategorySync = false;
         UpdateCategoryFilterSummary();
-
-        _allProducts = (await _productService.GetVisibleInCurrentBranchAsync())
-            .OrderBy(p => p.Name)
-            .ToList();
     }
 
-    private async Task ReloadRowsAsync()
+    private async Task LoadPageAsync()
     {
         if (SelectedPricingType is null)
         {
             ClearRows();
+            TotalCount = 0;
+            TotalPages = 1;
+            PaginationText = "لا توجد سجلات";
+            ChangeScopeText = "اختر نوع التسعير";
             return;
         }
 
-        var selectedCategoryIds = CategoryFilters
-            .Where(c => c.IsChecked)
-            .Select(c => c.Id)
-            .ToHashSet();
+        var version = ++_loadVersion;
+        if (CurrentPage < 1)
+            CurrentPage = 1;
 
-        var allCategoriesSelected = CategoryFilters.Count == 0
-            || selectedCategoryIds.Count == CategoryFilters.Count;
-
-        if (CategoryFilters.Count > 0 && selectedCategoryIds.Count == 0)
+        CaptureVisibleEdits();
+        if (CategoryFilters.Count > 0 && CategoryFilters.All(c => !c.IsChecked))
         {
             ClearRows();
+            TotalCount = 0;
+            TotalPages = 1;
+            CurrentPage = 1;
+            PaginationText = "لا توجد سجلات";
             StatusMessage = "اختر صنفاً واحداً على الأقل";
+            UpdateFormulaSummary();
             return;
         }
 
-        var search = SearchText?.Trim() ?? string.Empty;
-        var products = _allProducts.Where(p =>
+        var (products, totalCount) = await QueryProductsAsync(CurrentPage, PageSize);
+        if (version != _loadVersion)
+            return;
+
+        TotalCount = totalCount;
+        TotalPages = PaginationHelper.ComputeTotalPages(totalCount, PageSize);
+        if (totalCount > 0 && CurrentPage > TotalPages)
         {
-            if (!allCategoriesSelected && !selectedCategoryIds.Contains(p.CategoryId))
-                return false;
-            if (string.IsNullOrWhiteSpace(search))
-                return true;
-            return p.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-                   || (p.Barcode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
-        }).ToList();
+            CurrentPage = TotalPages;
+            (products, totalCount) = await QueryProductsAsync(CurrentPage, PageSize);
+            if (version != _loadVersion)
+                return;
+            TotalCount = totalCount;
+            TotalPages = PaginationHelper.ComputeTotalPages(totalCount, PageSize);
+        }
 
         var prices = await _productPriceService.GetByProductIdsAsync(products.Select(p => p.Id));
+        if (version != _loadVersion)
+            return;
+
         var priceByProduct = prices
             .Where(p => p.PricingTypeId == SelectedPricingType.Id)
             .GroupBy(p => p.ProductId)
@@ -205,6 +238,8 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         _suppressRecalc = true;
         ClearRows();
 
+        var percent = Math.Max(0m, PercentValue);
+        var mode = SelectedRounding?.Mode ?? PriceRoundingMode.None;
         foreach (var product in products)
         {
             priceByProduct.TryGetValue(product.Id, out var price);
@@ -220,24 +255,83 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
                 ProductName = product.Name,
                 Barcode = product.Barcode,
                 CategoryId = product.CategoryId,
-                CategoryName = product.Category?.Name ?? "—",
+                CategoryName = product.CategoryName,
                 PurchasePriceIqd = price?.PurchasePrice ?? 0m,
                 PurchasePriceUsd = price?.PurchasePriceUsd ?? 0m,
                 OtherCurrencySalePrice = otherSale,
                 CurrentPrice = current,
                 Currency = SelectedCurrency,
-                IsSelected = true
+                IsSelected = IsProductSelected(product.Id)
             };
-            row.SetCalculatedNewPrice(current);
+            if (_manualPrices.TryGetValue(product.Id, out var manual))
+            {
+                row.SetCalculatedNewPrice(current);
+                row.NewPrice = manual;
+            }
+            else
+            {
+                row.SetCalculatedNewPrice(BulkSalePriceAdjuster.Apply(current, percent, IsIncrease, mode));
+            }
+
             row.SelectionOrPriceChanged += OnRowChanged;
             Rows.Add(row);
         }
 
         _suppressRecalc = false;
-        SelectAllRows = true;
-        RecalculateAll(forceManual: false);
+        PaginationText = PaginationHelper.BuildPaginationText(totalCount, CurrentPage, PageSize);
+        _hasPendingChanges = Rows.Any(r => r.IsSelected && r.HasChange) || _manualPrices.Count > 0;
         RefreshStats();
-        StatusMessage = $"عرض {Rows.Count} منتجاً";
+        UpdateFormulaSummary();
+        StatusMessage = totalCount == 0
+            ? "لا توجد منتجات مطابقة"
+            : PaginationText;
+    }
+
+    private async Task<(IReadOnlyList<ProductCatalogRow> Items, int TotalCount)> QueryProductsAsync(int page, int pageSize)
+    {
+        var allCategories = CategoryFilters.Count == 0 || CategoryFilters.All(c => c.IsChecked);
+        if (!allCategories && !CategoryFilters.Any(c => c.IsChecked))
+            return ([], 0);
+
+        IReadOnlyCollection<int>? categoryIds = allCategories
+            ? null
+            : CategoryFilters.Where(c => c.IsChecked).Select(c => c.Id).ToArray();
+
+        return await _productService.GetVisibleCatalogPageAsync(
+            page,
+            pageSize,
+            string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
+            categoryIds);
+    }
+
+    private bool IsProductSelected(int productId) =>
+        SelectAllRows ? !_deselectedIds.Contains(productId) : _selectedIds.Contains(productId);
+
+    private void CaptureVisibleEdits()
+    {
+        foreach (var row in Rows)
+        {
+            if (row.IsManualOverride)
+                _manualPrices[row.ProductId] = row.NewPrice;
+            else
+                _manualPrices.Remove(row.ProductId);
+
+            if (SelectAllRows)
+            {
+                if (row.IsSelected)
+                    _deselectedIds.Remove(row.ProductId);
+                else
+                    _deselectedIds.Add(row.ProductId);
+            }
+            else if (row.IsSelected)
+            {
+                _selectedIds.Add(row.ProductId);
+            }
+            else
+            {
+                _selectedIds.Remove(row.ProductId);
+            }
+        }
     }
 
     private void ClearRows()
@@ -245,7 +339,6 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         foreach (var row in Rows)
             row.SelectionOrPriceChanged -= OnRowChanged;
         Rows.Clear();
-        _hasPendingChanges = false;
         RefreshStats();
     }
 
@@ -258,7 +351,8 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     private void OnRowChanged()
     {
         if (_suppressRecalc) return;
-        _hasPendingChanges = Rows.Any(r => r.IsSelected && r.HasChange);
+        CaptureVisibleEdits();
+        _hasPendingChanges = Rows.Any(r => r.IsSelected && r.HasChange) || _manualPrices.Count > 0;
         RefreshStats();
         UpdateFormulaSummary();
     }
@@ -279,7 +373,7 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
             row.SetCalculatedNewPrice(next);
         }
 
-        _hasPendingChanges = Rows.Any(r => r.IsSelected && r.HasChange);
+        _hasPendingChanges = Rows.Any(r => r.IsSelected && r.HasChange) || _manualPrices.Count > 0;
         RefreshStats();
         UpdateFormulaSummary();
     }
@@ -287,7 +381,9 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     private void RefreshStats()
     {
         DisplayedCount = Rows.Count;
-        SelectedCount = Rows.Count(r => r.IsSelected);
+        SelectedCount = SelectAllRows
+            ? Math.Max(0, TotalCount - _deselectedIds.Count)
+            : _selectedIds.Count;
         var changing = Rows.Where(r => r.IsSelected && r.HasChange).ToList();
         ChangingCount = changing.Count;
 
@@ -320,13 +416,17 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         var sample = Rows.FirstOrDefault(r => r.IsSelected && r.CurrentPrice > 0)
                      ?? Rows.FirstOrDefault(r => r.CurrentPrice > 0);
         if (sample is null)
-        {
             ExampleSummary = "لا يوجد مثال سعري";
-            return;
+        else
+        {
+            var fmt = SelectedCurrency == AccountingCurrency.USD ? "N2" : "N0";
+            ExampleSummary = $"{sample.CurrentPrice.ToString(fmt)} ← {sample.NewPrice.ToString(fmt)}";
         }
 
-        var fmt = SelectedCurrency == AccountingCurrency.USD ? "N2" : "N0";
-        ExampleSummary = $"{sample.CurrentPrice.ToString(fmt)} ← {sample.NewPrice.ToString(fmt)}";
+        var selectedTotal = SelectAllRows
+            ? Math.Max(0, TotalCount - _deselectedIds.Count)
+            : _selectedIds.Count;
+        ChangeScopeText = $"الحفظ يطبّق المعادلة على {selectedTotal:N0} منتجاً محدداً";
     }
 
     private void UpdateCategoryFilterSummary()
@@ -356,40 +456,41 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     {
         _debounceTimer?.Stop();
         _debounceTimer?.Dispose();
-        _debounceTimer = new System.Timers.Timer(350);
+        _debounceTimer = new System.Timers.Timer(220);
         _debounceTimer.Elapsed += async (_, _) =>
         {
             _debounceTimer?.Stop();
             await Application.Current.Dispatcher.InvokeAsync(async () =>
             {
-                IsBusy = true;
-                try { await ReloadRowsAsync(); }
-                finally { IsBusy = false; }
+                CurrentPage = 1;
+                await LoadPageAsync();
             });
         };
         _debounceTimer.AutoReset = false;
         _debounceTimer.Start();
     }
 
-    partial void OnSearchTextChanged(string value) => DebounceReload();
+    partial void OnSearchTextChanged(string value)
+    {
+        if (!_suppressAutoReload)
+            DebounceReload();
+    }
 
     partial void OnSelectedPricingTypeChanged(PricingType? value)
     {
         if (_suppressRecalc) return;
-        _ = ReloadAfterPricingChangeAsync();
-    }
-
-    private async Task ReloadAfterPricingChangeAsync()
-    {
-        IsBusy = true;
-        try { await ReloadRowsAsync(); }
-        finally { IsBusy = false; }
+        _manualPrices.Clear();
+        CurrentPage = 1;
+        _ = LoadPageAsync();
     }
 
     partial void OnSelectedCurrencyChanged(AccountingCurrency value)
     {
         OnPropertyChanged(nameof(CurrencyLabel));
-        _ = ReloadAfterPricingChangeAsync();
+        if (_suppressRecalc) return;
+        _manualPrices.Clear();
+        CurrentPage = 1;
+        _ = LoadPageAsync();
     }
 
     partial void OnIsIncreaseChanged(bool value)
@@ -427,6 +528,17 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     {
         if (_suppressRecalc) return;
         _suppressRecalc = true;
+        if (value)
+        {
+            _deselectedIds.Clear();
+            _selectedIds.Clear();
+        }
+        else
+        {
+            _selectedIds.Clear();
+            _deselectedIds.Clear();
+        }
+
         foreach (var row in Rows)
             row.IsSelected = value;
         _suppressRecalc = false;
@@ -476,6 +588,38 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task FirstPage()
+    {
+        if (CurrentPage <= 1) return;
+        CurrentPage = 1;
+        await LoadPageAsync();
+    }
+
+    [RelayCommand]
+    private async Task PreviousPage()
+    {
+        if (CurrentPage <= 1) return;
+        CurrentPage--;
+        await LoadPageAsync();
+    }
+
+    [RelayCommand]
+    private async Task NextPage()
+    {
+        if (CurrentPage >= TotalPages) return;
+        CurrentPage++;
+        await LoadPageAsync();
+    }
+
+    [RelayCommand]
+    private async Task LastPage()
+    {
+        if (CurrentPage >= TotalPages) return;
+        CurrentPage = Math.Max(1, TotalPages);
+        await LoadPageAsync();
+    }
+
+    [RelayCommand]
     private void ToggleCategoryPopup() => IsCategoryPopupOpen = !IsCategoryPopupOpen;
 
     [RelayCommand]
@@ -484,8 +628,21 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            await LoadLookupsAsync();
-            await ReloadRowsAsync();
+            _suppressRecalc = true;
+            _suppressAutoReload = true;
+            try
+            {
+                await LoadLookupsAsync();
+            }
+            finally
+            {
+                _suppressRecalc = false;
+                _suppressAutoReload = false;
+            }
+
+            CurrentPage = 1;
+            _manualPrices.Clear();
+            await LoadPageAsync();
         }
         finally
         {
@@ -511,43 +668,31 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         if (!ShowMultiCurrency && SelectedCurrency != AccountingCurrency.IQD)
             SelectedCurrency = AccountingCurrency.IQD;
 
-        var toSave = Rows.Where(r => r.IsSelected && r.HasChange).ToList();
-        if (toSave.Count == 0)
-        {
-            BeautifulMessageDialog.ShowWarning(
-                "لا توجد تغييرات للحفظ.\nطبّق نسبة على منتجات لها سعر حالي، أو عدّل «سعر البيع الجديد» يدوياً للمنتجات المحددة.");
-            return;
-        }
-
         var confirm = BeautifulMessageDialog.ShowConfirm(
-            $"سيتم تحديث سعر البيع لـ {toSave.Count} منتجاً ({CurrencyLabel} · {SelectedPricingType.Name}). متابعة؟",
+            SelectAllRows
+                ? $"سيتم تحديث سعر البيع للمنتجات المحددة ضمن نتائج البحث ({Math.Max(0, TotalCount - _deselectedIds.Count):N0} منتجاً، {CurrencyLabel} · {SelectedPricingType.Name}). المنتجات التي لا يتغيّر سعرها تُتجاوز. متابعة؟"
+                : $"سيتم تحديث سعر البيع لـ {_selectedIds.Count:N0} منتجاً محدداً ({CurrencyLabel} · {SelectedPricingType.Name}). متابعة؟",
             "تأكيد حفظ الأسعار");
         if (!confirm) return;
 
         IsBusy = true;
         try
         {
-            var entities = toSave.Select(r =>
+            CaptureVisibleEdits();
+            var entities = await BuildPriceChangesAsync();
+            if (entities.Count == 0)
             {
-                var saleIqd = SelectedCurrency == AccountingCurrency.IQD ? r.NewPrice : r.OtherCurrencySalePrice;
-                var saleUsd = SelectedCurrency == AccountingCurrency.USD ? r.NewPrice : r.OtherCurrencySalePrice;
-                return new ProductPrice
-                {
-                    Id = r.ProductPriceId ?? 0,
-                    ProductId = r.ProductId,
-                    PricingTypeId = SelectedPricingType.Id,
-                    SalePrice = Math.Max(0m, saleIqd),
-                    SalePriceUsd = Math.Max(0m, saleUsd),
-                    PurchasePrice = Math.Max(0m, r.PurchasePriceIqd),
-                    PurchasePriceUsd = Math.Max(0m, r.PurchasePriceUsd)
-                };
-            }).ToList();
+                BeautifulMessageDialog.ShowWarning(
+                    "لا توجد تغييرات للحفظ.\nطبّق نسبة على منتجات لها سعر حالي، أو عدّل «سعر البيع الجديد» يدوياً للمنتجات المحددة.");
+                return;
+            }
 
             await _productPriceService.UpsertManyAsync(entities);
+            _manualPrices.Clear();
             _hasPendingChanges = false;
             StatusMessage = $"تم حفظ {entities.Count} سعراً بنجاح";
             BeautifulMessageDialog.ShowSuccess($"تم تحديث أسعار {entities.Count} منتجاً");
-            await ReloadRowsAsync();
+            await LoadPageAsync();
         }
         catch (Exception ex)
         {
@@ -557,6 +702,61 @@ public partial class BulkProductPriceUpdateViewModel : ViewModelBase
         {
             IsBusy = false;
         }
+    }
+
+    private async Task<List<ProductPrice>> BuildPriceChangesAsync()
+    {
+        var entities = new List<ProductPrice>();
+        var percent = Math.Max(0m, PercentValue);
+        var mode = SelectedRounding?.Mode ?? PriceRoundingMode.None;
+        var page = 1;
+
+        while (SelectedPricingType is not null)
+        {
+            var (products, totalCount) = await QueryProductsAsync(page, SaveBatchSize);
+            if (products.Count == 0)
+                break;
+
+            var prices = await _productPriceService.GetByProductIdsAsync(products.Select(p => p.Id));
+            var priceByProduct = prices
+                .Where(p => p.PricingTypeId == SelectedPricingType.Id)
+                .GroupBy(p => p.ProductId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var product in products)
+            {
+                if (!IsProductSelected(product.Id))
+                    continue;
+
+                priceByProduct.TryGetValue(product.Id, out var price);
+                var current = ResolveCurrentSale(price, SelectedCurrency);
+                var next = _manualPrices.TryGetValue(product.Id, out var manual)
+                    ? manual
+                    : BulkSalePriceAdjuster.Apply(current, percent, IsIncrease, mode);
+                if (Math.Abs(next - current) <= 0.0000001m)
+                    continue;
+
+                var otherSale = SelectedCurrency == AccountingCurrency.USD
+                    ? price?.SalePrice ?? 0m
+                    : price?.SalePriceUsd ?? 0m;
+                entities.Add(new ProductPrice
+                {
+                    Id = price?.Id ?? 0,
+                    ProductId = product.Id,
+                    PricingTypeId = SelectedPricingType.Id,
+                    SalePrice = Math.Max(0m, SelectedCurrency == AccountingCurrency.IQD ? next : otherSale),
+                    SalePriceUsd = Math.Max(0m, SelectedCurrency == AccountingCurrency.USD ? next : otherSale),
+                    PurchasePrice = Math.Max(0m, price?.PurchasePrice ?? 0m),
+                    PurchasePriceUsd = Math.Max(0m, price?.PurchasePriceUsd ?? 0m)
+                });
+            }
+
+            if ((long)page * SaveBatchSize >= totalCount)
+                break;
+            page++;
+        }
+
+        return entities;
     }
 }
 

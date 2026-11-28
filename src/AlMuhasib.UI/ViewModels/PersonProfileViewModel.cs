@@ -275,9 +275,44 @@ public partial class PersonProfileViewModel : ViewModelBase
             return;
         }
 
-        var cols = new[] { "التاريخ", "النوع", "البيان", "مدين", "دائن", "الرصيد" };
-        var rows = _currentProfile.Timeline
-            .Select(r => new object[]
+        var summaryRows = new List<(string Label, string Value)>
+        {
+            ("عدد الحركات", TransactionCount),
+            ("إجمالي المدين", TotalDebit),
+            ("إجمالي الدائن", TotalCredit),
+            ("الرصيد", Balance)
+        };
+        if (ShowMultiCurrency)
+        {
+            summaryRows.Add(("مدين $", TotalDebitUsd));
+            summaryRows.Add(("دائن $", TotalCreditUsd));
+            summaryRows.Add(("رصيد $", BalanceUsd));
+        }
+
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+        {
+            Title = $"ملف {_currentProfile.Name}",
+            From = DateFrom,
+            To = DateTo,
+            PillText = _currentProfile.TypeLabel,
+            FilterCardTitle = "بيانات الشخص",
+            FilterRows =
+            [
+                ("النوع", _currentProfile.TypeLabel),
+                ("الهاتف", Phone),
+                ("العنوان", Address),
+                ("رقم الملف", FileNumber),
+                ("الفترة", PeriodLabel)
+            ],
+            SummaryRows = summaryRows,
+            LeftPillLabel = "الرصيد",
+            LeftPillValue = Balance,
+            RightPillLabel = "عدد الحركات",
+            RightPillValue = TransactionCount,
+            TableTitle = "سجل الحركات",
+            Columns = ["التاريخ", "النوع", "البيان", "مدين", "دائن", "الرصيد"],
+            ColumnWeights = [1.1, 1.2, 2.4, 1.2, 1.2, 1.2],
+            Rows = _currentProfile.Timeline.Select(r => new[]
             {
                 r.Date.ToString("yyyy/MM/dd"),
                 r.CategoryLabel,
@@ -285,28 +320,8 @@ public partial class PersonProfileViewModel : ViewModelBase
                 r.Debit.ToString("N0"),
                 r.Credit.ToString("N0"),
                 r.RunningBalance.ToString("N0")
-            })
-            .ToList();
-
-        var title = $"ملف {_currentProfile.Name} ({_currentProfile.TypeLabel}) — {PeriodLabel}";
-        var summary = new List<string>
-        {
-            $"النوع: {_currentProfile.TypeLabel}",
-            $"الهاتف: {Phone}",
-            $"الفترة: {PeriodLabel}",
-            $"عدد الحركات: {TransactionCount}",
-            $"إجمالي المدين: {TotalDebit}",
-            $"إجمالي الدائن: {TotalCredit}",
-            $"الرصيد: {Balance}"
-        };
-        if (ShowMultiCurrency)
-        {
-            summary.Add($"مدين $: {TotalDebitUsd}");
-            summary.Add($"دائن $: {TotalCreditUsd}");
-            summary.Add($"رصيد $: {BalanceUsd}");
-        }
-
-        _exportService.PrintTable(title, cols, rows, summary);
+            }).ToList()
+        });
     }
 
     private void ApplyProfile(PersonProfileResult profile)

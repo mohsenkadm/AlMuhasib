@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -163,10 +164,41 @@ public partial class ProfitAndLossReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "البند", "المبلغ" };
-        var rows = _allRows.Select(r => new object[] { r.LineName, r.Amount }).ToList();
-        _exportService.PrintTable("أرباح وخسائر", cols, rows);
+        var scope = SelectedCurrencyScopeOption?.DisplayName ?? "دينار";
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "أرباح وخسائر",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "قائمة الدخل",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("نطاق العملة", scope)
+            ],
+            SummaryRows =
+            [
+                ("المبيعات", TotalSales),
+                ("إجمالي الربح", GrossProfit),
+                ("الربح التشغيلي", OperatingProfit),
+                ("صافي الربح", NetProfit)
+            ],
+            LeftPillLabel = "المبيعات",
+            LeftPillValue = TotalSales,
+            RightPillLabel = "صافي الربح",
+            RightPillValue = NetProfit,
+            TableTitle = "بنود الأرباح والخسائر",
+            Columns = ["البند", "المبلغ"],
+            ColumnWeights = [3.2, 1.5],
+            BoldLastRow = true,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.IsTotal || r.IsSubtotal ? $"★ {r.LineName}" : r.LineName,
+                MoneyCell(r.Amount)
+            }).ToList()
+        });
     }
 }

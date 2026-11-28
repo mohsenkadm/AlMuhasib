@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -315,14 +316,34 @@ public partial class WarehousesViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.Warehouses.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "الاسم", "الموقع", "تاريخ الإنشاء" };
-            IList<object[]> rows = allItems.Select(w => new object[]
+            var list = allItems.ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                w.Name,
-                w.Location ?? "",
-                w.CreatedAt.ToString("yyyy/MM/dd")
-            }).ToList();
-            _exportService.PrintTable("قائمة المخازن", columns, rows);
+                Title = "قائمة المخازن",
+                PillText = "دليل المخازن",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد المخازن", list.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد المخازن",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل المخازن",
+                Columns = ["الاسم", "الموقع", "تاريخ الإنشاء"],
+                ColumnWeights = [2.4, 2.4, 1.2],
+                Rows = list.Select(w => new[]
+                {
+                    w.Name,
+                    w.Location ?? "",
+                    w.CreatedAt.ToString("yyyy/MM/dd")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

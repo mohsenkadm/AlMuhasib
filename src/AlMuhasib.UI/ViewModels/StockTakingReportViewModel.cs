@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -80,10 +81,37 @@ public partial class StockTakingReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "الباركود", "المخزن", "التصنيف", "كمية النظام" };
-        var rows = _allRows.Select(r => new object[] { r.ProductName, r.Barcode ?? "—", r.WarehouseName, r.CategoryName, r.SystemQuantity }).ToList();
-        _exportService.PrintTable("جرد المخزون", cols, rows);
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "جرد المخزون",
+            PillText = "كميات النظام للجرد",
+            FilterRows =
+            [
+                ("المخزن", warehouse)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الكمية", TotalQuantity),
+                ("عدد المنتجات", ProductCount),
+                ("عدد المخازن", WarehouseCount)
+            ],
+            LeftPillLabel = "الكمية",
+            LeftPillValue = TotalQuantity,
+            RightPillLabel = "المنتجات",
+            RightPillValue = ProductCount,
+            TableTitle = "قائمة الجرد",
+            Columns = ["المنتج", "الباركود", "المخزن", "التصنيف", "كمية النظام"],
+            ColumnWeights = [2.4, 1.4, 1.5, 1.4, 1.3],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.Barcode ?? "—", r.WarehouseName, r.CategoryName, MoneyCell(r.SystemQuantity)
+            }).ToList()
+        });
     }
 }

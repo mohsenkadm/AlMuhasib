@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -99,10 +100,42 @@ public partial class OverdueReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "العميل", "الهاتف", "رقم الخطة", "المبلغ المتأخر", "أيام التأخير" };
-        var rows = _allRows.Select(r => new object[] { r.CustomerName, r.Phone, r.PlanNumber, r.OverdueAmount, r.OverdueDays }).ToList();
-        _exportService.PrintTable("تقرير المتأخرات", cols, rows);
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تقرير المتأخرات",
+            From = DateTime.Today,
+            To = DateTime.Today,
+            PillText = "الأقساط المتأخرة",
+            FilterRows =
+            [
+                ("حتى تاريخ", DateTime.Today.ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("حد أدنى لأيام التأخير", MinDaysOverdue?.ToString() ?? "بدون حد")
+            ],
+            SummaryRows =
+            [
+                ("عملاء متأخرون", OverdueCustomerCount),
+                ("إجمالي المتأخر", TotalOverdueAmount),
+                ("أعلى عميل", TopOverdueCustomer),
+                ("متوسط أيام التأخير", AverageOverdueDays)
+            ],
+            LeftPillLabel = "إجمالي المتأخر",
+            LeftPillValue = TotalOverdueAmount,
+            RightPillLabel = "عملاء متأخرون",
+            RightPillValue = OverdueCustomerCount,
+            TableTitle = "تفاصيل المتأخرات",
+            Columns = ["العميل", "الهاتف", "رقم الخطة", "المبلغ المتأخر", "أيام التأخير"],
+            ColumnWeights = [2.4, 1.4, 1.3, 1.5, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.CustomerName, r.Phone, r.PlanNumber, MoneyCell(r.OverdueAmount), r.OverdueDays.ToString()
+            }).ToList()
+        });
     }
 }

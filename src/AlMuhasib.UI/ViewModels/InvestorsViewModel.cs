@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Controls;
@@ -217,15 +219,37 @@ public partial class InvestorsViewModel : ViewModelBase, IInvestorLookupHost
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
-        var columns = new[] { "الاسم", "الهاتف", "إجمالي الإيداع", "نسبة الربح %", "إجمالي الأرباح" };
-        var rows = Investors.Select(i => new object[]
+        try
         {
-            i.Name, i.Phone ?? "", i.TotalDeposit.ToString("N0"),
-            i.ProfitPercentage.ToString("N2"), i.TotalProfitsEarned.ToString("N0")
-        }).ToList();
-        _exportService.PrintTable("قائمة المستثمرين", columns, (IList<object[]>)rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = InvestorsDocumentBuilder.BuildInvestorsList(new InvestorsListPrintModel
+            {
+                Rows = Investors.Select(i => new InvestorListPrintRow
+                {
+                    Name = i.Name,
+                    Phone = i.Phone,
+                    TotalDeposit = i.TotalDeposit,
+                    ProfitPercentage = i.ProfitPercentage,
+                    TotalProfitsEarned = i.TotalProfitsEarned
+                }).ToList()
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "قائمة المستثمرين",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     // ══════════════════════════════════════════════════════
@@ -561,18 +585,36 @@ public partial class InvestorsViewModel : ViewModelBase, IInvestorLookupHost
     }
 
     [RelayCommand]
-    private void PrintDistributionPreview()
+    private async Task PrintDistributionPreviewAsync()
     {
         if (ProfitPreviews.Count == 0) return;
 
-        var columns = new[] { "المستثمر", "الإيداع الكلي", "الإيداع المؤهل", "النسبة %", "الربح" };
-        var rows = ProfitPreviews.Where(p => p.IsIncluded).Select(p => new object[]
+        try
         {
-            p.InvestorName, p.TotalDeposit.ToString("N0"), p.EligibleDeposit.ToString("N0"),
-            p.ProfitPercentage.ToString("N2"), p.ProfitAmount.ToString("N0")
-        }).ToList();
-
-        _exportService.PrintTable($"معاينة توزيع أرباح - {DistributionDate:yyyy/MM/dd}", columns, (IList<object[]>)rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var included = ProfitPreviews.Where(p => p.IsIncluded).ToList();
+            var document = InvestorsDocumentBuilder.BuildDistributionPreview(new InvestorDistributionPreviewPrintModel
+            {
+                DistributionDate = DistributionDate,
+                DistributableProfits = DistributableProfits,
+                TotalToDistribute = TotalToDistribute,
+                Rows = included
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                $"معاينة توزيع أرباح - {DistributionDate:yyyy/MM/dd}",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     // ══════════════════════════════════════════════════════
@@ -618,19 +660,41 @@ public partial class InvestorsViewModel : ViewModelBase, IInvestorLookupHost
     }
 
     [RelayCommand]
-    private void PrintStatement()
+    private async Task PrintStatementAsync()
     {
         if (StatementInvestor is null || StatementDetails.Count == 0) return;
 
-        var columns = new[] { "التاريخ", "النسبة %", "المبلغ" };
-        var rows = StatementDetails.Select(d => new object[]
+        try
         {
-            d.ProfitDistribution.Date.ToString("yyyy/MM/dd"),
-            d.ProfitPercentage.ToString("N2"),
-            d.Amount.ToString("N0")
-        }).ToList();
-
-        _exportService.PrintTable($"كشف أرباح - {StatementInvestor.Name}", columns, (IList<object[]>)rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = InvestorsDocumentBuilder.BuildProfitStatement(new InvestorProfitStatementPrintModel
+            {
+                InvestorName = StatementInvestor.Name,
+                InvestorPhone = StatementInvestor.Phone,
+                CurrentDeposit = StatementCurrentDeposit,
+                TotalProfits = StatementTotalProfits,
+                Rows = StatementDetails.Select(d => new InvestorStatementPrintRow
+                {
+                    Date = d.ProfitDistribution.Date,
+                    ProfitPercentage = d.ProfitPercentage,
+                    Amount = d.Amount
+                }).ToList()
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                $"كشف أرباح - {StatementInvestor.Name}",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

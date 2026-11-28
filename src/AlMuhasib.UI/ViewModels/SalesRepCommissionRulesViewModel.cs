@@ -4,6 +4,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -428,18 +429,39 @@ public partial class SalesRepCommissionRulesViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.SalesRepCommissionRules.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "المندوب", "نوع العمولة", "النسبة", "مبلغ ثابت", "المنتج", "العميل", "الحالة" };
-            IList<object[]> rows = allItems.Select(MapRow).Select(r => new object[]
+            var mapped = allItems.Select(MapRow).ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.SalesRepresentativeName,
-                r.CommissionTypeLabel,
-                r.Percentage.ToString("N2"),
-                r.FixedAmount.ToString("N0"),
-                r.ProductName ?? "",
-                r.CustomerName ?? "",
-                r.IsActive ? "فعال" : "غير فعال"
-            }).ToList();
-            _exportService.PrintTable("قواعد عمولة المندوبين", columns, rows);
+                Title = "قواعد عمولة المندوبين",
+                PillText = "قواعد العمولة",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد القواعد", mapped.Count.ToString("N0")),
+                    ("الفعالة", mapped.Count(r => r.IsActive).ToString("N0"))
+                ],
+                LeftPillLabel = "عدد القواعد",
+                LeftPillValue = mapped.Count.ToString("N0"),
+                RightPillLabel = "فعالة",
+                RightPillValue = mapped.Count(r => r.IsActive).ToString("N0"),
+                TableTitle = "تفاصيل القواعد",
+                Columns = ["المندوب", "نوع العمولة", "النسبة", "مبلغ ثابت", "المنتج", "العميل", "الحالة"],
+                ColumnWeights = [1.6, 1.3, 0.9, 1.0, 1.4, 1.4, 0.9],
+                Rows = mapped.Select(r => new[]
+                {
+                    r.SalesRepresentativeName,
+                    r.CommissionTypeLabel,
+                    r.Percentage.ToString("N2"),
+                    r.FixedAmount.ToString("N0"),
+                    r.ProductName ?? "",
+                    r.CustomerName ?? "",
+                    r.IsActive ? "فعال" : "غير فعال"
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

@@ -75,10 +75,7 @@
                                   Text="{Binding CustomerSearchText, UpdateSourceTrigger=PropertyChanged}"
                                   Style="{StaticResource CustomerSearchableComboBox}"
                                   md:HintAssist.Hint="العميل (ابحث بالاسم أو الهاتف أو المعرف)"/>
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                    md:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,12,8"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                    md:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,12,8"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                         <ComboBox ItemsSource="{Binding TransactionTypeOptions}"
                                   SelectedValue="{Binding TransactionTypeFilter}"
                                   SelectedValuePath="Value" DisplayMemberPath="Label"

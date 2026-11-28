@@ -21,7 +21,8 @@
 
         <!-- العنوان -->
         <md:Card x:Name="HeroCard" Grid.Row="0" Style="{StaticResource ElevatedCard}"
-                 Padding="18" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp2">
+                 Padding="18" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp2"
+                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
             <md:Card.RenderTransform>
                 <TranslateTransform Y="16"/>
             </md:Card.RenderTransform>
@@ -33,7 +34,8 @@
                 <StackPanel>
                     <TextBlock Text="تعديل أسعار المنتجات" FontSize="22" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryHueMidBrush}"/>
-                    <TextBlock Text="{Binding StatusMessage}" Margin="0,4,0,0" Opacity="0.75"
+                    <TextBlock Text="{Binding StatusMessage}" Margin="0,4,0,0" Opacity="0.85"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"/>
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding RefreshCommand}"
@@ -51,19 +53,19 @@
         <UniformGrid x:Name="StatsPanel" Grid.Row="1" Columns="5" Margin="0,0,0,12">
             <controls:AnimatedStatCard Title="المعروض" TextValue="{Binding DisplayedCount, StringFormat={}{0}}"
                                        Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
-                                       IconForeground="#1565C0" ValueForeground="#1565C0" Margin="0,0,8,0"/>
+                                       IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="{DynamicResource DashboardKpiBlueBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="المحدد" TextValue="{Binding SelectedCount, StringFormat={}{0}}"
                                        Icon="CheckboxMarked" IconBackground="{DynamicResource DashboardKpiTealLightBrush}"
-                                       IconForeground="#00796B" ValueForeground="#00796B" Margin="0,0,8,0"/>
+                                       IconForeground="{DynamicResource DashboardKpiTealBrush}" ValueForeground="{DynamicResource DashboardKpiTealBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="سيتغيّر" TextValue="{Binding ChangingCount, StringFormat={}{0}}"
                                        Icon="SwapHorizontal" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"
-                                       IconForeground="#2E7D32" ValueForeground="#2E7D32" Margin="0,0,8,0"/>
+                                       IconForeground="{DynamicResource DashboardKpiGreenBrush}" ValueForeground="{DynamicResource DashboardKpiGreenBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="متوسط التغير" TextValue="{Binding AverageChangePercentText}"
                                        Icon="Percent" IconBackground="{DynamicResource NotepadPaperBrush}"
-                                       IconForeground="#EF6C00" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
+                                       IconForeground="{DynamicResource DashboardKpiOrangeBrush}" ValueForeground="{DynamicResource DashboardKpiOrangeBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="أكبر فرق" TextValue="{Binding MaxChangeText}"
                                        Icon="ChartTimelineVariant" IconBackground="{DynamicResource PrimaryHueLightBrush}"
-                                       IconForeground="#1565C0" ValueForeground="#1565C0"/>
+                                       IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="{DynamicResource DashboardKpiBlueBrush}"/>
         </UniformGrid>
 
         <!-- المحتوى -->
@@ -75,11 +77,13 @@
 
             <!-- الجدول -->
             <md:Card Grid.Column="0" Style="{StaticResource ElevatedCard}" Padding="0" Margin="0,0,12,0"
-                     md:ElevationAssist.Elevation="Dp2">
+                     md:ElevationAssist.Elevation="Dp2"
+                     Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <!-- فلاتر -->
@@ -106,10 +110,10 @@
                                     <Button Command="{Binding ToggleCategoryPopupCommand}"
                                             MinWidth="180" Height="44" Padding="14,8"
                                             md:ButtonAssist.CornerRadius="10"
-                                            Background="#E3F2FD"
-                                            BorderBrush="#1565C0"
+                                            Background="{DynamicResource DashboardKpiBlueLightBrush}"
+                                            BorderBrush="{DynamicResource DashboardKpiBlueBrush}"
                                             BorderThickness="1.5"
-                                            Foreground="#0D47A1"
+                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                             Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
@@ -125,22 +129,22 @@
                                         <StackPanel Orientation="Horizontal">
                                             <md:PackIcon Kind="TagMultiple" Width="20" Height="20"
                                                          VerticalAlignment="Center" Margin="0,0,8,0"
-                                                         Foreground="#1565C0"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                             <TextBlock Text="{Binding CategoryFilterSummary}" VerticalAlignment="Center"
                                                        FontWeight="SemiBold" FontSize="13"
                                                        MaxWidth="150" TextTrimming="CharacterEllipsis"
-                                                       Foreground="#0D47A1"/>
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <md:PackIcon Kind="MenuDown" Width="20" Height="20"
                                                          VerticalAlignment="Center" Margin="8,0,0,0"
-                                                         Foreground="#1565C0"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                         </StackPanel>
                                     </Button>
                                     <Popup IsOpen="{Binding IsCategoryPopupOpen}"
                                            Placement="Bottom" StaysOpen="False"
                                            AllowsTransparency="True" PopupAnimation="Fade">
                                         <Border Background="{DynamicResource CardBrush}"
-                                                BorderBrush="#1565C0"
-                                                BorderThickness="1.5" CornerRadius="12" Padding="12"
+                                                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                                BorderThickness="1" CornerRadius="12" Padding="12"
                                                 MinWidth="260" MaxHeight="340"
                                                 md:ElevationAssist.Elevation="Dp6">
                                             <Border.Effect>
@@ -173,7 +177,8 @@
                                           IsChecked="{Binding SelectAllRows}"
                                           VerticalAlignment="Center"/>
                             </Grid>
-                            <TextBlock Grid.Row="1" Margin="0,8,0,0" Opacity="0.7" FontSize="12"
+                            <TextBlock Grid.Row="1" Margin="0,8,0,0" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        Text="تحرير كإكسل: انقر الخلية أو ابدأ الكتابة · Enter للصف التالي · Ctrl+V للصق عمود أسعار"/>
                         </Grid>
                     </Border>
@@ -224,12 +229,12 @@
                                 <Setter Property="Padding" Value="8,0"/>
                                 <Style.Triggers>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="#BBDEFB"/>
-                                        <Setter Property="Foreground" Value="#0D47A1"/>
-                                        <Setter Property="TextElement.Foreground" Value="#0D47A1"/>
+                                        <Setter Property="Background" Value="{DynamicResource DataGridRowSelectedBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource DataGridCellForegroundBrush}"/>
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource DataGridCellForegroundBrush}"/>
                                     </Trigger>
                                     <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                        <Setter Property="BorderBrush" Value="#1565C0"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
                                         <Setter Property="BorderThickness" Value="1.5"/>
                                     </Trigger>
                                 </Style.Triggers>
@@ -260,7 +265,7 @@
                                                 IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#1565C0"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryHueMidBrush}"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                         <Setter Property="HorizontalAlignment" Value="Center"/>
                                         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -299,8 +304,8 @@
                                 <DataGridTextColumn.EditingElementStyle>
                                     <Style TargetType="TextBox" BasedOn="{StaticResource NumericCellTextBox}">
                                         <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Foreground" Value="#1565C0"/>
-                                        <Setter Property="Background" Value="#E3F2FD"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                        <Setter Property="Background" Value="{DynamicResource HighlightLightBrush}"/>
                                         <Setter Property="Padding" Value="6,4"/>
                                     </Style>
                                 </DataGridTextColumn.EditingElementStyle>
@@ -332,12 +337,14 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <controls:PaginationBar Grid.Row="2"/>
                 </Grid>
             </md:Card>
 
             <!-- لوحة الإعدادات -->
             <md:Card x:Name="SettingsPanel" Grid.Column="1" Style="{StaticResource ElevatedCard}"
-                     Padding="16" md:ElevationAssist.Elevation="Dp3">
+                     Padding="16" md:ElevationAssist.Elevation="Dp3"
+                     Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
                 <md:Card.RenderTransform>
                     <TranslateTransform X="20"/>
                 </md:Card.RenderTransform>
@@ -349,7 +356,8 @@
                         <!-- العملة -->
                         <StackPanel Margin="0,0,0,12"
                                     Visibility="{Binding ShowMultiCurrency, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="العملة" FontWeight="SemiBold" Margin="0,0,0,6" Opacity="0.85"/>
+                            <TextBlock Text="العملة" FontWeight="SemiBold" Margin="0,0,0,6"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -365,13 +373,14 @@
                         </StackPanel>
 
                         <!-- نوع التسعير -->
-                        <TextBlock Text="نوع التسعير" FontWeight="SemiBold" Margin="0,0,0,6" Opacity="0.85"/>
+                        <TextBlock Text="نوع التسعير" FontWeight="SemiBold" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <ComboBox ItemsSource="{Binding PricingTypes}"
                                   SelectedItem="{Binding SelectedPricingType}"
                                   DisplayMemberPath="Name"
                                   Style="{StaticResource OutlinedComboBox}"
                                   Background="{DynamicResource CardBrush}"
-                                  BorderBrush="#1565C0"
+                                  BorderBrush="{DynamicResource PrimaryHueMidBrush}"
                                   BorderThickness="1.5"
                                   Padding="10,8"
                                   FontWeight="SemiBold"
@@ -380,7 +389,8 @@
                                   Margin="0,0,0,14"/>
 
                         <!-- زيادة / تخفيض -->
-                        <TextBlock Text="نوع التعديل" FontWeight="SemiBold" Margin="0,0,0,6" Opacity="0.85"/>
+                        <TextBlock Text="نوع التعديل" FontWeight="SemiBold" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <Grid Margin="0,0,0,14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -391,9 +401,9 @@
                                     BorderThickness="2">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
-                                        <Setter Property="Background" Value="#E8F5E9"/>
-                                        <Setter Property="Foreground" Value="#1B5E20"/>
-                                        <Setter Property="BorderBrush" Value="#2E7D32"/>
+                                        <Setter Property="Background" Value="{DynamicResource DashboardKpiGreenLightBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource DashboardKpiGreenBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource DashboardKpiGreenBrush}"/>
                                         <Setter Property="Opacity" Value="0.6"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsIncrease}" Value="True">
@@ -415,9 +425,9 @@
                                     BorderThickness="2">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
-                                        <Setter Property="Background" Value="#FFEBEE"/>
-                                        <Setter Property="Foreground" Value="#B71C1C"/>
-                                        <Setter Property="BorderBrush" Value="#C62828"/>
+                                        <Setter Property="Background" Value="{DynamicResource DashboardKpiRedLightBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource DashboardKpiRedBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource DashboardKpiRedBrush}"/>
                                         <Setter Property="Opacity" Value="0.6"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsIncrease}" Value="False">
@@ -437,8 +447,10 @@
                         </Grid>
 
                         <!-- النسبة -->
-                        <TextBlock Text="نسبة الزيادة / التخفيض" FontWeight="SemiBold" Margin="0,0,0,8" Opacity="0.85"/>
-                        <Border Background="White" BorderBrush="#CFD8DC" BorderThickness="1"
+                        <TextBlock Text="نسبة الزيادة / التخفيض" FontWeight="SemiBold" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <Border Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"
                                 CornerRadius="12" Padding="12" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,12">
@@ -451,11 +463,12 @@
                                              HorizontalContentAlignment="Center"
                                              VerticalContentAlignment="Center"
                                              Height="48"
-                                             Background="#F5F7FA"
-                                             BorderBrush="#90A4AE"
+                                             Background="{DynamicResource BackgroundBrush}"
+                                             BorderBrush="{DynamicResource SubtleBorderBrush}"
                                              BorderThickness="1.5"
                                              Padding="8,6"
-                                             Foreground="#263238"/>
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             CaretBrush="{DynamicResource TextPrimaryBrush}"/>
                                     <Border Grid.Column="1" Background="#1565C0" CornerRadius="8"
                                             Padding="14,0" Margin="8,0,0,0" MinWidth="48"
                                             VerticalAlignment="Stretch">
@@ -464,7 +477,8 @@
                                     </Border>
                                 </Grid>
 
-                                <TextBlock Text="اختيار سريع" FontSize="12" Opacity="0.7" Margin="0,0,0,8"/>
+                                <TextBlock Text="اختيار سريع" FontSize="12" Margin="0,0,0,8"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 <ItemsControl ItemsSource="{Binding PercentPresetChips}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -481,15 +495,15 @@
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
                                                         <Border x:Name="Chip"
-                                                                Background="#ECEFF1"
-                                                                BorderBrush="#B0BEC5"
+                                                                Background="{DynamicResource MutedIconBackgroundBrush}"
+                                                                BorderBrush="{DynamicResource SubtleBorderBrush}"
                                                                 BorderThickness="1.5"
                                                                 CornerRadius="8"
                                                                 Padding="4,0">
                                                             <TextBlock x:Name="ChipText"
                                                                        Text="{Binding Label}"
                                                                        FontSize="13" FontWeight="SemiBold"
-                                                                       Foreground="#37474F"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                                                        HorizontalAlignment="Center"
                                                                        VerticalAlignment="Center"/>
                                                         </Border>
@@ -501,7 +515,7 @@
                                                                 <Setter TargetName="ChipText" Property="FontWeight" Value="Bold"/>
                                                             </DataTrigger>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Chip" Property="BorderBrush" Value="#1565C0"/>
+                                                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
@@ -514,13 +528,14 @@
                         </Border>
 
                         <!-- التقريب -->
-                        <TextBlock Text="التقريب" FontWeight="SemiBold" Margin="0,0,0,6" Opacity="0.85"/>
+                        <TextBlock Text="التقريب" FontWeight="SemiBold" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <ComboBox ItemsSource="{Binding RoundingOptions}"
                                   SelectedItem="{Binding SelectedRounding}"
                                   DisplayMemberPath="DisplayName"
                                   Style="{StaticResource OutlinedComboBox}"
                                   Background="{DynamicResource CardBrush}"
-                                  BorderBrush="#1565C0"
+                                  BorderBrush="{DynamicResource PrimaryHueMidBrush}"
                                   BorderThickness="1.5"
                                   Padding="10,8"
                                   FontWeight="SemiBold"
@@ -529,14 +544,17 @@
                                   Margin="0,0,0,16"/>
 
                         <!-- ملخص -->
-                        <Border Background="#E8F5E9" CornerRadius="12" Padding="14" Margin="0,0,0,14">
+                        <Border Background="{DynamicResource DashboardKpiGreenLightBrush}" CornerRadius="12" Padding="14" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="{Binding ChangingCount, StringFormat={}{0} منتجاً سيتغيّر}"
-                                           FontSize="20" FontWeight="Bold" Foreground="#1B5E20"/>
+                                <TextBlock Text="{Binding ChangeScopeText}"
+                                           FontSize="16" FontWeight="Bold"
+                                           Foreground="{DynamicResource DashboardKpiGreenBrush}"
+                                           TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding FormulaSummary}" Margin="0,6,0,0"
-                                           Foreground="#2E7D32" FontWeight="SemiBold"/>
+                                           Foreground="{DynamicResource DashboardKpiGreenBrush}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding ExampleSummary}" Margin="0,4,0,0"
-                                           Opacity="0.85"/>
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
 
@@ -583,7 +601,8 @@
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
                              IsIndeterminate="True" Width="40" Height="40" Value="0"/>
-                <TextBlock Text="جاري التحميل..." Margin="0,16,0,0" HorizontalAlignment="Center" Opacity="0.85"/>
+                <TextBlock Text="جاري التحميل..." Margin="0,16,0,0" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
             </StackPanel>
         </Border>
     </Grid>

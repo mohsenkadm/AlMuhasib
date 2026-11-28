@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
@@ -152,16 +154,50 @@ public partial class MaterialNetProfitReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "#", "المنتج", "كمية المخزن", "قيمة المخزن", "المباعة", "الإيراد", "التكلفة", "صافي الربح", "الهامش %" };
-        var rows = _allRows.Select(r => new object[]
+        try
         {
-            r.Rank, r.ProductName, r.StockQuantity.ToString("N0"), r.StockValue.ToString("N0"),
-            r.QuantitySold.ToString("N0"), r.Revenue.ToString("N0"), r.Cost.ToString("N0"),
-            r.NetProfit.ToString("N0"), r.MarginPercent
-        }).ToList();
-        _exportService.PrintTable(ReportTitle, cols, rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var model = BuildPrintModel();
+            var document = MaterialNetProfitReportDocumentBuilder.Build(model);
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                model.Title,
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private MaterialNetProfitReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new MaterialNetProfitReportPrintModel
+        {
+            Title = ReportTitle,
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            WarehouseName = warehouseName,
+            SortModeLabel = IsLeastProfitableMode ? "الأقل ربحاً" : "الأكثر ربحاً",
+            TopCountText = IsLeastProfitableMode ? TopCount.ToString("N0") : null,
+            ProductCountText = ProductCount,
+            TotalNetProfitText = TotalNetProfit,
+            TotalStockValueText = TotalStockValue,
+            AverageMarginPercentText = AverageMarginPercent,
+            Rows = _allRows
+        };
     }
 }
 

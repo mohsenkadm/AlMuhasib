@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -117,15 +118,51 @@ public partial class InstallmentsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
         var cols = ShowMultiCurrency
             ? new[] { "العميل", "رقم الخطة", "الإجمالي (د.ع)", "المسدد (د.ع)", "المتبقي (د.ع)", "العملة", "عدد الأقساط", "الحالة" }
             : new[] { "العميل", "رقم الخطة", "الإجمالي", "المسدد", "المتبقي", "عدد الأقساط", "الحالة" };
         var rows = _allRows.Select(r => ShowMultiCurrency
-            ? new object[] { r.CustomerName, r.PlanNumber, r.TotalAmount, r.PaidAmount, r.RemainingAmount, r.CurrencyLabel, r.InstallmentCount, r.Status }
-            : new object[] { r.CustomerName, r.PlanNumber, r.TotalAmount, r.PaidAmount, r.RemainingAmount, r.InstallmentCount, r.Status }).ToList();
-        _exportService.PrintTable("ملخص الأقساط", cols, rows);
+            ? new[] { r.CustomerName, r.PlanNumber, MoneyCell(r.TotalAmount), MoneyCell(r.PaidAmount), MoneyCell(r.RemainingAmount), r.CurrencyLabel, r.InstallmentCount.ToString(), r.Status }
+            : new[] { r.CustomerName, r.PlanNumber, MoneyCell(r.TotalAmount), MoneyCell(r.PaidAmount), MoneyCell(r.RemainingAmount), r.InstallmentCount.ToString(), r.Status }).ToList();
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "ملخص الأقساط",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "ملخص خطط الأقساط",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("الحالة", SelectedStatus)
+            ],
+            SummaryRows =
+            [
+                ("الإجمالي", TotalAmount),
+                ("المسدد", PaidAmount),
+                ("غير المسدد", UnpaidAmount),
+                ("المتأخر", OverdueAmount),
+                ("عدد الخطط", TotalCount),
+                ("مسدد / غير مسدد / متأخر", $"{PaidCount} / {UnpaidCount} / {OverdueCount}")
+            ],
+            LeftPillLabel = "الإجمالي",
+            LeftPillValue = TotalAmount,
+            RightPillLabel = "المتبقي",
+            RightPillValue = UnpaidAmount,
+            TableTitle = "تفاصيل ملخص الأقساط",
+            Columns = cols,
+            ColumnWeights = ShowMultiCurrency
+                ? [2.0, 1.2, 1.2, 1.2, 1.2, 0.9, 1.0, 1.0]
+                : [2.2, 1.3, 1.3, 1.3, 1.3, 1.1, 1.1],
+            Rows = rows
+        });
     }
 
     /// <summary>ألوان ثابتة لكل حالة (مسدد=أخضر، متأخر=أحمر) لتطابق المفتاح مع القطعة في RTL.</summary>

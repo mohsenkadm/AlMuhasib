@@ -36,6 +36,8 @@ public class DashboardData
     // Charts
     public List<DailySalesPoint> SalesLast30Days { get; set; } = [];
     public List<ExpenseCategoryShare> ExpenseDistribution { get; set; } = [];
+    /// <summary>أكثر المنتجات مبيعاً (آخر 30 يوماً) لبطاقة النسب في لوحة التحكم.</summary>
+    public List<TopSoldProductShare> TopSoldProducts { get; set; } = [];
 
     // Tables
     public List<RecentTransaction> RecentTransactions { get; set; } = [];
@@ -110,6 +112,18 @@ public class ExpenseCategoryShare
 {
     public string Category { get; set; } = string.Empty;
     public decimal Amount { get; set; }
+}
+
+/// <summary>منتج ضمن بطاقة أكثر المنتجات مبيعاً في لوحة التحكم.</summary>
+public class TopSoldProductShare
+{
+    public string ProductName { get; set; } = string.Empty;
+    public decimal Revenue { get; set; }
+    /// <summary>نسبة من إجمالي إيرادات الفترة (للعرض كنص).</summary>
+    public double SharePercent { get; set; }
+    /// <summary>قيمة شريط التقدم 0–100 منسوبة لأعلى منتج (مظهر التصميم).</summary>
+    public double BarPercent { get; set; }
+    public string PercentText => $"{SharePercent:0}%";
 }
 
 public class RecentTransaction

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -61,16 +62,35 @@ public partial class DeletedExpensesReportViewModel : SupervisoryReportViewModel
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "النوع", "المبلغ", "القاصة", "تاريخ المصروف", "تاريخ الحذف", "حذف بواسطة", "ملاحظات" };
-        var data = Rows.Select(r => new object[]
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.ExpenseTypeName, r.Amount.ToString("N0"), r.CashBoxName,
-            r.ExpenseDate.ToString("yyyy/MM/dd"),
-            r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy, r.Notes ?? ""
-        }).ToList();
-        ExportService.PrintTable("مصاريف محذوفة", cols, (IList<object[]>)data);
+            Title = "مصاريف محذوفة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تقرير رقابي",
+            FilterRows = BuildSupervisoryFilterRows(),
+            SummaryRows =
+            [
+                ("عدد السجلات", TotalRecords.ToString("N0")),
+                ("إجمالي المبالغ (الصفحة)", Rows.Sum(r => r.Amount).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = TotalRecords.ToString("N0"),
+            RightPillLabel = "مبالغ الصفحة",
+            RightPillValue = Rows.Sum(r => r.Amount).ToString("N0"),
+            TableTitle = "تفاصيل المصاريف المحذوفة",
+            Columns = ["النوع", "المبلغ", "القاصة", "تاريخ المصروف", "تاريخ الحذف", "حذف بواسطة", "ملاحظات"],
+            ColumnWeights = [1.5, 1.2, 1.3, 1.3, 1.4, 1.3, 1.8],
+            Rows = Rows.Select(r => new[]
+            {
+                r.ExpenseTypeName, r.Amount.ToString("N0"), r.CashBoxName,
+                r.ExpenseDate.ToString("yyyy/MM/dd"),
+                r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy, r.Notes ?? ""
+            }).ToList()
+        });
     }
 }

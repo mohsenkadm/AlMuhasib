@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
@@ -287,13 +289,44 @@ public partial class ProfitReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "البند", "المبلغ" };
-        var periodNet = CompanyProfitMath.CardNet(_lastResult?.GrossProfit ?? 0, _lastResult?.OtherIncome ?? 0, _lastResult?.TotalExpenses ?? 0);
-        var rows = BuildSummaryRows(periodNet);
-        _exportService.PrintTable("تقرير الأرباح", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = ProfitReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "تقرير الأرباح",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
+
+    private ProfitReportPrintModel BuildPrintModel() => new()
+    {
+        From = DateFrom ?? DateTime.Today,
+        To = DateTo ?? DateTime.Today,
+        TotalSalesText = TotalSales,
+        TotalSalesUsdText = ShowTotalSalesUsd ? TotalSalesUsd : null,
+        CostOfSalesText = CostOfSales,
+        GrossProfitText = GrossProfit,
+        OtherIncomeText = OtherIncome,
+        TotalExpensesText = TotalExpenses,
+        TotalExpensesUsdText = ShowTotalExpensesUsd ? TotalExpensesUsd : null,
+        NetProfitText = NetProfit,
+        InvoiceRows = _invoiceRows,
+        ProductRows = _detailRows
+    };
 
     private List<object[]> BuildSummaryRows(decimal periodNet)
     {

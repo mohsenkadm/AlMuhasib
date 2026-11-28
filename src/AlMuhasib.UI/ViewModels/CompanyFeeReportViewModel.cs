@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -88,10 +89,43 @@ public partial class CompanyFeeReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "الفاتورة", "العميل", "صافي الفاتورة", "النسبة %", "العمولة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.InvoiceNumber, r.CustomerName, r.NetAmount, r.FeePercent, r.FeeAmount }).ToList();
-        _exportService.PrintTable("عمولة المنصة / رسوم الشركة", cols, rows);
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "عمولة المنصة / رسوم الشركة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "عمولة المنصة",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي العمولات", TotalFees),
+                ("إجمالي المبيعات", TotalSales),
+                ("متوسط النسبة %", AverageFeePercent),
+                ("عدد الفواتير", InvoiceCount)
+            ],
+            LeftPillLabel = "إجمالي العمولات",
+            LeftPillValue = TotalFees,
+            RightPillLabel = "عدد الفواتير",
+            RightPillValue = InvoiceCount,
+            TableTitle = "تفاصيل عمولة المنصة",
+            Columns = ["التاريخ", "الفاتورة", "العميل", "صافي الفاتورة", "النسبة %", "العمولة"],
+            ColumnWeights = [1.2, 1.3, 2.0, 1.3, 1.0, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.InvoiceNumber, r.CustomerName,
+                MoneyCell(r.NetAmount), r.FeePercent.ToString("N1"), MoneyCell(r.FeeAmount)
+            }).ToList()
+        });
     }
 }

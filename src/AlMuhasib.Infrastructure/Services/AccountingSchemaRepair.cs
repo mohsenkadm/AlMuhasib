@@ -79,6 +79,18 @@ public static class AccountingSchemaRepair
             END
             """, cancellationToken);
 
+        // Category POS color + visibility (idempotent safety net).
+        await TryExecAsync(db, """
+            IF OBJECT_ID(N'dbo.Categories', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH(N'dbo.Categories', N'ShowInCashier') IS NULL
+                    ALTER TABLE [dbo].[Categories] ADD [ShowInCashier] bit NOT NULL
+                        CONSTRAINT [DF_Categories_ShowInCashier] DEFAULT (1);
+                IF COL_LENGTH(N'dbo.Categories', N'PosColorKey') IS NULL
+                    ALTER TABLE [dbo].[Categories] ADD [PosColorKey] nvarchar(32) NULL;
+            END
+            """, cancellationToken);
+
         // Multi-Branch safety net (idempotent): ensure Main branch + user links exist after migrate.
         await TryExecAsync(db, """
             IF OBJECT_ID(N'dbo.Branches', N'U') IS NOT NULL

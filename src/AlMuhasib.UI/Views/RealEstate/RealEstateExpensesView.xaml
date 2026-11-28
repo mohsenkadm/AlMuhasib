@@ -83,10 +83,7 @@
                             ToolTip="تحديث">
                         <md:PackIcon Kind="Refresh"/>
                     </Button>
-                    <DatePicker md:HintAssist.Hint="من" SelectedDate="{Binding DateFrom}" Width="140" Margin="0,0,8,8"
-                                Style="{StaticResource FilledDatePicker}"/>
-                    <DatePicker md:HintAssist.Hint="إلى" SelectedDate="{Binding DateTo}" Width="140" Margin="0,0,8,8"
-                                Style="{StaticResource FilledDatePicker}"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <ComboBox Width="180" md:HintAssist.Hint="نوع المصروف" ItemsSource="{Binding ExpenseTypes}"
                               SelectedItem="{Binding TypeFilter}" DisplayMemberPath="Name"
                               Style="{StaticResource FilledComboBox}" Margin="0,0,8,8"/>

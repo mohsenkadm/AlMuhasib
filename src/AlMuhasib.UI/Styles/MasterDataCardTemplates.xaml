@@ -171,8 +171,25 @@
                 <TextBlock Grid.Row="2" Style="{StaticResource MasterDataCardMeta}"
                            Text="{Binding BranchesDisplay, StringFormat=الفروع: {0}}"
                            ToolTip="{Binding BranchesDisplay}"/>
-                <TextBlock Grid.Row="3" Style="{StaticResource MasterDataCardMeta}"
-                           Text="{Binding CreatedAt, Mode=OneWay, StringFormat=تاريخ الإنشاء: yyyy/MM/dd}"/>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,2,0,0">
+                    <TextBlock Style="{StaticResource MasterDataCardMeta}"
+                               Text="{Binding CreatedAt, Mode=OneWay, StringFormat=الإنشاء: yyyy/MM/dd}"
+                               Margin="0,0,10,0"/>
+                    <TextBlock FontWeight="SemiBold" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MasterDataCardMeta}">
+                                <Setter Property="Text" Value="مخفي عن الكاشير"/>
+                                <Setter Property="Foreground" Value="#C62828"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowInCashier}" Value="True">
+                                        <Setter Property="Text" Value="ظاهر في الكاشير"/>
+                                        <Setter Property="Foreground" Value="#2E7D32"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
                 <StackPanel Grid.Row="4" Style="{StaticResource MasterDataCardActionsPanel}">
                     <Button Command="{Binding DataContext.OpenEditDialogCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}"

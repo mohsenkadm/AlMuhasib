@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -104,14 +105,51 @@ public partial class PaidInstallmentsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var cashBox = SelectedCashBoxId is null
+            ? "الكل"
+            : CashBoxes.FirstOrDefault(c => c.Id == SelectedCashBoxId)?.Name ?? "—";
         var cols = ShowMultiCurrency
             ? new[] { "العميل", "رقم الخطة", "المبلغ (د.ع)", "الأصل", "العملة", "تاريخ الدفع", "الصندوق" }
             : new[] { "العميل", "رقم الخطة", "المبلغ", "تاريخ الدفع", "الصندوق" };
         var rows = _allRows.Select(r => ShowMultiCurrency
-            ? new object[] { r.CustomerName, r.PlanNumber, r.Amount, r.OriginalAmount, r.CurrencyLabel, r.PaymentDate.ToString("yyyy/MM/dd"), r.CashBoxName }
-            : new object[] { r.CustomerName, r.PlanNumber, r.Amount, r.PaymentDate.ToString("yyyy/MM/dd"), r.CashBoxName }).ToList();
-        _exportService.PrintTable("الأقساط المسددة", cols, rows);
+            ? new[] { r.CustomerName, r.PlanNumber, MoneyCell(r.Amount), MoneyCell(r.OriginalAmount), r.CurrencyLabel, r.PaymentDate.ToString("yyyy/MM/dd"), r.CashBoxName }
+            : new[] { r.CustomerName, r.PlanNumber, MoneyCell(r.Amount), r.PaymentDate.ToString("yyyy/MM/dd"), r.CashBoxName }).ToList();
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "الأقساط المسددة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تحصيل الأقساط المسددة",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("الصندوق", cashBox)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي المسدد", TotalPaid),
+                ("عدد الأقساط", PaidCount),
+                ("أعلى تسديد", MaxPaid),
+                ("متوسط أيام الدفع", AveragePaymentDays)
+            ],
+            LeftPillLabel = "إجمالي المسدد",
+            LeftPillValue = TotalPaid,
+            RightPillLabel = "عدد الأقساط",
+            RightPillValue = PaidCount,
+            TableTitle = "تفاصيل الأقساط المسددة",
+            Columns = cols,
+            ColumnWeights = ShowMultiCurrency
+                ? [2.0, 1.2, 1.2, 1.1, 0.9, 1.2, 1.3]
+                : [2.2, 1.3, 1.3, 1.3, 1.5],
+            Rows = rows
+        });
     }
 }

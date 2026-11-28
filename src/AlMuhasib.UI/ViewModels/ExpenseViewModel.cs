@@ -6,6 +6,7 @@ using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 
@@ -392,17 +393,41 @@ public partial class ExpenseViewModel : PagedViewModelBase
     [RelayCommand]
     private void PrintExpenses()
     {
-        var columns = new[] { "النوع", "المبلغ", "التاريخ", "القاصة", "ملاحظات" };
-        var rows = Expenses.Select(e => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            e.ExpenseType?.Name ?? "",
-            e.Amount.ToString("N0"),
-            e.Date.ToString("yyyy/MM/dd"),
-            e.CashBox?.Name ?? "",
-            e.Notes ?? ""
-        }).ToList();
-
-        _exportService.PrintTable("تقرير المصاريف", columns, (IList<object[]>)rows);
+            Title = "تقرير المصاريف",
+            From = FilterFromDate,
+            To = FilterToDate,
+            PillText = "المصاريف",
+            FilterRows =
+            [
+                ("النوع", FilterExpenseType?.Name ?? "الكل"),
+                ("القاصة", FilterCashBox?.Name ?? "الكل"),
+                ("من", FilterFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", FilterToDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+            ],
+            SummaryRows =
+            [
+                ("عدد المصاريف", Expenses.Count.ToString("N0")),
+                ("الإجمالي", TotalFiltered.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد المصاريف",
+            LeftPillValue = Expenses.Count.ToString("N0"),
+            RightPillLabel = "الإجمالي",
+            RightPillValue = TotalFiltered.ToString("N0"),
+            TableTitle = "تفاصيل المصاريف",
+            Columns = ["النوع", "المبلغ", "التاريخ", "القاصة", "ملاحظات"],
+            ColumnWeights = [1.6, 1.2, 1.2, 1.4, 2.0],
+            Rows = Expenses.Select(e => new[]
+            {
+                e.ExpenseType?.Name ?? "",
+                e.Amount.ToString("N0"),
+                e.Date.ToString("yyyy/MM/dd"),
+                e.CashBox?.Name ?? "",
+                e.Notes ?? ""
+            }).ToList()
+        });
     }
 
     // ══════════════════════════════════════════════════════

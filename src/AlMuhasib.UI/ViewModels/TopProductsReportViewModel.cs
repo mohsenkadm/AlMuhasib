@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -100,14 +102,48 @@ public partial class TopProductsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var title = ShowBestSellers ? "أفضل المنتجات مبيعاً" : "أقل المنتجات مبيعاً";
-        var cols = new[] { "الترتيب", "المنتج", "الكمية", "الإيراد", "الحصة %" };
-        var rows = _allRows.Select(r => new object[]
+        try
         {
-            r.Rank, r.ProductName, r.QuantitySold.ToString("N0"), r.Revenue.ToString("N0"), r.SharePercent
-        }).ToList();
-        _exportService.PrintTable(title, cols, rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var model = BuildPrintModel();
+            var document = TopProductsReportDocumentBuilder.Build(model);
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                model.Title,
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private TopProductsReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new TopProductsReportPrintModel
+        {
+            Title = ShowBestSellers ? "أفضل المنتجات مبيعاً" : "أقل المنتجات مبيعاً",
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            WarehouseName = warehouseName,
+            SortModeLabel = ShowBestSellers ? "الأكثر مبيعاً" : "الأقل مبيعاً",
+            TopCountText = TopCount.ToString("N0"),
+            ProductCountText = ProductCount,
+            TotalQuantityText = TotalQuantity,
+            TotalRevenueText = TotalRevenue,
+            Rows = _allRows
+        };
     }
 }

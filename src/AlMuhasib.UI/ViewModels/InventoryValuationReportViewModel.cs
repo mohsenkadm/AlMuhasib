@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -83,10 +84,39 @@ public partial class InventoryValuationReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "المخزن", "التصنيف", "الكمية", "متوسط التكلفة", "القيمة" };
-        var rows = _allRows.Select(r => new object[] { r.ProductName, r.WarehouseName, r.CategoryName, r.Quantity, r.AverageCost, r.TotalValue }).ToList();
-        _exportService.PrintTable("تقييم المخزون بالتكلفة", cols, rows);
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تقييم المخزون بالتكلفة",
+            PillText = "قيمة المخزون حسب التكلفة",
+            FilterRows =
+            [
+                ("المخزن", warehouse)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي القيمة", TotalValue),
+                ("إجمالي الكمية", TotalQuantity),
+                ("عدد المنتجات", ProductCount),
+                ("عدد المخازن", WarehouseCount)
+            ],
+            LeftPillLabel = "القيمة",
+            LeftPillValue = TotalValue,
+            RightPillLabel = "الكمية",
+            RightPillValue = TotalQuantity,
+            TableTitle = "تفاصيل التقييم",
+            Columns = ["المنتج", "المخزن", "التصنيف", "الكمية", "متوسط التكلفة", "القيمة"],
+            ColumnWeights = [2.2, 1.4, 1.3, 1.1, 1.2, 1.3],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.WarehouseName, r.CategoryName,
+                MoneyCell(r.Quantity), MoneyCell(r.AverageCost), MoneyCell(r.TotalValue)
+            }).ToList()
+        });
     }
 }

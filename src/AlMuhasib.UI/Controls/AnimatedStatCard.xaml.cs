@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using AlMuhasib.UI.Services;
 using MaterialDesignThemes.Wpf;
 
 namespace AlMuhasib.UI.Controls;
@@ -28,11 +29,20 @@ public partial class AnimatedStatCard : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ThemeService.ThemeChanged += OnThemeChanged;
+        RefreshCardSurface();
         UpdateComparison();
         AnimateValue();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => StopAnimation();
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        ThemeService.ThemeChanged -= OnThemeChanged;
+        StopAnimation();
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e) =>
+        Dispatcher.InvokeAsync(RefreshCardSurface);
 
     // ── Title ──
     public static readonly DependencyProperty TitleProperty =
@@ -85,13 +95,13 @@ public partial class AnimatedStatCard : UserControl
     // ── IconBackground ──
     public static readonly DependencyProperty IconBackgroundProperty =
         DependencyProperty.Register(nameof(IconBackground), typeof(Brush), typeof(AnimatedStatCard),
-            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(0xE3, 0xF2, 0xFD))));
+            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(0xE3, 0xF2, 0xFD)), OnAccentBrushChanged));
     public Brush IconBackground { get => (Brush)GetValue(IconBackgroundProperty); set => SetValue(IconBackgroundProperty, value); }
 
     // ── IconForeground ──
     public static readonly DependencyProperty IconForegroundProperty =
         DependencyProperty.Register(nameof(IconForeground), typeof(Brush), typeof(AnimatedStatCard),
-            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(0x15, 0x65, 0xC0))));
+            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(0x15, 0x65, 0xC0)), OnAccentBrushChanged));
     public Brush IconForeground { get => (Brush)GetValue(IconForegroundProperty); set => SetValue(IconForegroundProperty, value); }
 
     // ── ValueForeground ──
@@ -99,6 +109,12 @@ public partial class AnimatedStatCard : UserControl
         DependencyProperty.Register(nameof(ValueForeground), typeof(Brush), typeof(AnimatedStatCard),
             new PropertyMetadata(new SolidColorBrush(Color.FromRgb(0x21, 0x21, 0x21))));
     public Brush ValueForeground { get => (Brush)GetValue(ValueForegroundProperty); set => SetValue(ValueForegroundProperty, value); }
+
+    // ── Soft accent-tinted gradient surface (light + dark aware) ──
+    public static readonly DependencyProperty CardSurfaceBrushProperty =
+        DependencyProperty.Register(nameof(CardSurfaceBrush), typeof(Brush), typeof(AnimatedStatCard),
+            new PropertyMetadata(Brushes.White));
+    public Brush CardSurfaceBrush { get => (Brush)GetValue(CardSurfaceBrushProperty); set => SetValue(CardSurfaceBrushProperty, value); }
 
     // ── ComparisonValue (percentage change) ──
     public static readonly DependencyProperty ComparisonValueProperty =
@@ -130,6 +146,12 @@ public partial class AnimatedStatCard : UserControl
 
     // ── Callbacks ──
 
+    private static void OnAccentBrushChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is AnimatedStatCard card)
+            card.RefreshCardSurface();
+    }
+
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is AnimatedStatCard card && card.IsLoaded)
@@ -147,6 +169,73 @@ public partial class AnimatedStatCard : UserControl
         if (d is AnimatedStatCard card)
             card.UpdateComparison();
     }
+
+    private void RefreshCardSurface()
+    {
+        var accent = ExtractColor(IconForeground)
+                     ?? ExtractColor(IconBackground)
+                     ?? Color.FromRgb(0x15, 0x65, 0xC0);
+
+        var surface = TryGetResourceColor("CardBrush") ?? Colors.White;
+        var isDark = Luminance(surface) < 0.45;
+
+        // Soft tint: mostly card surface, lightly pulled toward accent.
+        Color start;
+        Color end;
+        if (isDark)
+        {
+            start = Blend(surface, accent, 0.22);
+            end = Blend(surface, accent, 0.06);
+        }
+        else
+        {
+            start = Blend(Colors.White, accent, 0.14);
+            end = Blend(surface, accent, 0.04);
+        }
+
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 1),
+            MappingMode = BrushMappingMode.RelativeToBoundingBox
+        };
+        // ~135° diagonal: accent wash → quieter surface
+        brush.GradientStops.Add(new GradientStop(start, 0));
+        brush.GradientStops.Add(new GradientStop(Blend(start, end, 0.55), 0.55));
+        brush.GradientStops.Add(new GradientStop(end, 1));
+        brush.Freeze();
+        CardSurfaceBrush = brush;
+    }
+
+    private Color? TryGetResourceColor(string key)
+    {
+        object? resource = null;
+        try { resource = TryFindResource(key); }
+        catch { /* ignore */ }
+
+        return ExtractColor(resource as Brush);
+    }
+
+    private static Color? ExtractColor(Brush? brush) => brush switch
+    {
+        SolidColorBrush solid => solid.Color,
+        LinearGradientBrush { GradientStops.Count: > 0 } linear => linear.GradientStops[0].Color,
+        RadialGradientBrush { GradientStops.Count: > 0 } radial => radial.GradientStops[0].Color,
+        _ => null
+    };
+
+    private static Color Blend(Color from, Color to, double amount)
+    {
+        amount = Math.Clamp(amount, 0, 1);
+        return Color.FromArgb(
+            (byte)(from.A + (to.A - from.A) * amount),
+            (byte)(from.R + (to.R - from.R) * amount),
+            (byte)(from.G + (to.G - from.G) * amount),
+            (byte)(from.B + (to.B - from.B) * amount));
+    }
+
+    private static double Luminance(Color c) =>
+        (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
 
     private void AnimateValue()
     {

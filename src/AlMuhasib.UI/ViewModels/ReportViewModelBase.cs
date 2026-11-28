@@ -1,10 +1,12 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Shared.Services;
+using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -119,6 +121,37 @@ public abstract partial class ReportViewModelBase : ViewModelBase
     /// <summary>Re-runs chart data load when the user toggles dark/light theme.</summary>
     protected void RegisterThemeChartReload(Func<Task> reload)
         => ThemeChartRefresh.Register(reload);
+
+    /// <summary>طباعة تقرير بهوية البطاقات الموحدة (بدون توقيع/اعتماد).</summary>
+    protected async Task PrintCardStyleAsync(CardStyleReportPrintModel model)
+    {
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = CardStyleReportDocumentBuilder.Build(model);
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                model.Title,
+                InvoicePaperSizes.GetPageSize(
+                    model.Landscape ? InvoicePaperSizes.A4Landscape : InvoicePaperSizes.A4));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    protected static string Cell(object? value) => value?.ToString() ?? "";
+
+    protected static string MoneyCell(decimal value) => value.ToString("N0");
+
+    protected static string UsdCell(decimal value) => value.ToString("N2");
 }
 
 public record PaymentMethodItem(PaymentMethod? Value, string Label)

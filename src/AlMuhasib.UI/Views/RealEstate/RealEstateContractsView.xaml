@@ -60,10 +60,7 @@
                 <TextBox Width="200" md:HintAssist.Hint="بحث في العقود..."
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource FilledTextBox}" Margin="0,0,8,8"/>
-                <DatePicker Width="140" md:HintAssist.Hint="من تاريخ" SelectedDate="{Binding DateFrom}"
-                            Style="{StaticResource FilledDatePicker}" Margin="0,0,8,8"/>
-                <DatePicker Width="140" md:HintAssist.Hint="إلى تاريخ" SelectedDate="{Binding DateTo}"
-                            Style="{StaticResource FilledDatePicker}" Margin="0,0,8,8"/>
+                <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 <ComboBox Width="140" md:HintAssist.Hint="الحالة"
                           ItemsSource="{Binding StatusFilters}"
                           SelectedValue="{Binding StatusFilter}"

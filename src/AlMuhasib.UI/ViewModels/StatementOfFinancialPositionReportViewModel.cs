@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -81,10 +82,42 @@ public partial class StatementOfFinancialPositionReportViewModel : ReportViewMod
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "القسم", "البند", "المبلغ", "المعادلة" };
-        var rows = _allRows.Select(r => new object[] { r.Section, r.LineName, r.Amount, r.Formula }).ToList();
-        _exportService.PrintTable("الميزانية العمومية", cols, rows);
+        var asOf = AsOfDate ?? DateTime.Today;
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "الميزانية العمومية",
+            From = asOf,
+            To = asOf,
+            PillText = "حتى تاريخ التقرير",
+            FilterRows =
+            [
+                ("حتى تاريخ", asOf.ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الأصول", TotalAssets),
+                ("إجمالي الالتزامات", TotalLiabilities),
+                ("حقوق الملكية", TotalEquity),
+                ("الفرق", Difference)
+            ],
+            LeftPillLabel = "الأصول",
+            LeftPillValue = TotalAssets,
+            RightPillLabel = "حقوق الملكية",
+            RightPillValue = TotalEquity,
+            TableTitle = "بنود الميزانية العمومية",
+            Columns = ["القسم", "البند", "المبلغ", "المعادلة"],
+            ColumnWeights = [1.4, 2.0, 1.3, 2.2],
+            NameColumnIndex = 1,
+            BoldLastRow = true,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Section,
+                r.IsTotal ? $"★ {r.LineName}" : r.LineName,
+                MoneyCell(r.Amount),
+                r.Formula ?? ""
+            }).ToList()
+        });
     }
 }

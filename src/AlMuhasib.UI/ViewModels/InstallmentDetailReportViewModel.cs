@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -89,10 +90,40 @@ public partial class InstallmentDetailReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "تاريخ الاستحقاق", "المبلغ", "المسدد", "المتبقي", "تاريخ الدفع", "الخطة", "الحالة" };
-        var rows = _allRows.Select(r => new object[] { r.DueDate.ToString("yyyy/MM/dd"), r.Amount, r.PaidAmount, r.RemainingAmount, r.PaymentDate?.ToString("yyyy/MM/dd") ?? "—", r.PlanNumber, r.Status }).ToList();
-        _exportService.PrintTable($"تفاصيل أقساط - {CustomerName}", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = $"تفاصيل أقساط - {CustomerName}",
+            PillText = "تفاصيل أقساط العميل",
+            FilterRows =
+            [
+                ("العميل", CustomerName),
+                ("عدد الخطط", PlanCount)
+            ],
+            SummaryRows =
+            [
+                ("الإجمالي", TotalAmount),
+                ("نسبة التحصيل", CollectionRate),
+                ("متوسط القسط", AverageInstallment)
+            ],
+            LeftPillLabel = "الإجمالي",
+            LeftPillValue = TotalAmount,
+            RightPillLabel = "نسبة التحصيل",
+            RightPillValue = CollectionRate,
+            TableTitle = "جدول الأقساط",
+            Columns = ["تاريخ الاستحقاق", "المبلغ", "المسدد", "المتبقي", "تاريخ الدفع", "الخطة", "الحالة"],
+            ColumnWeights = [1.3, 1.2, 1.2, 1.2, 1.3, 1.2, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.DueDate.ToString("yyyy/MM/dd"),
+                MoneyCell(r.Amount),
+                MoneyCell(r.PaidAmount),
+                MoneyCell(r.RemainingAmount),
+                r.PaymentDate?.ToString("yyyy/MM/dd") ?? "—",
+                r.PlanNumber,
+                r.Status
+            }).ToList()
+        });
     }
 }

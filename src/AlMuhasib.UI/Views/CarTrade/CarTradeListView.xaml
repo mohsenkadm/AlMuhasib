@@ -182,8 +182,7 @@
                         <StackPanel Orientation="Horizontal"><md:PackIcon Kind="Refresh" Margin="0,0,6,0"/><TextBlock Text="تحديث"/></StackPanel>
                     </Button>
                     <TextBox md:HintAssist.Hint="بحث..." Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SearchBox}" MinWidth="200" Margin="0,0,8,8"/>
-                    <DatePicker md:HintAssist.Hint="من" SelectedDate="{Binding DateFrom}" Width="140" Margin="0,0,8,8"/>
-                    <DatePicker md:HintAssist.Hint="إلى" SelectedDate="{Binding DateTo}" Width="140" Margin="0,0,8,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <CheckBox Content="غير مسددة فقط" IsChecked="{Binding UnpaidOnly}" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 </WrapPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">

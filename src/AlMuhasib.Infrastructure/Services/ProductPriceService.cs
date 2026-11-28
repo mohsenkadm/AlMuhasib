@@ -127,8 +127,8 @@ public class ProductPriceService : IProductPriceService
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var query = context.ProductPrices
+            .AsNoTracking()
             .Include(p => p.Product)
-            .ThenInclude(p => p.Category)
             .Include(p => p.PricingType)
             .AsQueryable();
 

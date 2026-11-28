@@ -361,6 +361,8 @@ internal static class SyncMapper
         var d = new CategorySyncDto();
         CopyBase(c, d);
         d.Name = c.Name;
+        d.ShowInCashier = c.ShowInCashier;
+        d.PosColorKey = c.PosColorKey;
         d.VisibleBranchSyncIds = visibleBranches?.GetValueOrDefault(c.Id) ?? [];
         return d;
     }
@@ -778,7 +780,10 @@ internal static class SyncMapper
             var entity = await FindBySyncIdAsync(db.Categories, dto.SyncId, ct) ?? new Category();
             if (entity.Id == 0) db.Categories.Add(entity);
             if (ShouldRejectIncoming(entity, dto)) continue;
-            ApplyBase(entity, dto); entity.Name = dto.Name;
+            ApplyBase(entity, dto);
+            entity.Name = dto.Name;
+            entity.ShowInCashier = dto.ShowInCashier;
+            entity.PosColorKey = dto.PosColorKey;
             map[dto.SyncId] = entity.Id == 0 ? 0 : entity.Id;
         }
         await db.SaveChangesAsync(ct);

@@ -162,16 +162,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <DatePicker Grid.Column="0" Margin="0,0,10,0"
-                                            SelectedDate="{Binding FilterFromDate}"
-                                            materialDesign:HintAssist.Hint="من تاريخ"
-                                            materialDesign:HintAssist.IsFloating="True"
-                                            Style="{StaticResource FilledDatePicker}"/>
-                                <DatePicker Grid.Column="1" Margin="0,0,10,0"
-                                            SelectedDate="{Binding FilterToDate}"
-                                            materialDesign:HintAssist.Hint="إلى تاريخ"
-                                            materialDesign:HintAssist.IsFloating="True"
-                                            Style="{StaticResource FilledDatePicker}"/>
+                                <controls:DateRangePicker Grid.Column="0" DateFrom="{Binding FilterFromDate, Mode=TwoWay}" DateTo="{Binding FilterToDate, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <TextBox Grid.Column="2" Margin="0,0,10,0"
                                          Text="{Binding FilterMinAmountText, UpdateSourceTrigger=PropertyChanged}"
                                          materialDesign:HintAssist.Hint="أقل مبلغ"

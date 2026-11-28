@@ -37,10 +37,7 @@
                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,16"/>
             <Border Style="{StaticResource FilterBar}">
                 <StackPanel Orientation="Horizontal">
-                    <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                materialDesign:HintAssist.Hint="من" Width="140" Margin="0,0,12,0"/>
-                    <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                materialDesign:HintAssist.Hint="إلى" Width="140" Margin="0,0,12,0"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Button Content="بحث" Style="{StaticResource PrimaryButton}" Command="{Binding LoadDataCommand}" Margin="0,0,8,0"/>
                     <Button Content="تصدير" Style="{StaticResource OutlinedButton}" Command="{Binding ExportToExcelCommand}"/>
                 </StackPanel>

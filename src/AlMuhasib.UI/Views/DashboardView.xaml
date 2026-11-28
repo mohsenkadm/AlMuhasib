@@ -130,6 +130,33 @@
             <Setter Property="BorderThickness" Value="0" />
         </Style>
 
+        <!-- Pill progress for top-sold products card -->
+        <Style x:Key="TopSoldProgressBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="Foreground" Value="#3B82F6" />
+            <Setter Property="Background" Value="{DynamicResource MutedIconBackgroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="PART_Track"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="5"
+                                    Height="{TemplateBinding Height}" />
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}"
+                                    CornerRadius="5"
+                                    Height="{TemplateBinding Height}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="DashboardTaskButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -1356,8 +1383,10 @@
                       Visibility="{Binding ShowFinanceCharts, Converter={StaticResource BoolToVis}}"
                       Style="{StaticResource DashboardReveal2}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.35*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
@@ -1419,8 +1448,115 @@
                         </Grid>
                     </materialDesign:Card>
 
-                    <!-- Expense Pie Chart -->
+                    <!-- Top sold products (Most Sold Items style) -->
                     <materialDesign:Card Grid.Column="2" Style="{StaticResource DashboardChartCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="3" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="300" />
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#4F46E5" Offset="0" />
+                                        <GradientStop Color="#6366F1" Offset="0.5" />
+                                        <GradientStop Color="#A5B4FC" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <Border Grid.Row="2" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                        <GradientStop Color="#144F46E5" Offset="0" />
+                                        <GradientStop Color="#00FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <Border Grid.Row="1" Style="{StaticResource DashboardChartHeader}">
+                                <DockPanel LastChildFill="True">
+                                    <Border Width="44" Height="44" CornerRadius="14"
+                                            Background="{DynamicResource DashboardKpiIndigoLightBrush}"
+                                            DockPanel.Dock="Right" Margin="12,0,0,0">
+                                        <materialDesign:PackIcon Kind="Trophy" Width="22" Height="22"
+                                                                 Foreground="{DynamicResource DashboardKpiIndigoBrush}"
+                                                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="أكثر المنتجات مبيعاً" Style="{StaticResource SectionHeader}" />
+                                        <TextBlock Text="حصة الإيرادات لآخر 30 يوماً" FontSize="11.5"
+                                                   Foreground="{DynamicResource HintForegroundBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Grid.Row="2" Style="{StaticResource DashboardChartHost}"
+                                    Padding="18,8,18,16" FlowDirection="RightToLeft">
+                                <Grid>
+                                    <ItemsControl ItemsSource="{Binding TopSoldProducts}"
+                                                  Visibility="{Binding HasTopSoldProducts, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,16">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="8" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="{Binding ProductName}"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding PercentText}"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   Margin="12,0,0,0"
+                                                                   VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <ProgressBar Grid.Row="2"
+                                                                 Style="{StaticResource TopSoldProgressBar}"
+                                                                 Value="{Binding BarPercent}"
+                                                                 ToolTip="{Binding PercentText}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                Visibility="{Binding HasTopSoldProducts, Converter={StaticResource InvBoolToVis}}">
+                                        <materialDesign:PackIcon Kind="PackageVariantClosed" Width="36" Height="36"
+                                                                 Foreground="{DynamicResource ChartEmptyIconBrush}"
+                                                                 HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                        <TextBlock Text="لا توجد مبيعات منتجات بعد"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource HintForegroundBrush}"
+                                                   HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </materialDesign:Card>
+
+                    <!-- Expense Pie Chart -->
+                    <materialDesign:Card Grid.Column="4" Style="{StaticResource DashboardChartCard}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="3" />

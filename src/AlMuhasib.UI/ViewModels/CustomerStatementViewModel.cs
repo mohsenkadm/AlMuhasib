@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -126,7 +127,7 @@ public partial class CustomerStatementViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
         if (_allRows.Count == 0)
         {
@@ -134,20 +135,44 @@ public partial class CustomerStatementViewModel : ReportViewModelBase
             return;
         }
 
-        var cols = new[] { "التاريخ", "البيان", "مدين", "دائن", "الرصيد" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.Description, r.Debit.ToString("N0"), r.Credit.ToString("N0"), r.RunningBalance.ToString("N0") }).ToList();
-        var title = $"كشف حساب {CustomerName} — {PeriodLabel}";
-        var summary = new List<string>
+        var summary = new List<(string, string)>
         {
-            $"الفترة: {PeriodLabel}",
-            $"عدد الحركات: {TransactionCount}",
-            $"إجمالي المدين: {TotalDebit}",
-            $"إجمالي الدائن: {TotalCredit}",
-            $"الرصيد د.ع: {Balance}"
+            ("الفترة", PeriodLabel),
+            ("عدد الحركات", TransactionCount),
+            ("إجمالي المدين", TotalDebit),
+            ("إجمالي الدائن", TotalCredit),
+            ("الرصيد د.ع", Balance)
         };
         if (ShowBalanceUsd)
-            summary.Add($"الرصيد $: {BalanceUsd}");
-        _exportService.PrintTable(title, cols, rows, summary);
+            summary.Add(("الرصيد $", BalanceUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = $"كشف حساب {CustomerName}",
+            From = DateFrom,
+            To = DateTo,
+            PillText = PeriodLabel,
+            FilterRows =
+            [
+                ("العميل", CustomerName),
+                ("الفترة", PeriodLabel),
+                ("الهاتف", SelectedCustomer?.Phone ?? "—")
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "المدين",
+            LeftPillValue = TotalDebit,
+            RightPillLabel = "الرصيد",
+            RightPillValue = Balance,
+            TableTitle = "حركات كشف الحساب",
+            Columns = ["التاريخ", "البيان", "مدين", "دائن", "الرصيد"],
+            ColumnWeights = [1.2, 2.8, 1.2, 1.2, 1.3],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.Description,
+                MoneyCell(r.Debit), MoneyCell(r.Credit), MoneyCell(r.RunningBalance)
+            }).ToList()
+        });
     }
 
     [RelayCommand]

@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -95,10 +97,46 @@ public partial class SalesByPaymentMethodReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "طريقة الدفع", "عدد الفواتير", "المبلغ", "النسبة %" };
-        var rows = _allRows.Select(r => new object[] { r.PaymentMethod, r.InvoiceCount, r.Amount, r.SharePercent }).ToList();
-        _exportService.PrintTable("مبيعات حسب طريقة الدفع", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = SalesByPaymentMethodReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "مبيعات حسب طريقة الدفع",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private SalesByPaymentMethodReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new SalesByPaymentMethodReportPrintModel
+        {
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            WarehouseName = warehouseName,
+            TotalSalesText = TotalSales,
+            CashSalesText = CashSales,
+            CreditSalesText = CreditSales,
+            InstallmentSalesText = InstallmentSales,
+            ShowInstallment = ShowInstallmentCard,
+            Rows = _allRows
+        };
     }
 }

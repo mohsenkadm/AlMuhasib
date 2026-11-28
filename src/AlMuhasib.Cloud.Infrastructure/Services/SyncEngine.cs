@@ -892,6 +892,8 @@ public sealed partial class SyncEngine : ISyncEngine
         }
         if (!TryApplyAudit(existing, dto, entityType: GetEntityTypeName(existing), response)) return 0;
         existing.Name = dto.Name;
+        existing.ShowInCashier = dto.ShowInCashier;
+        existing.PosColorKey = dto.PosColorKey;
         return 1;
     }
 
@@ -1942,6 +1944,8 @@ public sealed partial class SyncEngine : ISyncEngine
             DeletedBy = e.DeletedBy,
             RowVersion = e.RowVersion,
             Name = e.Name,
+            ShowInCashier = e.ShowInCashier,
+            PosColorKey = e.PosColorKey,
             VisibleBranchSyncIds = visibility.GetValueOrDefault(e.Id) ?? []
         }).ToList();
     }
@@ -1949,7 +1953,8 @@ public sealed partial class SyncEngine : ISyncEngine
     private CategorySyncDto MapCategory(CloudCategory e, Dictionary<int, Guid> _) => new()
     {
         SyncId = e.SyncId, BranchSyncId = ResolveBranchSyncId(e.BranchId), CreatedAt = e.CreatedAt, CreatedBy = e.CreatedBy, UpdatedAt = e.UpdatedAt, UpdatedBy = e.UpdatedBy,
-        IsDeleted = e.IsDeleted, DeletedAt = e.DeletedAt, DeletedBy = e.DeletedBy, RowVersion = e.RowVersion, Name = e.Name
+        IsDeleted = e.IsDeleted, DeletedAt = e.DeletedAt, DeletedBy = e.DeletedBy, RowVersion = e.RowVersion,
+        Name = e.Name, ShowInCashier = e.ShowInCashier, PosColorKey = e.PosColorKey
     };
 
     private PricingTypeSyncDto MapPricingType(CloudPricingType e, Dictionary<int, Guid> _) => new()

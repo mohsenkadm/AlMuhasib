@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -122,20 +124,67 @@ public partial class CollectionDashboardViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "العميل", "الهاتف", "الاستحقاق", "الحالة", "المتبقي", "العملة" };
-        var data = Rows.Select(r => new object[]
+
+        try
         {
-            r.CustomerName, r.CustomerPhone ?? "", r.DueDate.ToString("yyyy/MM/dd"),
-            r.StatusLabel,
-            ShowMultiCurrency
-                ? AccountingCurrencyHelper.Format(r.RemainingAmount, r.Currency)
-                : AccountingCurrencyHelper.Format(r.RemainingAmount, AccountingCurrency.IQD),
-            ShowMultiCurrency ? r.CurrencyLabel : AccountingCurrencyHelper.GetLabel(AccountingCurrency.IQD)
-        }).ToList();
-        _exportService.PrintTable("لوحة التحصيل اليومية", cols, (IList<object[]>)data);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var bucket = string.IsNullOrWhiteSpace(SelectedBucketFilter) ? "الكل" : SelectedBucketFilter;
+            var document = CardStyleReportDocumentBuilder.Build(new CardStyleReportPrintModel
+            {
+                Title = "لوحة التحصيل اليومية",
+                From = DateTime.Today,
+                To = DateTime.Today,
+                PillText = "مستحقات التحصيل",
+                FilterRows =
+                [
+                    ("التاريخ", DateTime.Today.ToString("yyyy/MM/dd")),
+                    ("التصفية", bucket)
+                ],
+                SummaryRows =
+                [
+                    ("مستحق اليوم", $"{DueTodayCount:N0} — {DueTodayAmountText}"),
+                    ("متأخر", $"{OverdueCount:N0} — {OverdueAmountText}"),
+                    ("هذا الأسبوع", $"{ThisWeekCount:N0} — {ThisWeekAmountText}"),
+                    ("سجلات الجدول", Rows.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "مستحق اليوم",
+                LeftPillValue = DueTodayAmountText,
+                RightPillLabel = "متأخر",
+                RightPillValue = OverdueAmountText,
+                TableTitle = "أقساط التحصيل",
+                Columns = ["العميل", "الهاتف", "الاستحقاق", "الحالة", "المتبقي", "العملة"],
+                ColumnWeights = [2.2, 1.3, 1.3, 1.2, 1.4, 0.9],
+                Landscape = true,
+                Rows = Rows.Select(r => new[]
+                {
+                    r.CustomerName,
+                    r.CustomerPhone ?? "",
+                    r.DueDate.ToString("yyyy/MM/dd"),
+                    r.StatusLabel,
+                    ShowMultiCurrency
+                        ? AccountingCurrencyHelper.Format(r.RemainingAmount, r.Currency)
+                        : AccountingCurrencyHelper.Format(r.RemainingAmount, AccountingCurrency.IQD),
+                    ShowMultiCurrency ? r.CurrencyLabel : AccountingCurrencyHelper.GetLabel(AccountingCurrency.IQD)
+                }).ToList()
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "لوحة التحصيل اليومية",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

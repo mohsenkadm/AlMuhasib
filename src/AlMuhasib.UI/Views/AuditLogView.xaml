@@ -45,15 +45,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <DatePicker Grid.Column="0" Width="140" Margin="0,0,8,0"
-                            md:HintAssist.Hint="من تاريخ"
-                            Style="{StaticResource FilledDatePicker}"
-                            SelectedDate="{Binding DateFrom}"/>
-
-                <DatePicker Grid.Column="1" Width="140" Margin="0,0,8,0"
-                            md:HintAssist.Hint="إلى تاريخ"
-                            Style="{StaticResource FilledDatePicker}"
-                            SelectedDate="{Binding DateTo}"/>
+                <controls:DateRangePicker Grid.Column="0" DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
 
                 <ComboBox Grid.Column="2" Width="160" Margin="0,0,8,0"
                           md:HintAssist.Hint="المستخدم"

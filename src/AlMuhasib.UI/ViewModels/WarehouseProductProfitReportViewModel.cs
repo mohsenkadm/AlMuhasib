@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -84,13 +85,39 @@ public partial class WarehouseProductProfitReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "الصنف", "المخزن", "الكمية", "التكلفة", "سعر البيع", "ربح المادة في المخزن" };
-        var rows = _allRows.Select(r => new object[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.ProductName, r.CategoryName, r.WarehouseName, r.Quantity, r.AverageCost, r.SalePrice, r.PotentialProfit
-        }).ToList();
-        _exportService.PrintTable("ربح المنتجات في المخزن", cols, rows);
+            Title = "ربح المنتجات في المخزن",
+            PillText = "الربح المحتمل للمخزون",
+            FilterRows =
+            [
+                ("المخزن", warehouse)
+            ],
+            SummaryRows =
+            [
+                ("الربح المحتمل", TotalPotentialProfit),
+                ("قيمة البيع", TotalSaleValue),
+                ("قيمة التكلفة", TotalCostValue),
+                ("عدد المنتجات", ProductCount)
+            ],
+            LeftPillLabel = "الربح المحتمل",
+            LeftPillValue = TotalPotentialProfit,
+            RightPillLabel = "قيمة البيع",
+            RightPillValue = TotalSaleValue,
+            TableTitle = "تفاصيل ربح المخزون",
+            Columns = ["المنتج", "الصنف", "المخزن", "الكمية", "التكلفة", "سعر البيع", "ربح المادة في المخزن"],
+            ColumnWeights = [1.8, 1.2, 1.3, 1.0, 1.1, 1.1, 1.4],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.CategoryName, r.WarehouseName, MoneyCell(r.Quantity),
+                MoneyCell(r.AverageCost), MoneyCell(r.SalePrice), MoneyCell(r.PotentialProfit)
+            }).ToList()
+        });
     }
 }

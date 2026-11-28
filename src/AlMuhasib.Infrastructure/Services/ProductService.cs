@@ -1,6 +1,7 @@
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
+using AlMuhasib.Core.Models;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Infrastructure.Data;
@@ -572,6 +573,101 @@ public class ProductService : IProductService
             .ToList();
 
         return (items, totalCount);
+    }
+
+    public async Task<IReadOnlyList<Product>> SearchVisibleLiteAsync(string term, int take = 30, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(term))
+            return [];
+
+        take = Math.Clamp(take, 1, 50);
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var needle = term.Trim();
+
+        var rows = await VisibleProducts(context)
+            .Where(p =>
+                p.Name.Contains(needle) ||
+                (p.Barcode != null && p.Barcode.Contains(needle)) ||
+                (p.ScientificName != null && p.ScientificName.Contains(needle)))
+            .OrderBy(p => p.Name)
+            .Take(take)
+            .Select(p => new { p.Id, p.Name, p.Barcode })
+            .ToListAsync(ct);
+
+        return rows.Select(p => new Product { Id = p.Id, Name = p.Name, Barcode = p.Barcode }).ToList();
+    }
+
+    public async Task<IReadOnlyList<Product>> GetVisibleIdentityAsync(CancellationToken ct = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var rows = await VisibleProducts(context)
+            .OrderBy(p => p.Name)
+            .Select(p => new { p.Id, p.Name, p.Barcode })
+            .ToListAsync(ct);
+
+        return rows.Select(p => new Product { Id = p.Id, Name = p.Name, Barcode = p.Barcode }).ToList();
+    }
+
+    public async Task<(IReadOnlyList<ProductCatalogRow> Items, int TotalCount)> GetVisibleCatalogPageAsync(
+        int page,
+        int pageSize,
+        string? searchTerm = null,
+        IReadOnlyCollection<int>? categoryIds = null,
+        CancellationToken ct = default)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 50;
+        if (categoryIds is { Count: 0 })
+            return ([], 0);
+
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var query = VisibleProducts(context);
+
+        if (categoryIds is { Count: > 0 })
+            query = query.Where(p => categoryIds.Contains(p.CategoryId));
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            query = query.Where(p =>
+                p.Name.Contains(term) ||
+                (p.Barcode != null && p.Barcode.Contains(term)));
+        }
+
+        var totalCount = await query.CountAsync(ct);
+        var items = await query
+            .OrderBy(p => p.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Barcode,
+                p.CategoryId,
+                CategoryName = p.Category != null ? p.Category.Name : "—"
+            })
+            .ToListAsync(ct);
+
+        IReadOnlyList<ProductCatalogRow> rows = items
+            .Select(p => new ProductCatalogRow
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Barcode = p.Barcode,
+                CategoryId = p.CategoryId,
+                CategoryName = p.CategoryName
+            })
+            .ToList();
+        return (rows, totalCount);
+    }
+
+    private IQueryable<Product> VisibleProducts(AppDbContext context)
+    {
+        IQueryable<Product> query = context.Products.AsNoTracking();
+        if (_branchContext.CurrentBranchId is int branchId && !_branchContext.IsAllBranchesMode)
+            query = ApplyVisibleInBranchFilter(query, context, branchId);
+        return query;
     }
 
     public async Task<bool> IsVisibleInBranchAsync(int productId, int branchId, CancellationToken ct = default)

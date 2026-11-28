@@ -41,10 +41,7 @@
 
         <Border Grid.Row="2" Style="{StaticResource FilterBar}" Margin="0,0,0,12">
             <StackPanel Orientation="Horizontal">
-                <DatePicker Width="150" Margin="0,0,12,0" SelectedDate="{Binding DateFrom}"
-                            materialDesign:HintAssist.Hint="من تاريخ" Style="{StaticResource FilledDatePicker}"/>
-                <DatePicker Width="150" Margin="0,0,12,0" SelectedDate="{Binding DateTo}"
-                            materialDesign:HintAssist.Hint="إلى تاريخ" Style="{StaticResource FilledDatePicker}"/>
+                <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,0"/>
                 <ComboBox Width="150" Margin="0,0,12,0" ItemsSource="{Binding StatusFilters}"
                           SelectedValue="{Binding StatusFilter}" SelectedValuePath="Value" DisplayMemberPath="Label"
                           materialDesign:HintAssist.Hint="الحالة" Style="{StaticResource FilledComboBox}"/>

@@ -98,8 +98,7 @@
 
                 <Border Style="{StaticResource FilterBar}" Margin="0,0,0,12">
                     <WrapPanel>
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}" materialDesign:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,12,8"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}" materialDesign:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,12,8"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                         <ComboBox ItemsSource="{Binding FilteredCustomers}" SelectedItem="{Binding SelectedCustomer}"
                                   IsEditable="True" Text="{Binding CustomerSearchText, UpdateSourceTrigger=PropertyChanged}"
                                   DisplayMemberPath="Name" Style="{StaticResource FilledComboBox}"

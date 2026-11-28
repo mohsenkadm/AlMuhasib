@@ -36,6 +36,7 @@ public partial class PosQuickSaleViewModel : ViewModelBase
     private readonly DispatcherTimer _searchDebounce;
 
     private List<Product> _allProducts = [];
+    private Dictionary<int, Category> _categoriesById = [];
     /// <summary>فهرس كل باركود فرعي → المنتج (انفاركار ماكس / عدة |).</summary>
     private Dictionary<string, Product> _barcodeIndex = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<int, decimal> _lastSalePrices = [];
@@ -46,12 +47,14 @@ public partial class PosQuickSaleViewModel : ViewModelBase
 
     public ObservableCollection<PosProductTile> FilteredProducts { get; } = [];
     public ObservableCollection<Category> Categories { get; } = [];
+    public ObservableCollection<PosCategoryChip> CategoryChips { get; } = [];
     public ObservableCollection<PosCartLine> CartLines { get; } = [];
     public ObservableCollection<Warehouse> Warehouses { get; } = [];
     public ObservableCollection<CashBox> CashBoxes { get; } = [];
 
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private Category? _selectedCategory;
+    [ObservableProperty] private PosCategoryChip? _selectedCategoryChip;
     [ObservableProperty] private Warehouse? _selectedWarehouse;
     [ObservableProperty] private CashBox? _selectedCashBox;
     // SelectedPosCurrency / FilteredCashBoxes / ShowMultiCurrency live in TouchUi partial.
@@ -144,7 +147,12 @@ public partial class PosQuickSaleViewModel : ViewModelBase
             _searchDebounce.Stop();
             RefreshFilteredProducts();
         };
+
+        ThemeService.ThemeChanged += OnPosThemeChanged;
     }
+
+    private void OnPosThemeChanged(object? sender, EventArgs e) =>
+        Application.Current?.Dispatcher.InvokeAsync(RefreshCategoryChipThemeBrushes);
 
     partial void OnSelectedInvoiceDiscountOptionChanged(DiscountTypeOption? value)
     {
@@ -176,10 +184,18 @@ public partial class PosQuickSaleViewModel : ViewModelBase
             _allProducts = products;
             RebuildBarcodeIndex();
 
+            var allCategories = (await _categoryService.GetVisibleInCurrentBranchAsync()).OrderBy(c => c.Name).ToList();
+            _categoriesById = allCategories.ToDictionary(c => c.Id);
             Categories.Clear();
-            foreach (var category in (await _categoryService.GetVisibleInCurrentBranchAsync()).OrderBy(c => c.Name))
+            CategoryChips.Clear();
+            foreach (var category in allCategories.Where(c => c.ShowInCashier))
+            {
                 Categories.Add(category);
-            SelectedCategory = Categories.FirstOrDefault();
+                var chip = new PosCategoryChip { Category = category };
+                chip.RefreshThemeBrushes();
+                CategoryChips.Add(chip);
+            }
+            SelectedCategoryChip = CategoryChips.FirstOrDefault();
 
             await LoadSuggestedPricesAsync();
             if (_pricingEnabled)
@@ -222,13 +238,27 @@ public partial class PosQuickSaleViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedCategoryChanged(Category? value)
+    partial void OnSelectedCategoryChipChanged(PosCategoryChip? value)
     {
+        SelectedCategory = value?.Category;
         // أثناء البحث النصي نتجاهل فلتر الصنف؛ عند اختيار صنف نفرّغ البحث لنرى منتجات الصنف.
         if (value is not null && !string.IsNullOrWhiteSpace(SearchText))
             SearchText = string.Empty;
         else
             RefreshFilteredProducts();
+    }
+
+    partial void OnSelectedCategoryChanged(Category? value)
+    {
+        if (value is null)
+        {
+            if (SelectedCategoryChip is not null)
+                SelectedCategoryChip = null;
+            return;
+        }
+
+        if (SelectedCategoryChip?.Id != value.Id)
+            SelectedCategoryChip = CategoryChips.FirstOrDefault(c => c.Id == value.Id);
     }
 
     partial void OnSearchTextChanged(string value)
@@ -966,7 +996,9 @@ public partial class PosQuickSaleViewModel : ViewModelBase
     private void RefreshFilteredProducts()
     {
         var term = SearchText.Trim();
-        IEnumerable<Product> query = _allProducts.Where(p => p.ShowInCashier);
+        IEnumerable<Product> query = _allProducts.Where(p =>
+            p.ShowInCashier &&
+            (!_categoriesById.TryGetValue(p.CategoryId, out var cat) || cat.ShowInCashier));
 
         if (!string.IsNullOrWhiteSpace(term))
             query = query.Where(p => ProductSearchHelper.Matches(p, term));
@@ -983,6 +1015,12 @@ public partial class PosQuickSaleViewModel : ViewModelBase
                 AvailableQuantity = _warehouseQtyByProduct.GetValueOrDefault(p.Id)
             });
         }
+    }
+
+    private void RefreshCategoryChipThemeBrushes()
+    {
+        foreach (var chip in CategoryChips)
+            chip.RefreshThemeBrushes();
     }
 
     private async Task LoadSuggestedPricesAsync()

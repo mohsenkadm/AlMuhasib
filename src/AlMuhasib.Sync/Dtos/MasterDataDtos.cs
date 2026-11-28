@@ -14,6 +14,8 @@ public sealed class BranchSyncDto : SyncDtoBase
 public sealed class CategorySyncDto : SyncDtoBase
 {
     public string Name { get; set; } = string.Empty;
+    public bool ShowInCashier { get; set; } = true;
+    public string? PosColorKey { get; set; }
 
     /// <summary>
     /// فروع ظهور الصنف. قائمة فارغة = ظاهر في كل الفروع (سلوك Desktop عند عدم وجود CategoryBranch).

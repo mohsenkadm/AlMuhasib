@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -87,10 +88,47 @@ public partial class OverdueCustomersReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "العميل", "الهاتف", "النوع", "الاستحقاق", "المبلغ", "أيام التأخير" };
-        var rows = _allRows.Select(r => new object[] { r.CustomerName, r.Phone, r.SourceType, r.DueDate.ToString("yyyy/MM/dd"), r.OverdueAmount, r.DaysOverdue }).ToList();
-        _exportService.PrintTable("العملاء المتأخرون", cols, rows);
+        var asOf = AsOfDate ?? DateTime.Today;
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var summary = new List<(string, string)>
+        {
+            ("إجمالي المتأخر", TotalOverdue),
+            ("عدد العملاء", CustomerCount),
+            ("عدد البنود", ItemCount),
+            ("متوسط أيام التأخير", AverageDaysOverdue)
+        };
+        if (ShowTotalOverdueUsd)
+            summary.Insert(1, ("المتأخر $", TotalOverdueUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "العملاء المتأخرون",
+            From = asOf,
+            To = asOf,
+            PillText = "عملاء لديهم مستحقات متأخرة",
+            FilterRows =
+            [
+                ("حتى تاريخ", asOf.ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("حد أدنى لأيام التأخير", MinDaysOverdue?.ToString() ?? "1")
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "إجمالي المتأخر",
+            LeftPillValue = TotalOverdue,
+            RightPillLabel = "عدد العملاء",
+            RightPillValue = CustomerCount,
+            TableTitle = "تفاصيل العملاء المتأخرين",
+            Columns = ["العميل", "الهاتف", "النوع", "الاستحقاق", "المبلغ", "أيام التأخير"],
+            ColumnWeights = [2.2, 1.3, 1.2, 1.2, 1.3, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.CustomerName, r.Phone, r.SourceType, r.DueDate.ToString("yyyy/MM/dd"),
+                MoneyCell(r.OverdueAmount), r.DaysOverdue.ToString()
+            }).ToList()
+        });
     }
 }

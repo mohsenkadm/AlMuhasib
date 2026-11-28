@@ -139,14 +139,7 @@
 
                 <Border Style="{StaticResource FilterBar}" Margin="0,12,0,0">
                     <StackPanel Orientation="Horizontal">
-                        <DatePicker SelectedDate="{Binding DateFrom}"
-                                    Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="من تاريخ"
-                                    Width="140" Margin="0,0,12,0"/>
-                        <DatePicker SelectedDate="{Binding DateTo}"
-                                    Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="إلى تاريخ"
-                                    Width="140" Margin="0,0,12,0"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,0"/>
                         <ComboBox ItemsSource="{Binding CurrencyScopeOptions}"
                                   SelectedItem="{Binding SelectedCurrencyScopeOption}"
                                   DisplayMemberPath="DisplayName"

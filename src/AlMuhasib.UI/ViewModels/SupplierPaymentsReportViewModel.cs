@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -88,10 +89,44 @@ public partial class SupplierPaymentsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "النوع", "المورد", "المرجع", "المبلغ", "الحساب" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.SourceType, r.SupplierName, r.Reference, r.Amount, r.AccountName }).ToList();
-        _exportService.PrintTable("كشف مدفوعات الموردين", cols, rows);
+        var supplier = SelectedSupplierId is null
+            ? "الكل"
+            : Suppliers.FirstOrDefault(s => s.Id == SelectedSupplierId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "كشف مدفوعات الموردين",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "مدفوعات الموردين",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المورد", supplier)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي المدفوع", TotalPaid),
+                ("مدفوعات سندات", VoucherPayments),
+                ("مشتريات نقدية", CashPurchases),
+                ("عدد الحركات", RowCount)
+            ],
+            LeftPillLabel = "إجمالي المدفوع",
+            LeftPillValue = TotalPaid,
+            RightPillLabel = "عدد الحركات",
+            RightPillValue = RowCount,
+            TableTitle = "تفاصيل المدفوعات",
+            Columns = ["التاريخ", "النوع", "المورد", "المرجع", "المبلغ", "الحساب"],
+            ColumnWeights = [1.2, 1.2, 2.0, 1.3, 1.2, 1.4],
+            NameColumnIndex = 2,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.SourceType, r.SupplierName, r.Reference,
+                MoneyCell(r.Amount), r.AccountName
+            }).ToList()
+        });
     }
 }

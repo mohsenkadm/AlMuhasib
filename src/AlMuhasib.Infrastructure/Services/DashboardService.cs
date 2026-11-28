@@ -343,6 +343,81 @@ public class DashboardService : IDashboardService
             System.Diagnostics.Debug.WriteLine($"Dashboard ExpenseDistribution error: {ex.Message}");
         }
 
+        // ── Top sold products (last 30 days) ───────────────────
+        try
+        {
+            var topFrom = today.AddDays(-29);
+            var soldLines = await context.InvoiceItems
+                .AsNoTracking()
+                .Where(ii => ii.ProductId != null
+                             && ii.Product != null
+                             && ii.Invoice != null
+                             && ii.Invoice.Currency == AccountingCurrency.IQD
+                             && (ii.Invoice.InvoiceType == InvoiceType.Sale
+                                 || ii.Invoice.InvoiceType == InvoiceType.Installment
+                                 || ii.Invoice.InvoiceType == InvoiceType.SaleReturn)
+                             && ii.Invoice.Date >= topFrom
+                             && ii.Invoice.Date < tomorrow)
+                .Select(ii => new
+                {
+                    ProductId = ii.ProductId!.Value,
+                    ProductName = ii.Product!.Name,
+                    ii.Invoice!.InvoiceType,
+                    ii.TotalPrice
+                })
+                .ToListAsync();
+
+            var byProduct = soldLines
+                .GroupBy(x => x.ProductId)
+                .Select(g => new
+                {
+                    Name = g.First().ProductName,
+                    Revenue = g.Sum(x => InvoiceFilters.SignedSaleLineAmount(x.InvoiceType, x.TotalPrice))
+                })
+                .Where(x => x.Revenue > 0)
+                .OrderByDescending(x => x.Revenue)
+                .ToList();
+
+            var totalRevenue = byProduct.Sum(x => x.Revenue);
+            if (totalRevenue > 0 && byProduct.Count > 0)
+            {
+                const int topCount = 4;
+                var top = byProduct.Take(topCount).ToList();
+                var othersRevenue = byProduct.Skip(topCount).Sum(x => x.Revenue);
+                var rows = top
+                    .Select(x => new TopSoldProductShare
+                    {
+                        ProductName = x.Name,
+                        Revenue = x.Revenue
+                    })
+                    .ToList();
+
+                if (othersRevenue > 0)
+                {
+                    rows.Add(new TopSoldProductShare
+                    {
+                        ProductName = "أخرى",
+                        Revenue = othersRevenue
+                    });
+                }
+
+                var maxRevenue = rows.Max(r => r.Revenue);
+                foreach (var row in rows)
+                {
+                    row.SharePercent = Math.Round((double)(row.Revenue / totalRevenue * 100m), 0);
+                    row.BarPercent = maxRevenue > 0
+                        ? Math.Round((double)(row.Revenue / maxRevenue * 100m), 1)
+                        : 0;
+                }
+
+                data.TopSoldProducts = rows;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Dashboard TopSoldProducts error: {ex.Message}");
+        }
+
         // ── Recent transactions (last 10 invoices + vouchers) ──
         try
         {

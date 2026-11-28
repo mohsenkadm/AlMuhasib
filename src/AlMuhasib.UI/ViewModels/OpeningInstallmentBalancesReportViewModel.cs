@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -79,10 +80,43 @@ public partial class OpeningInstallmentBalancesReportViewModel : ReportViewModel
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "العميل", "الهاتف", "الإجمالي", "المسدد", "المتبقي", "الحالة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.Phone, r.TotalAmount, r.PaidAmount, r.RemainingAmount, r.Status }).ToList();
-        _exportService.PrintTable("ملخص أرصدة افتتاحية الأقساط", cols, rows);
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "ملخص أرصدة افتتاحية الأقساط",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "أرصدة افتتاحية الأقساط",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer)
+            ],
+            SummaryRows =
+            [
+                ("الإجمالي", TotalAmount),
+                ("المسدد", TotalPaid),
+                ("المتبقي", TotalRemaining),
+                ("عدد الخطط", PlanCount)
+            ],
+            LeftPillLabel = "الإجمالي",
+            LeftPillValue = TotalAmount,
+            RightPillLabel = "المتبقي",
+            RightPillValue = TotalRemaining,
+            TableTitle = "تفاصيل الأرصدة الافتتاحية",
+            Columns = ["التاريخ", "العميل", "الهاتف", "الإجمالي", "المسدد", "المتبقي", "الحالة"],
+            ColumnWeights = [1.2, 2.0, 1.3, 1.2, 1.2, 1.2, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.Phone,
+                MoneyCell(r.TotalAmount), MoneyCell(r.PaidAmount), MoneyCell(r.RemainingAmount), r.Status
+            }).ToList()
+        });
     }
 }

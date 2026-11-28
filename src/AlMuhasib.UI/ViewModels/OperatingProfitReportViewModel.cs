@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -147,10 +149,26 @@ public partial class OperatingProfitReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "البند", "المبلغ" };
-        var rows = _allRows.Select(r => new object[] { r.LineName, r.Amount }).ToList();
-        _exportService.PrintTable("صافي الربح التشغيلي", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = OperatingProfitReportDocumentBuilder.Build(new OperatingProfitReportPrintModel
+            {
+                From = DateFrom ?? DateTime.Today,
+                To = DateTo ?? DateTime.Today,
+                GrossProfitText = GrossProfit,
+                TotalExpensesText = TotalExpenses,
+                TotalBankFeesText = TotalBankFees,
+                OperatingProfitText = OperatingProfit,
+                Rows = _allRows
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(document, "صافي الربح التشغيلي", InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex) { BeautifulMessageDialog.ShowError(ex.Message); }
+        finally { IsBusy = false; }
     }
 }

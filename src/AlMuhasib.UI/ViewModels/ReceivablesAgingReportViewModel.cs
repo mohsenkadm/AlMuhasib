@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -88,10 +89,48 @@ public partial class ReceivablesAgingReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "النوع", "العميل", "الاستحقاق", "المتبقي", "أيام التأخير", "الشريحة" };
-        var rows = _allRows.Select(r => new object[] { r.SourceType, r.CustomerName, r.DueDate.ToString("yyyy/MM/dd"), r.RemainingAmount, r.DaysOverdue, r.AgingBucket }).ToList();
-        _exportService.PrintTable("أعمار الذمم المدينة", cols, rows);
+        var asOf = AsOfDate ?? DateTime.Today;
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var summary = new List<(string, string)>
+        {
+            ("إجمالي المتبقي", TotalOutstanding),
+            ("عدد البنود", RowCount),
+            ("عدد العملاء", CustomerCount),
+            ("عدد الشرائح", BucketCount)
+        };
+        if (ShowTotalOutstandingUsd)
+            summary.Insert(1, ("المتبقي $", TotalOutstandingUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "أعمار الذمم المدينة",
+            From = asOf,
+            To = asOf,
+            PillText = "حتى تاريخ التقرير",
+            FilterRows =
+            [
+                ("حتى تاريخ", asOf.ToString("yyyy/MM/dd")),
+                ("العميل", customer)
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "إجمالي المتبقي",
+            LeftPillValue = TotalOutstanding,
+            RightPillLabel = "عدد العملاء",
+            RightPillValue = CustomerCount,
+            TableTitle = "تفاصيل أعمار الذمم المدينة",
+            Columns = ["النوع", "العميل", "الاستحقاق", "المتبقي", "أيام التأخير", "الشريحة"],
+            ColumnWeights = [1.2, 2.2, 1.2, 1.3, 1.1, 1.3],
+            NameColumnIndex = 1,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.SourceType, r.CustomerName, r.DueDate.ToString("yyyy/MM/dd"),
+                r.Currency == AccountingCurrency.USD ? UsdCell(r.RemainingAmount) : MoneyCell(r.RemainingAmount),
+                r.DaysOverdue.ToString(), r.AgingBucket
+            }).ToList()
+        });
     }
 }

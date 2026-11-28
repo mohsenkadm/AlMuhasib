@@ -1308,35 +1308,55 @@ public class ExcelExportService : IExportService
 
     public void PrintInstallmentSchedule(InvoicePrintModel model)
     {
-        if (model.Schedule is null || model.Schedule.Count == 0)
+        var schedule = model.Schedule ?? [];
+        var doc = CardStyleReportDocumentBuilder.Build(new CardStyleReportPrintModel
         {
-            PrintTable("جدول الأقساط", ["#", "الاستحقاق", "المبلغ"], []);
-            return;
-        }
-        var cols = new[] { "#", "تاريخ الاستحقاق", "المبلغ" };
-        var rows = model.Schedule.Select(s => new object[] { s.Number, s.DueDate.ToString("yyyy/MM/dd"), s.Amount }).ToList();
-        PrintTable($"جدول أقساط — {model.PartyName}", cols, rows,
-            [$"فاتورة: {model.InvoiceNumber}", $"عدد الأقساط: {model.NumberOfInstallments}"]);
+            Title = $"جدول أقساط — {model.PartyName}",
+            PillText = $"فاتورة {model.InvoiceNumber}",
+            FilterRows =
+            [
+                ("العميل", model.PartyName),
+                ("الفاتورة", model.InvoiceNumber),
+                ("عدد الأقساط", (model.NumberOfInstallments ?? schedule.Count).ToString("N0"))
+            ],
+            SummaryRows =
+            [
+                ("عدد الأقساط", schedule.Count.ToString("N0")),
+                ("الإجمالي", schedule.Sum(s => s.Amount).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد الأقساط",
+            LeftPillValue = schedule.Count.ToString("N0"),
+            RightPillLabel = "الإجمالي",
+            RightPillValue = schedule.Sum(s => s.Amount).ToString("N0"),
+            TableTitle = "جدول الاستحقاق",
+            Columns = ["#", "تاريخ الاستحقاق", "المبلغ"],
+            ColumnWeights = [0.8, 2.0, 1.5],
+            Landscape = true,
+            Rows = schedule.Select(s => new[]
+            {
+                s.Number.ToString(),
+                s.DueDate.ToString("yyyy/MM/dd"),
+                s.Amount.ToString("N0")
+            }).ToList()
+        });
+        InstallmentPrintDocumentBuilder.PrintDocument(doc, $"جدول أقساط — {model.PartyName}");
     }
 
     public void PrintInstallmentPlanDetail(InstallmentPlanDetailPrintModel model)
     {
         var doc = InstallmentPrintDocumentBuilder.BuildPlanDetailDocument(model);
-        PrintBrandingFlowDocumentHelper.AppendBrandingFooter(doc, systemLine: $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}");
         InstallmentPrintDocumentBuilder.PrintDocument(doc, "كشف الأقساط التفصيلي");
     }
 
     public void PrintInstallmentMultiPlanDetail(IReadOnlyList<InstallmentPlanDetailPrintModel> plans, string title)
     {
         var doc = InstallmentPrintDocumentBuilder.BuildMultiPlanDocument(plans, title);
-        PrintBrandingFlowDocumentHelper.AppendBrandingFooter(doc, systemLine: $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}");
         InstallmentPrintDocumentBuilder.PrintDocument(doc, title);
     }
 
     public void PrintInstallmentPlansSummary(InstallmentPlansSummaryPrintModel model)
     {
         var doc = InstallmentPrintDocumentBuilder.BuildPlansSummaryDocument(model);
-        PrintBrandingFlowDocumentHelper.AppendBrandingFooter(doc, systemLine: $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}");
         InstallmentPrintDocumentBuilder.PrintDocument(doc, model.Title);
     }
 }

@@ -4,6 +4,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Helpers;
@@ -283,43 +284,97 @@ public partial class MaintenanceViewModel : ReportViewModelBase
     [RelayCommand]
     private void Print()
     {
-        var cols = new[] { "الرقم", "التاريخ", "الزبون", "المنتج", "سيريال السابق", "سيريال الجديد", "المبلغ", "الحالة", "الضمان" };
-        var rows = _allRows.Select(r => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            r.RecordNumber, r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.ProductName,
-            r.PreviousSerialNumber ?? "", r.SerialNumber,
-            r.CostAmount.ToString("N0"), r.StatusLabel, WarrantyStatusHelper.CombinedLabel(r.WarrantyEndDate)
-        }).ToList();
-        _exportService.PrintTable("صيانة الأجهزة", cols, rows);
+            Title = "صيانة الأجهزة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "الصيانة",
+            FilterRows =
+            [
+                ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—"),
+                ("الزبون", FilterCustomer?.Name ?? "الكل"),
+                ("الحالة", SelectedStatusFilter is null
+                    ? "الكل"
+                    : MaintenanceStatusHelper.ToArabic(SelectedStatusFilter.Value))
+            ],
+            SummaryRows =
+            [
+                ("عدد السجلات", _allRows.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = _allRows.Count.ToString("N0"),
+            RightPillLabel = "تاريخ الطباعة",
+            RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+            TableTitle = "تفاصيل الصيانة",
+            Columns = ["الرقم", "التاريخ", "الزبون", "المنتج", "سيريال السابق", "سيريال الجديد", "المبلغ", "الحالة", "الضمان"],
+            ColumnWeights = [1.0, 1.1, 1.4, 1.4, 1.2, 1.2, 1.0, 1.0, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.RecordNumber,
+                r.Date.ToString("yyyy/MM/dd"),
+                r.CustomerName,
+                r.ProductName,
+                r.PreviousSerialNumber ?? "",
+                r.SerialNumber,
+                r.CostAmount.ToString("N0"),
+                r.StatusLabel,
+                WarrantyStatusHelper.CombinedLabel(r.WarrantyEndDate)
+            }).ToList()
+        });
     }
 
     [RelayCommand]
     private void PrintReceipt(MaintenanceReportRow? row)
     {
         if (row is null) return;
-        var columns = new[] { "الحقل", "القيمة" };
-        var rows = new List<object[]>
+        var rows = new List<string[]>
         {
-            new object[] { "رقم السجل", row.RecordNumber },
-            new object[] { "التاريخ", row.Date.ToString("yyyy/MM/dd") },
-            new object[] { "الزبون", row.CustomerName },
-            new object[] { "المنتج", row.ProductName },
-            new object[] { "سيريال الجهاز", row.SerialNumber },
+            new[] { "رقم السجل", row.RecordNumber },
+            new[] { "التاريخ", row.Date.ToString("yyyy/MM/dd") },
+            new[] { "الزبون", row.CustomerName },
+            new[] { "المنتج", row.ProductName },
+            new[] { "سيريال الجهاز", row.SerialNumber },
         };
         if (!string.IsNullOrWhiteSpace(row.PreviousSerialNumber))
-            rows.Add(new object[] { "السيريال السابق", row.PreviousSerialNumber });
-        rows.Add(new object[] { "المبلغ", row.CostAmount.ToString("N0") });
-        rows.Add(new object[] { "الحالة", row.StatusLabel });
+            rows.Add(new[] { "السيريال السابق", row.PreviousSerialNumber });
+        rows.Add(new[] { "المبلغ", row.CostAmount.ToString("N0") });
+        rows.Add(new[] { "الحالة", row.StatusLabel });
         if (row.WarrantyEndDate.HasValue)
         {
-            rows.Add(new object[] { "تاريخ الضمان", row.WarrantyEndDate.Value.ToString("yyyy/MM/dd") });
-            rows.Add(new object[] { "حالة الضمان", row.WarrantyStatusLabel });
-            rows.Add(new object[] { "المتبقي", row.WarrantyRemainingLabel });
+            rows.Add(new[] { "تاريخ الضمان", row.WarrantyEndDate.Value.ToString("yyyy/MM/dd") });
+            rows.Add(new[] { "حالة الضمان", row.WarrantyStatusLabel });
+            rows.Add(new[] { "المتبقي", row.WarrantyRemainingLabel });
         }
         if (!string.IsNullOrWhiteSpace(row.Notes))
-            rows.Add(new object[] { "ملاحظات", row.Notes });
+            rows.Add(new[] { "ملاحظات", row.Notes });
 
-        _exportService.PrintTable($"وصل صيانة — {row.RecordNumber}", columns, rows);
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+        {
+            Title = $"وصل صيانة — {row.RecordNumber}",
+            PillText = "وصل صيانة",
+            FilterRows =
+            [
+                ("رقم السجل", row.RecordNumber),
+                ("التاريخ", row.Date.ToString("yyyy/MM/dd")),
+                ("الزبون", row.CustomerName)
+            ],
+            SummaryRows =
+            [
+                ("المبلغ", row.CostAmount.ToString("N0")),
+                ("الحالة", row.StatusLabel)
+            ],
+            LeftPillLabel = "المبلغ",
+            LeftPillValue = row.CostAmount.ToString("N0"),
+            RightPillLabel = "الحالة",
+            RightPillValue = row.StatusLabel,
+            TableTitle = "بيانات الوصل",
+            Columns = ["البيان", "القيمة"],
+            ColumnWeights = [1.5, 2.5],
+            Landscape = false,
+            Rows = rows
+        });
     }
 
     [RelayCommand]

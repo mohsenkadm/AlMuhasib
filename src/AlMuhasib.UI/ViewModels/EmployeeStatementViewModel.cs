@@ -4,6 +4,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -249,7 +250,7 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
         if (_allRows.Count == 0)
         {
@@ -257,18 +258,42 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
             return;
         }
 
-        var columns = new[] { "التاريخ", "العملة", "الوصف", "مدين", "دائن", "الرصيد", "رقم السند" };
-        IList<object[]> rows = _allRows.Select(r => new object[]
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.Date.ToString("yyyy/MM/dd"),
-            r.CurrencyLabel,
-            r.Description,
-            r.Currency == AccountingCurrency.USD ? r.Debit.ToString("N2") : r.Debit.ToString("N0"),
-            r.Currency == AccountingCurrency.USD ? r.Credit.ToString("N2") : r.Credit.ToString("N0"),
-            r.Currency == AccountingCurrency.USD ? r.Balance.ToString("N2") : r.Balance.ToString("N0"),
-            r.VoucherNumber
-        }).ToList();
-        _exportService.PrintTable($"كشف حساب موظف — {EmployeeName}", columns, rows);
+            Title = $"كشف حساب موظف — {EmployeeName}",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "كشف موظف",
+            FilterRows =
+            [
+                ("الموظف", EmployeeName),
+                ("الفترة", PeriodLabel)
+            ],
+            SummaryRows =
+            [
+                ("عدد الحركات", TransactionCount),
+                ("إجمالي المدفوعات", TotalPayments),
+                ("إجمالي المقبوضات", TotalReceipts),
+                ("الرصيد", Balance)
+            ],
+            LeftPillLabel = "الرصيد",
+            LeftPillValue = Balance,
+            RightPillLabel = "عدد الحركات",
+            RightPillValue = TransactionCount,
+            TableTitle = "تفاصيل الحركات",
+            Columns = ["التاريخ", "العملة", "الوصف", "مدين", "دائن", "الرصيد", "رقم السند"],
+            ColumnWeights = [1.1, 0.9, 2.2, 1.1, 1.1, 1.1, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"),
+                r.CurrencyLabel,
+                r.Description,
+                r.Currency == AccountingCurrency.USD ? r.Debit.ToString("N2") : r.Debit.ToString("N0"),
+                r.Currency == AccountingCurrency.USD ? r.Credit.ToString("N2") : r.Credit.ToString("N0"),
+                r.Currency == AccountingCurrency.USD ? r.Balance.ToString("N2") : r.Balance.ToString("N0"),
+                r.VoucherNumber
+            }).ToList()
+        });
     }
 
     private string BuildPeriodLabel()

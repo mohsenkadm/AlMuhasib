@@ -4,6 +4,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -475,8 +476,7 @@ public partial class UsersViewModel : ViewModelBase
         try
         {
             var users = await _authService.GetAllUsersAsync();
-            var columns = new[] { "اسم المستخدم", "الاسم الكامل", "الصلاحية", "الفروع", "الحالة" };
-            var rows = new List<object[]>();
+            var rows = new List<string[]>();
             foreach (var u in users)
             {
                 var branches = await _branchService.GetAssignedBranchesForUserAsync(u.Id);
@@ -489,7 +489,28 @@ public partial class UsersViewModel : ViewModelBase
                     u.IsActive ? "فعال" : "معطّل"
                 ]);
             }
-            _exportService.PrintTable("قائمة المستخدمين", columns, rows);
+
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+            {
+                Title = "قائمة المستخدمين",
+                PillText = "المستخدمون",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm"))
+                ],
+                SummaryRows =
+                [
+                    ("عدد المستخدمين", rows.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد المستخدمين",
+                LeftPillValue = rows.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل المستخدمين",
+                Columns = ["اسم المستخدم", "الاسم الكامل", "الصلاحية", "الفروع", "الحالة"],
+                ColumnWeights = [1.4, 1.6, 1.3, 2.0, 1.0],
+                Rows = rows
+            });
         }
         catch (Exception ex)
         {

@@ -1,9 +1,10 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
@@ -164,15 +165,50 @@ public partial class MaintenanceReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "الرقم", "التاريخ", "الزبون", "المنتج", "سيريال السابق", "سيريال الجديد", "المبلغ", "الحالة", "الضمان" };
-        var rows = _allRows.Select(r => new object[]
+        var status = SelectedStatus is null
+            ? "الكل"
+            : StatusFilterOptions.FirstOrDefault(s => s.Value == SelectedStatus)?.Label ?? SelectedStatus.ToString()!;
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.RecordNumber, r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.ProductName,
-            r.PreviousSerialNumber ?? "", r.SerialNumber,
-            r.CostAmount.ToString("N0"), r.StatusLabel, WarrantyStatusHelper.CombinedLabel(r.WarrantyEndDate)
-        }).ToList();
-        _exportService.PrintTable("تقرير الصيانة", cols, rows);
+            Title = "تقرير الصيانة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "سجلات الصيانة",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("الزبون", SelectedCustomer?.Name ?? "الكل"),
+                ("الحالة", status),
+                ("المنتج", string.IsNullOrWhiteSpace(ProductFilter) ? "الكل" : ProductFilter)
+            ],
+            SummaryRows =
+            [
+                ("الإجمالي", TotalCount),
+                ("يعمل", WorkingCount),
+                ("لا يعمل", NotWorkingCount),
+                ("قيد الإصلاح", UnderRepairCount),
+                ("مسلم", DeliveredCount),
+                ("إجمالي المبلغ", TotalCostAmount),
+                ("الربح", TotalProfit)
+            ],
+            LeftPillLabel = "إجمالي المبلغ",
+            LeftPillValue = TotalCostAmount,
+            RightPillLabel = "عدد السجلات",
+            RightPillValue = TotalCount,
+            TableTitle = "تفاصيل الصيانة",
+            Columns = ["الرقم", "التاريخ", "الزبون", "المنتج", "سيريال السابق", "سيريال الجديد", "المبلغ", "الحالة", "الضمان"],
+            ColumnWeights = [1.0, 1.1, 1.5, 1.5, 1.2, 1.2, 1.1, 1.1, 1.2],
+            NameColumnIndex = 2,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.RecordNumber, r.Date.ToString("yyyy/MM/dd"), r.CustomerName, r.ProductName,
+                r.PreviousSerialNumber ?? "", r.SerialNumber,
+                MoneyCell(r.CostAmount), r.StatusLabel, WarrantyStatusHelper.CombinedLabel(r.WarrantyEndDate)
+            }).ToList()
+        });
     }
 }

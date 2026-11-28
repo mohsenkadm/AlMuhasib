@@ -93,12 +93,7 @@
                 <TextBox Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          md:HintAssist.Hint="بحث في السعر أو الملاحظات أو التاريخ"
                          Style="{StaticResource FilledTextBox}" Margin="0,0,10,0"/>
-                <DatePicker Grid.Column="1" SelectedDate="{Binding FilterFromDate}"
-                            md:HintAssist.Hint="من تاريخ"
-                            Style="{StaticResource MaterialDesignOutlinedDatePicker}" Margin="0,0,8,0" Width="150"/>
-                <DatePicker Grid.Column="2" SelectedDate="{Binding FilterToDate}"
-                            md:HintAssist.Hint="إلى تاريخ"
-                            Style="{StaticResource MaterialDesignOutlinedDatePicker}" Margin="0,0,8,0" Width="150"/>
+                <controls:DateRangePicker Grid.Column="1" DateFrom="{Binding FilterFromDate, Mode=TwoWay}" DateTo="{Binding FilterToDate, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <Button Grid.Column="3" Content="مسح الفلاتر" Command="{Binding ClearSearchFiltersCommand}"
                         Style="{StaticResource FlatButton}" Margin="0,0,8,0"/>
                 <Button Grid.Column="4" Content="حذف المحدد" Command="{Binding DeleteSelectedCommand}"

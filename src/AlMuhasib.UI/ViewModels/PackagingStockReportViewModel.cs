@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -84,13 +85,42 @@ public partial class PackagingStockReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "المخزن", "الأساسي", "التعبئة", "المعامل", "المكافئ" };
-        var rows = _allRows.Select(r => new object[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+        var product = SelectedProductId is null
+            ? "الكل"
+            : Products.FirstOrDefault(p => p.Id == SelectedProductId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.ProductName, r.WarehouseName, r.BaseQuantity, r.PackagingTypeName, r.ConversionFactor, r.EquivalentPackQuantity
-        }).ToList();
-        _exportService.PrintTable("كميات حسب التعبئة", cols, rows);
+            Title = "كميات حسب التعبئة",
+            PillText = "مكافئ التعبئة للمخزون",
+            FilterRows =
+            [
+                ("المخزن", warehouse),
+                ("المنتج", product)
+            ],
+            SummaryRows =
+            [
+                ("الكمية الأساسية", TotalBaseQuantity),
+                ("عدد المنتجات", ProductCount),
+                ("عدد الصفوف", RowCount)
+            ],
+            LeftPillLabel = "الأساسي",
+            LeftPillValue = TotalBaseQuantity,
+            RightPillLabel = "المنتجات",
+            RightPillValue = ProductCount,
+            TableTitle = "تفاصيل التعبئة",
+            Columns = ["المنتج", "المخزن", "الأساسي", "التعبئة", "المعامل", "المكافئ"],
+            ColumnWeights = [2.0, 1.4, 1.2, 1.4, 1.1, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.WarehouseName, MoneyCell(r.BaseQuantity), r.PackagingTypeName,
+                r.ConversionFactor.ToString("N2"), MoneyCell(r.EquivalentPackQuantity)
+            }).ToList()
+        });
     }
 }

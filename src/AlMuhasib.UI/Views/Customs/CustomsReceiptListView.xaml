@@ -69,14 +69,7 @@
                               md:HintAssist.Hint="العملة"
                               Style="{StaticResource FilledComboBox}"
                               Width="140" Margin="0,0,8,8"/>
-                    <DatePicker SelectedDate="{Binding DateFrom}"
-                                md:HintAssist.Hint="من تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
-                                Width="140" Margin="0,0,8,8"/>
-                    <DatePicker SelectedDate="{Binding DateTo}"
-                                md:HintAssist.Hint="إلى تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
-                                Width="140" Margin="0,0,0,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 </WrapPanel>
             </StackPanel>
         </md:Card>

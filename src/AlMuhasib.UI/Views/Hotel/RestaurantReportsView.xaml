@@ -34,8 +34,7 @@
                         <TextBlock Grid.Row="0" Text="تقارير المطعم" FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
-                            <DatePicker md:HintAssist.Hint="من" SelectedDate="{Binding DateFrom}" Width="140" Margin="0,0,8,0"/>
-                            <DatePicker md:HintAssist.Hint="إلى" SelectedDate="{Binding DateTo}" Width="140" Margin="0,0,8,0"/>
+                            <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <Button Command="{Binding SetPeriodTodayCommand}" Style="{StaticResource FlatButton}"
                                     Content="اليوم" Margin="0,0,6,0" Padding="12,6"/>
                             <Button Command="{Binding SetPeriod7DaysCommand}" Style="{StaticResource FlatButton}"

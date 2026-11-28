@@ -41,10 +41,7 @@
                 <!-- Filters -->
                 <Border Style="{StaticResource FilterBar}" Margin="0,0,0,20">
                     <WrapPanel>
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                    md:HintAssist.Hint="من تاريخ" Width="150" Margin="0,0,12,8"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                    md:HintAssist.Hint="إلى تاريخ" Width="150" Margin="0,0,12,8"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                         <Button Content="تحديث التقرير" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding LoadCommand}" Margin="0,0,12,8"/>
                         <Button Content="التفاصيل" Style="{StaticResource AccentButton}"

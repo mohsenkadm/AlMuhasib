@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -97,10 +98,44 @@ public partial class InvestorsReportViewModel : ReportViewModelBase, IInvestorLo
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المستثمر", "إجمالي الإيداع", "الإيداع المؤهل", "نسبة الربح %", "الأرباح الموزعة", "آخر سحب" };
-        var rows = _allRows.Select(r => new object[] { r.InvestorName, r.TotalDeposit, r.EligibleDeposit, r.ProfitPercentage, r.TotalDistributed, r.LastWithdrawal?.ToString("yyyy/MM/dd") ?? "—" }).ToList();
-        _exportService.PrintTable("تقرير المستثمرين", cols, rows);
+        var investor = SelectedInvestorId is null
+            ? "الكل"
+            : Investors.FirstOrDefault(i => i.Id == SelectedInvestorId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تقرير المستثمرين",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "إجماليات المستثمرين",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المستثمر", investor)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الاستثمارات", TotalInvestments),
+                ("الأرباح الموزعة", TotalDistributed),
+                ("عدد المستثمرين", InvestorCount),
+                ("آخر توزيع", LastDistributionDate)
+            ],
+            LeftPillLabel = "الاستثمارات",
+            LeftPillValue = TotalInvestments,
+            RightPillLabel = "الموزع",
+            RightPillValue = TotalDistributed,
+            TableTitle = "تفاصيل المستثمرين",
+            Columns = ["المستثمر", "إجمالي الإيداع", "الإيداع المؤهل", "نسبة الربح %", "الأرباح الموزعة", "آخر سحب"],
+            ColumnWeights = [2.2, 1.3, 1.3, 1.1, 1.3, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.InvestorName, MoneyCell(r.TotalDeposit), MoneyCell(r.EligibleDeposit),
+                r.ProfitPercentage.ToString("N2"), MoneyCell(r.TotalDistributed),
+                r.LastWithdrawal?.ToString("yyyy/MM/dd") ?? "—"
+            }).ToList()
+        });
     }
 }

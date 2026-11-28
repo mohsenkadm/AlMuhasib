@@ -53,10 +53,7 @@
                         <ComboBox ItemsSource="{Binding Representatives}" SelectedItem="{Binding SelectedSalesRep}"
                                   DisplayMemberPath="Name" Style="{StaticResource FilledComboBox}"
                                   materialDesign:HintAssist.Hint="المندوب" Width="200" Margin="0,0,12,0"/>
-                        <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,12,0"/>
-                        <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                    materialDesign:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,12,0"/>
+                        <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,0"/>
                         <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedPaymentMethodItem}"
                                   Style="{StaticResource FilledComboBox}"
                                   materialDesign:HintAssist.Hint="طريقة الدفع" Width="140" Margin="0,0,12,0"/>

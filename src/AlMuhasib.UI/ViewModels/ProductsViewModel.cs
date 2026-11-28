@@ -944,116 +944,57 @@ public partial class ProductsViewModel : ViewModelBase
                 ShowBatchesSection && FilterHasBatchesOnly);
 
             var printData = allItems.ToList();
-
-            // Build FlowDocument
-            var document = new System.Windows.Documents.FlowDocument
-            {
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
-                FlowDirection = FlowDirection.RightToLeft,
-                PageWidth = 793,
-                PagePadding = new Thickness(50),
-                ColumnWidth = double.MaxValue
-            };
-
-            PrintBrandingFlowDocumentHelper.PrependBrandingHeader(document);
-
-            // Title
-            var title = new System.Windows.Documents.Paragraph(
-                new System.Windows.Documents.Run("قائمة المنتجات"))
-            {
-                FontSize = 22,
-                FontWeight = FontWeights.Bold,
-                TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 20)
-            };
-            document.Blocks.Add(title);
-
-            // Date
-            var dateParagraph = new System.Windows.Documents.Paragraph(
-                new System.Windows.Documents.Run($"تاريخ الطباعة: {DateTime.Now:yyyy/MM/dd hh:mm tt}"))
-            {
-                FontSize = 11,
-                TextAlignment = TextAlignment.Left,
-                Margin = new Thickness(0, 0, 0, 15)
-            };
-            document.Blocks.Add(dateParagraph);
-
-            // Table
-            var table = new System.Windows.Documents.Table();
-            table.CellSpacing = 0;
-
-            table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(50) });   // #
-            table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(180) });  // Name
-            if (ShowScientificName)
-                table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(160) }); // Scientific
-            table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(110) });  // Category
-            table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(110) });  // Barcode
-            table.Columns.Add(new System.Windows.Documents.TableColumn { Width = new GridLength(160) });  // Description
-
-            // Header row
-            var headerGroup = new System.Windows.Documents.TableRowGroup();
-            var headerRow = new System.Windows.Documents.TableRow();
-            headerRow.Background = System.Windows.Media.Brushes.DarkSlateBlue;
-            headerRow.Foreground = System.Windows.Media.Brushes.White;
-
-            var headers = ShowScientificName
+            var columns = ShowScientificName
                 ? new[] { "#", "الاسم", "الاسم العلمي", "الصنف", "الباركود", "الوصف" }
                 : new[] { "#", "الاسم", "الصنف", "الباركود", "الوصف" };
-            foreach (var h in headers)
+            var weights = ShowScientificName
+                ? new[] { 0.6, 2.0, 1.8, 1.3, 1.3, 2.0 }
+                : new[] { 0.7, 2.2, 1.4, 1.4, 2.2 };
+
+            var index = 1;
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                var cell = new System.Windows.Documents.TableCell(
-                    new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(h))
-                    { FontWeight = FontWeights.Bold, FontSize = 12 });
-                cell.Padding = new Thickness(6, 4, 6, 4);
-                cell.BorderThickness = new Thickness(0.5);
-                cell.BorderBrush = System.Windows.Media.Brushes.Gray;
-                headerRow.Cells.Add(cell);
-            }
-            headerGroup.Rows.Add(headerRow);
-            table.RowGroups.Add(headerGroup);
-
-            // Data rows
-            var dataGroup = new System.Windows.Documents.TableRowGroup();
-            int index = 1;
-            foreach (var p in printData)
-            {
-                var row = new System.Windows.Documents.TableRow();
-                if (index % 2 == 0)
-                    row.Background = new System.Windows.Media.SolidColorBrush(
-                        System.Windows.Media.Color.FromRgb(245, 245, 245));
-
-                var values = ShowScientificName
-                    ? new[] { index.ToString(), p.Name, p.ScientificName ?? "", p.Category?.Name ?? "", p.Barcode ?? "", p.Description ?? "" }
-                    : new[] { index.ToString(), p.Name, p.Category?.Name ?? "", p.Barcode ?? "", p.Description ?? "" };
-                foreach (var v in values)
-                {
-                    var cell = new System.Windows.Documents.TableCell(
-                        new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(v))
-                        { FontSize = 11 });
-                    cell.Padding = new Thickness(6, 3, 6, 3);
-                    cell.BorderThickness = new Thickness(0.5);
-                    cell.BorderBrush = System.Windows.Media.Brushes.LightGray;
-                    row.Cells.Add(cell);
-                }
-                dataGroup.Rows.Add(row);
-                index++;
-            }
-            table.RowGroups.Add(dataGroup);
-            document.Blocks.Add(table);
-
-            // Total count
-            var totalParagraph = new System.Windows.Documents.Paragraph(
-                new System.Windows.Documents.Run($"إجمالي المنتجات: {printData.Count}"))
-            {
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 15, 0, 0)
-            };
-            document.Blocks.Add(totalParagraph);
-
-            PrintBrandingFlowDocumentHelper.AppendBrandingFooter(document, systemLine: $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}");
-
-            DocumentPrintHelper.PrintWithPreview(document, "طباعة المنتجات");
+                Title = "قائمة المنتجات",
+                PillText = "دليل المنتجات",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim()),
+                    ("التصنيف", SelectedCategory?.Name ?? "الكل"),
+                    ("المقاس", sizeFilter ?? "—"),
+                    ("اللون", colorFilter ?? "—")
+                ],
+                SummaryRows =
+                [
+                    ("عدد المنتجات", printData.Count.ToString("N0"))
+                ],
+                LeftPillLabel = "عدد المنتجات",
+                LeftPillValue = printData.Count.ToString("N0"),
+                RightPillLabel = "تاريخ الطباعة",
+                RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+                TableTitle = "تفاصيل المنتجات",
+                Columns = columns,
+                ColumnWeights = weights,
+                NameColumnIndex = 1,
+                Rows = printData.Select(p => ShowScientificName
+                    ? new[]
+                    {
+                        (index++).ToString(),
+                        p.Name,
+                        p.ScientificName ?? "",
+                        p.Category?.Name ?? "",
+                        p.Barcode ?? "",
+                        p.Description ?? ""
+                    }
+                    : new[]
+                    {
+                        (index++).ToString(),
+                        p.Name,
+                        p.Category?.Name ?? "",
+                        p.Barcode ?? "",
+                        p.Description ?? ""
+                    }).ToList()
+            });
         }
         catch (Exception ex)
         {

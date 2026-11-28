@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -90,10 +91,46 @@ public partial class InstallmentScheduleReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "الاستحقاق", "العميل", "المبلغ", "المسدد", "المتبقي", "الحالة", "تاريخ الدفع" };
-        var rows = _allRows.Select(r => new object[] { r.DueDate.ToString("yyyy/MM/dd"), r.CustomerName, r.Amount, r.PaidAmount, r.RemainingAmount, r.Status, r.PaymentDate?.ToString("yyyy/MM/dd") ?? "—" }).ToList();
-        _exportService.PrintTable("جدول الاستحقاق", cols, rows);
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var status = string.IsNullOrWhiteSpace(SelectedStatus) ? "الكل" : SelectedStatus;
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "جدول الاستحقاق",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "جدول استحقاق الأقساط",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("الحالة", status)
+            ],
+            SummaryRows =
+            [
+                ("الإجمالي", TotalAmount),
+                ("المسدد", TotalPaid),
+                ("المتبقي", TotalRemaining),
+                ("عدد الأقساط", InstallmentCount)
+            ],
+            LeftPillLabel = "الإجمالي",
+            LeftPillValue = TotalAmount,
+            RightPillLabel = "المتبقي",
+            RightPillValue = TotalRemaining,
+            TableTitle = "تفاصيل جدول الاستحقاق",
+            Columns = ["الاستحقاق", "العميل", "المبلغ", "المسدد", "المتبقي", "الحالة", "تاريخ الدفع"],
+            ColumnWeights = [1.2, 2.0, 1.2, 1.2, 1.2, 1.1, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.DueDate.ToString("yyyy/MM/dd"), r.CustomerName,
+                MoneyCell(r.Amount), MoneyCell(r.PaidAmount), MoneyCell(r.RemainingAmount),
+                r.Status, r.PaymentDate?.ToString("yyyy/MM/dd") ?? "—"
+            }).ToList()
+        });
     }
 }

@@ -4,6 +4,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models.SalesRep;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -360,17 +361,39 @@ public partial class SalesRepTargetsViewModel : ViewModelBase
     {
         try
         {
-            var columns = new[] { "المندوب", "من", "إلى", "الهدف", "المحقق", "نسبة التحقق %" };
-            IList<object[]> rows = Rows.Select(r => new object[]
+            var list = Rows.ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.SalesRepresentativeName,
-                r.PeriodStart.ToString("yyyy/MM/dd"),
-                r.PeriodEnd.ToString("yyyy/MM/dd"),
-                r.TargetAmount.ToString("N0"),
-                r.AchievedAmount.ToString("N0"),
-                r.AchievementPercent.ToString("N1")
-            }).ToList();
-            _exportService.PrintTable("أهداف المندوبين", columns, rows);
+                Title = "أهداف المندوبين",
+                PillText = "أهداف",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد الأهداف", list.Count.ToString("N0")),
+                    ("إجمالي الهدف", list.Sum(r => r.TargetAmount).ToString("N0")),
+                    ("إجمالي المحقق", list.Sum(r => r.AchievedAmount).ToString("N0"))
+                ],
+                LeftPillLabel = "إجمالي الهدف",
+                LeftPillValue = list.Sum(r => r.TargetAmount).ToString("N0"),
+                RightPillLabel = "المحقق",
+                RightPillValue = list.Sum(r => r.AchievedAmount).ToString("N0"),
+                TableTitle = "تفاصيل الأهداف",
+                Columns = ["المندوب", "من", "إلى", "الهدف", "المحقق", "نسبة التحقق %"],
+                ColumnWeights = [1.8, 1.1, 1.1, 1.2, 1.2, 1.2],
+                Rows = list.Select(r => new[]
+                {
+                    r.SalesRepresentativeName,
+                    r.PeriodStart.ToString("yyyy/MM/dd"),
+                    r.PeriodEnd.ToString("yyyy/MM/dd"),
+                    r.TargetAmount.ToString("N0"),
+                    r.AchievedAmount.ToString("N0"),
+                    r.AchievementPercent.ToString("N1")
+                }).ToList()
+            });
             await Task.CompletedTask;
         }
         catch (Exception ex)

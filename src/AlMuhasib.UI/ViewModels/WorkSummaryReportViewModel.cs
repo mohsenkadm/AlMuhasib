@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -159,11 +161,28 @@ public partial class WorkSummaryReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "الساعة", "عدد التعاملات", "قيمة المبيعات" };
-        var rows = _allRows.Select(r => new object[] { r.HourLabel, r.ActivityCount, r.SalesAmount }).ToList();
-        _exportService.PrintTable("ملخص العمل", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = WorkSummaryReportDocumentBuilder.Build(new WorkSummaryReportPrintModel
+            {
+                From = DateFrom ?? DateTime.Today,
+                To = DateTo ?? DateTime.Today,
+                NewCustomersCountText = NewCustomersCount,
+                TotalSalesAmountText = TotalSalesAmount,
+                DealCountText = DealCount,
+                DistinctProductCountText = DistinctProductCount,
+                TotalProductQuantityText = TotalProductQuantity,
+                Rows = _allRows
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(document, "ملخص العمل", InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex) { BeautifulMessageDialog.ShowError(ex.Message); }
+        finally { IsBusy = false; }
     }
 
     private static string TruncateLabel(string value, int max)

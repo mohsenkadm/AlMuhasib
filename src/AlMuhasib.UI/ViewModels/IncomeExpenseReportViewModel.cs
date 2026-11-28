@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -91,10 +92,38 @@ public partial class IncomeExpenseReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "القسم", "النوع", "البيان", "المبلغ" };
-        var rows = _allRows.Select(r => new object[] { r.Section, r.Type, r.Description, r.Amount }).ToList();
-        _exportService.PrintTable("الواردات والمصروفات", cols, rows);
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "الواردات والمصروفات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "صافي الواردات والمصروفات",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الواردات", TotalIncome),
+                ("إجمالي المصروفات", TotalExpenses),
+                ("صافي النتيجة", NetResult),
+                ("نسبة المصروف", ExpenseRate)
+            ],
+            LeftPillLabel = "الواردات",
+            LeftPillValue = TotalIncome,
+            RightPillLabel = "صافي النتيجة",
+            RightPillValue = NetResult,
+            TableTitle = "تفاصيل الواردات والمصروفات",
+            Columns = ["القسم", "النوع", "البيان", "المبلغ"],
+            ColumnWeights = [1.4, 1.4, 3.0, 1.3],
+            NameColumnIndex = 2,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Section, r.Type, r.Description, MoneyCell(r.Amount)
+            }).ToList()
+        });
     }
 }

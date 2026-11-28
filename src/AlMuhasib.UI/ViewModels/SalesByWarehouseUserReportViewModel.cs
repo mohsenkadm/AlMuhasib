@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -82,10 +84,30 @@ public partial class SalesByWarehouseUserReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التصنيف", "الاسم", "الفواتير", "المبلغ", "النسبة %" };
-        var rows = _allRows.Select(r => new object[] { r.GroupType, r.Name, r.InvoiceCount, r.Amount, r.SharePercent }).ToList();
-        _exportService.PrintTable("مبيعات حسب المخزن / المستخدم", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var warehouseName = SelectedWarehouseId is int wid
+                ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+                : "كل المخازن";
+            var document = SalesByWarehouseUserReportDocumentBuilder.Build(new SalesByWarehouseUserReportPrintModel
+            {
+                From = DateFrom ?? DateTime.Today,
+                To = DateTo ?? DateTime.Today,
+                WarehouseName = warehouseName,
+                TotalSalesText = TotalSales,
+                WarehouseCountText = WarehouseCount,
+                UserCountText = UserCount,
+                InvoiceCountText = InvoiceCount,
+                Rows = _allRows
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(document, "مبيعات حسب المخزن / المستخدم", InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex) { BeautifulMessageDialog.ShowError(ex.Message); }
+        finally { IsBusy = false; }
     }
 }

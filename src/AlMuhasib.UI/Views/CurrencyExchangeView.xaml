@@ -128,12 +128,7 @@
                 <TextBox Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          md:HintAssist.Hint="بحث في القاصة أو الملاحظات"
                          Style="{StaticResource FilledTextBox}" Margin="0,0,10,0"/>
-                <DatePicker Grid.Column="1" SelectedDate="{Binding FilterFromDate}"
-                            md:HintAssist.Hint="من تاريخ"
-                            Style="{StaticResource MaterialDesignOutlinedDatePicker}" Width="150" Margin="0,0,8,0"/>
-                <DatePicker Grid.Column="2" SelectedDate="{Binding FilterToDate}"
-                            md:HintAssist.Hint="إلى تاريخ"
-                            Style="{StaticResource MaterialDesignOutlinedDatePicker}" Width="150" Margin="0,0,8,0"/>
+                <controls:DateRangePicker Grid.Column="1" DateFrom="{Binding FilterFromDate, Mode=TwoWay}" DateTo="{Binding FilterToDate, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <ComboBox Grid.Column="3" ItemsSource="{Binding FilterCashBoxes}"
                           SelectedItem="{Binding FilterCashBox}"
                           DisplayMemberPath="Name"

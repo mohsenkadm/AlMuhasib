@@ -2,13 +2,14 @@ using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
+using AlMuhasib.Shared.Services.PrintPreview;
 
 namespace AlMuhasib.Shared.Services;
 
 /// <summary>
-/// In-app print preview with Chrome-like zoom/scroll, then system print dialog.
+/// Entry point for printing FlowDocuments with Chrome-like in-app preview.
+/// Report builders stay unchanged — only the preview shell is replaced.
 /// </summary>
 public static class DocumentPrintHelper
 {
@@ -107,276 +108,101 @@ public static class DocumentPrintHelper
 
         var pad = document.PagePadding;
         document.ColumnWidth = Math.Max(1, pageSize.Width - pad.Left - pad.Right);
+        FitDocumentContentToPage(document);
     }
 
-    internal sealed class PrintPreviewWindow : Window
+    /// <summary>
+    /// Card-style reports often bake fixed widths for the original page size.
+    /// When switching to a narrower page (e.g. landscape → portrait), scale oversized
+    /// BlockUIContainer roots so RTL content is not clipped on the left.
+    /// </summary>
+    internal static void FitDocumentContentToPage(FlowDocument document)
     {
-        private const double MinZoom = 50;
-        private const double MaxZoom = 300;
-        private const double ZoomStep = 10;
+        if (document.PageWidth <= 0)
+            return;
 
-        private readonly FlowDocument _document;
-        private readonly string _jobName;
-        private readonly TextBox _copiesInput;
-        private readonly ScrollViewer _scrollViewer;
-        private readonly FlowDocumentScrollViewer _documentViewer;
-        private readonly ScaleTransform _scaleTransform;
-        private readonly TextBlock _zoomLabel;
+        var pad = document.PagePadding;
+        var available = Math.Max(1, document.PageWidth - pad.Left - pad.Right);
+        document.ColumnWidth = available;
 
-        public PrintPreviewWindow(FlowDocument document, string jobName, int defaultCopies = 1)
+        foreach (var block in document.Blocks)
+            FitBlock(block, available);
+    }
+
+    private static void FitBlock(Block block, double available)
+    {
+        switch (block)
         {
-            _document = document;
-            _jobName = jobName;
-
-            Title = "معاينة الطباعة";
-            Width = 960;
-            Height = 760;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            FlowDirection = FlowDirection.RightToLeft;
-            FontFamily = new FontFamily("Segoe UI, Tahoma, Arial");
-
-            var root = new Grid();
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-            var toolbar = new Border
-            {
-                Background = new SolidColorBrush(Color.FromRgb(0xF5, 0xF7, 0xFA)),
-                Padding = new Thickness(12, 10, 12, 10),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)),
-                BorderThickness = new Thickness(0, 0, 0, 1)
-            };
-
-            var toolbarPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Left
-            };
-
-            var printButton = new Button
-            {
-                Content = "طباعة",
-                Padding = new Thickness(20, 8, 20, 8),
-                Margin = new Thickness(0, 0, 8, 0),
-                MinWidth = 100,
-                FontWeight = FontWeights.SemiBold
-            };
-            printButton.Click += OnPrintClick;
-
-            var closeButton = new Button
-            {
-                Content = "إغلاق",
-                Padding = new Thickness(20, 8, 20, 8),
-                MinWidth = 100,
-                Margin = new Thickness(0, 0, 16, 0)
-            };
-            closeButton.Click += (_, _) => Close();
-
-            _copiesInput = new TextBox
-            {
-                Width = 56,
-                Text = Math.Max(1, defaultCopies).ToString(),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0)
-            };
-
-            var copiesPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 16, 0)
-            };
-            copiesPanel.Children.Add(new TextBlock
-            {
-                Text = "عدد النسخ:",
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0)
-            });
-            copiesPanel.Children.Add(_copiesInput);
-
-            var zoomOutButton = CreateZoomButton("−", "تصغير");
-            zoomOutButton.Click += (_, _) => AdjustZoom(-ZoomStep);
-
-            _zoomLabel = new TextBlock
-            {
-                Text = "100%",
-                VerticalAlignment = VerticalAlignment.Center,
-                MinWidth = 52,
-                TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(4, 0, 4, 0),
-                FontWeight = FontWeights.SemiBold
-            };
-
-            var zoomInButton = CreateZoomButton("+", "تكبير");
-            zoomInButton.Click += (_, _) => AdjustZoom(ZoomStep);
-
-            var zoomResetButton = new Button
-            {
-                Content = "100%",
-                Padding = new Thickness(12, 6, 12, 6),
-                Margin = new Thickness(4, 0, 4, 0),
-                MinWidth = 56,
-                ToolTip = "إعادة التعيين"
-            };
-            zoomResetButton.Click += (_, _) => SetZoom(100);
-
-            var zoomFitButton = new Button
-            {
-                Content = "ملاءمة",
-                Padding = new Thickness(12, 6, 12, 6),
-                Margin = new Thickness(0, 0, 8, 0),
-                MinWidth = 64,
-                ToolTip = "ملاءمة العرض"
-            };
-            zoomFitButton.Click += (_, _) => FitToWidth();
-
-            var zoomPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            zoomPanel.Children.Add(new TextBlock
-            {
-                Text = "التكبير:",
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0)
-            });
-            zoomPanel.Children.Add(zoomOutButton);
-            zoomPanel.Children.Add(_zoomLabel);
-            zoomPanel.Children.Add(zoomInButton);
-            zoomPanel.Children.Add(zoomResetButton);
-            zoomPanel.Children.Add(zoomFitButton);
-
-            toolbarPanel.Children.Add(printButton);
-            toolbarPanel.Children.Add(closeButton);
-            toolbarPanel.Children.Add(copiesPanel);
-            toolbarPanel.Children.Add(zoomPanel);
-            toolbar.Child = toolbarPanel;
-            Grid.SetRow(toolbar, 0);
-            root.Children.Add(toolbar);
-
-            _scaleTransform = new ScaleTransform(1, 1);
-            _documentViewer = new FlowDocumentScrollViewer
-            {
-                Document = document,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Background = Brushes.White,
-                Padding = new Thickness(24),
-                LayoutTransform = _scaleTransform
-            };
-
-            var pageHost = new Border
-            {
-                Background = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xCF, 0xD8, 0xDC)),
-                BorderThickness = new Thickness(1),
-                Margin = new Thickness(24, 16, 24, 24),
-                Child = _documentViewer
-            };
-
-            _scrollViewer = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Background = new SolidColorBrush(Color.FromRgb(0x52, 0x52, 0x52)),
-                Content = pageHost,
-                Focusable = true
-            };
-            _scrollViewer.PreviewMouseWheel += OnPreviewMouseWheel;
-
-            Grid.SetRow(_scrollViewer, 1);
-            root.Children.Add(_scrollViewer);
-
-            Content = root;
-            Loaded += (_, _) => FitToWidth();
+            case BlockUIContainer { Child: FrameworkElement fe }:
+                FitElement(fe, available);
+                break;
+            case Section section:
+                foreach (var child in section.Blocks)
+                    FitBlock(child, available);
+                break;
+            case List list:
+                foreach (var item in list.ListItems)
+                {
+                    foreach (var child in item.Blocks)
+                        FitBlock(child, available);
+                }
+                break;
+            case Table table:
+                FitTableColumns(table, available);
+                break;
         }
+    }
 
-        private static Button CreateZoomButton(string content, string toolTip) => new()
+    /// <summary>
+    /// FlowDocument Table columns are absolute GridLengths baked at build time (often landscape).
+    /// Rescale them to the current column width so portrait does not clip half the grid.
+    /// </summary>
+    private static void FitTableColumns(Table table, double available)
+    {
+        if (table.Columns.Count == 0 || available <= 1)
+            return;
+
+        // Remember original absolute widths so portrait↔landscape does not compound shrink/grow.
+        if (table.Tag is not double[] originals || originals.Length != table.Columns.Count)
         {
-            Content = content,
-            Padding = new Thickness(10, 6, 10, 6),
-            MinWidth = 36,
-            FontSize = 16,
-            FontWeight = FontWeights.Bold,
-            ToolTip = toolTip
-        };
-
-        private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            if (Keyboard.Modifiers != ModifierKeys.Control)
-                return;
-
-            AdjustZoom(e.Delta > 0 ? ZoomStep : -ZoomStep);
-            e.Handled = true;
-        }
-
-        private void AdjustZoom(double delta) => SetZoom(_scaleTransform.ScaleX * 100 + delta);
-
-        private void SetZoom(double percent)
-        {
-            var clamped = Math.Clamp(percent, MinZoom, MaxZoom) / 100.0;
-            _scaleTransform.ScaleX = clamped;
-            _scaleTransform.ScaleY = clamped;
-            _documentViewer.LayoutTransform = _scaleTransform;
-            UpdateZoomLabel();
-        }
-
-        private void FitToWidth()
-        {
-            if (_scrollViewer.ActualWidth <= 0)
+            originals = new double[table.Columns.Count];
+            for (var i = 0; i < table.Columns.Count; i++)
             {
-                SetZoom(100);
-                return;
+                var w = table.Columns[i].Width;
+                originals[i] = w.IsAbsolute ? w.Value : (available / table.Columns.Count);
             }
 
-            var available = _scrollViewer.ActualWidth - 80;
-            var pageWidth = _document.PageWidth > 0 ? _document.PageWidth + 48 : DefaultPageWidth;
-            var fitZoom = available / pageWidth * 100;
-            SetZoom(Math.Clamp(fitZoom, MinZoom, MaxZoom));
+            table.Tag = originals;
         }
 
-        private void UpdateZoomLabel() => _zoomLabel.Text = $"{_scaleTransform.ScaleX * 100:0}%";
+        var sum = originals.Sum();
+        if (sum <= 1)
+            return;
 
-        private void OnPrintClick(object sender, RoutedEventArgs e)
+        var scale = Math.Min(1.0, available / sum);
+        for (var i = 0; i < table.Columns.Count; i++)
+            table.Columns[i].Width = new GridLength(Math.Max(8, originals[i] * scale));
+    }
+
+    private static void FitElement(FrameworkElement element, double available)
+    {
+        // Clear previous fit so we re-measure against natural size.
+        if (element.LayoutTransform is ScaleTransform)
+            element.LayoutTransform = Transform.Identity;
+
+        var natural = 0.0;
+        if (!double.IsNaN(element.Width) && !double.IsInfinity(element.Width) && element.Width > 0)
+            natural = element.Width;
+        else
         {
-            if (!int.TryParse(_copiesInput.Text.Trim(), out var copies) || copies < 1)
-            {
-                MessageBox.Show("أدخل عدداً صحيحاً للنسخ (1 أو أكثر).", "طباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+            element.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            natural = element.DesiredSize.Width;
+        }
 
-            var printDialog = new PrintDialog();
-            if (printDialog.ShowDialog() != true)
-                return;
-
-            // Prefer printable width so sides are not clipped, but keep A4 height from preview
-            // so content that fit one page in preview does not reflow onto a second page.
-            var printableWidth = printDialog.PrintableAreaWidth > 0
-                ? printDialog.PrintableAreaWidth
-                : DefaultPageWidth;
-            var pageHeight = _document.PageHeight > 0 ? _document.PageHeight : DefaultPageHeight;
-            var printSize = new Size(printableWidth, pageHeight);
-            ApplyPageLayout(_document, printSize);
-
-            var paginator = ((IDocumentPaginatorSource)_document).DocumentPaginator;
-            paginator.PageSize = printSize;
-
-            try
-            {
-                printDialog.PrintTicket.CopyCount = copies;
-            }
-            catch
-            {
-                for (var i = 0; i < copies; i++)
-                    printDialog.PrintDocument(paginator, _jobName);
-                Close();
-                return;
-            }
-
-            printDialog.PrintDocument(paginator, _jobName);
-            Close();
+        if (natural > available + 0.5 && natural > 1)
+        {
+            var scale = available / natural;
+            element.LayoutTransform = new ScaleTransform(scale, scale);
         }
     }
 }

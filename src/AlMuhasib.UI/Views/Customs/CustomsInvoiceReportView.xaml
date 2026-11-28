@@ -96,10 +96,7 @@
                                     Command="{Binding ApplyDatePresetCommand}" CommandParameter="reset"/>
                         </WrapPanel>
                         <WrapPanel>
-                            <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                        md:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,8,8"/>
-                            <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                        md:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,8,8"/>
+                            <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource FilledTextBox}"
                                      md:HintAssist.Hint="بحث رقم فاتورة / عميل / وصف"

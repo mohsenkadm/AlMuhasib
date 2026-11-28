@@ -1173,4 +1173,5 @@ public partial class ProductFormViewModel : ViewModelBase
             }
         }
     }
+
 }

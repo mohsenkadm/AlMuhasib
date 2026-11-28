@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -261,15 +262,36 @@ public partial class PackagingTypesViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _packagingTypeService.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "الاسم", "افتراضي", "نشط", "تاريخ الإنشاء" };
-            IList<object[]> rows = allItems.Select(t => new object[]
+            var list = allItems.ToList();
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                t.Name,
-                t.IsDefault ? "نعم" : "لا",
-                t.IsActive ? "نعم" : "لا",
-                t.CreatedAt.ToString("yyyy/MM/dd")
-            }).ToList();
-            _exportService.PrintTable("قائمة أنواع التعبئة", columns, rows);
+                Title = "قائمة أنواع التعبئة",
+                PillText = "أنواع التعبئة",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد الأنواع", list.Count.ToString("N0")),
+                    ("النشطة", list.Count(t => t.IsActive).ToString("N0"))
+                ],
+                LeftPillLabel = "عدد الأنواع",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "نشطة",
+                RightPillValue = list.Count(t => t.IsActive).ToString("N0"),
+                TableTitle = "تفاصيل أنواع التعبئة",
+                Columns = ["الاسم", "افتراضي", "نشط", "تاريخ الإنشاء"],
+                ColumnWeights = [2.4, 1.0, 1.0, 1.3],
+                Rows = list.Select(t => new[]
+                {
+                    t.Name,
+                    t.IsDefault ? "نعم" : "لا",
+                    t.IsActive ? "نعم" : "لا",
+                    t.CreatedAt.ToString("yyyy/MM/dd")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

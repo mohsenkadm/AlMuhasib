@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Charts;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
@@ -159,14 +160,47 @@ public partial class WarehouseTransfersReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "رقم النقل", "التاريخ", "من مخزن", "إلى مخزن", "عدد البنود", "إجمالي الكمية", "ملاحظات", "بواسطة" };
-        var rows = _allRows.Select(r => new object[]
+        var fromWh = SelectedFromWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedFromWarehouseId)?.Name ?? "—";
+        var toWh = SelectedToWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedToWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.TransferNumber, r.Date.ToString("yyyy/MM/dd"), r.FromWarehouseName, r.ToWarehouseName,
-            r.LineCount, r.TotalQuantity, r.Notes, r.CreatedBy
-        }).ToList();
-        _exportService.PrintTable("تقرير نقل المخازن", cols, rows);
+            Title = "تقرير نقل المخازن",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "نقل بين المخازن",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("من مخزن", fromWh),
+                ("إلى مخزن", toWh)
+            ],
+            SummaryRows =
+            [
+                ("عدد النقلات", TransferCount),
+                ("عدد البنود", TotalLineCount),
+                ("إجمالي الكمية", TotalQuantity),
+                ("عدد المخازن", WarehouseCount)
+            ],
+            LeftPillLabel = "عدد النقلات",
+            LeftPillValue = TransferCount,
+            RightPillLabel = "إجمالي الكمية",
+            RightPillValue = TotalQuantity,
+            TableTitle = "تفاصيل نقل المخازن",
+            Columns = ["رقم النقل", "التاريخ", "من مخزن", "إلى مخزن", "عدد البنود", "إجمالي الكمية", "ملاحظات", "بواسطة"],
+            ColumnWeights = [1.2, 1.2, 1.4, 1.4, 1.0, 1.2, 1.6, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.TransferNumber, r.Date.ToString("yyyy/MM/dd"), r.FromWarehouseName, r.ToWarehouseName,
+                r.LineCount.ToString(), MoneyCell(r.TotalQuantity), r.Notes ?? "", r.CreatedBy ?? ""
+            }).ToList()
+        });
     }
 }

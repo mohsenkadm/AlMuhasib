@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -91,19 +92,39 @@ public partial class ProductModificationsReportViewModel : SupervisoryReportView
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "التاريخ", "المنتج", "ملخص التعديل", "المعدِّل", "القيم القديمة", "القيم الجديدة" };
-        var data = Rows.Select(r => new object[]
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.Timestamp.ToString("yyyy/MM/dd HH:mm"),
-            r.EntityTitle,
-            r.ChangeSummary,
-            r.ModifiedBy,
-            r.OldValues ?? "",
-            r.NewValues ?? ""
-        }).ToList();
-        ExportService.PrintTable("تعديلات المنتجات", cols, (IList<object[]>)data);
+            Title = "تعديلات المنتجات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تقرير رقابي",
+            FilterRows = BuildSupervisoryFilterRows(),
+            SummaryRows =
+            [
+                ("عدد السجلات", TotalRecords.ToString("N0")),
+                ("سجلات الصفحة", Rows.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = TotalRecords.ToString("N0"),
+            RightPillLabel = "سجلات الصفحة",
+            RightPillValue = Rows.Count.ToString("N0"),
+            TableTitle = "تفاصيل تعديلات المنتجات",
+            Columns = ["التاريخ", "المنتج", "ملخص التعديل", "المعدِّل", "القيم القديمة", "القيم الجديدة"],
+            ColumnWeights = [1.3, 1.6, 1.8, 1.2, 1.8, 1.8],
+            NameColumnIndex = 1,
+            Rows = Rows.Select(r => new[]
+            {
+                r.Timestamp.ToString("yyyy/MM/dd HH:mm"),
+                r.EntityTitle,
+                r.ChangeSummary,
+                r.ModifiedBy,
+                r.OldValues ?? "",
+                r.NewValues ?? ""
+            }).ToList()
+        });
     }
 }

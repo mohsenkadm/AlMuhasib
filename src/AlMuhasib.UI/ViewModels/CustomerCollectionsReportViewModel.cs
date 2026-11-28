@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -98,10 +99,51 @@ public partial class CustomerCollectionsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "النوع", "العميل", "المرجع", "المبلغ", "الحساب" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.SourceType, r.CustomerName, r.Reference, r.Amount, r.AccountName }).ToList();
-        _exportService.PrintTable("كشف تحصيلات العملاء", cols, rows);
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
+        var cashBox = SelectedCashBoxId is null
+            ? "الكل"
+            : CashBoxes.FirstOrDefault(c => c.Id == SelectedCashBoxId)?.Name ?? "—";
+        var summary = new List<(string, string)>
+        {
+            ("إجمالي التحصيل", TotalCollected),
+            ("تحصيل سندات", VoucherCollections),
+            ("عدد الحركات", RowCount)
+        };
+        if (ShowInstallmentCard)
+            summary.Insert(2, ("تحصيل أقساط", InstallmentCollections));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "كشف تحصيلات العملاء",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تحصيلات العملاء",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer),
+                ("الصندوق", cashBox)
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "إجمالي التحصيل",
+            LeftPillValue = TotalCollected,
+            RightPillLabel = "عدد الحركات",
+            RightPillValue = RowCount,
+            TableTitle = "تفاصيل التحصيلات",
+            Columns = ["التاريخ", "النوع", "العميل", "المرجع", "المبلغ", "الحساب"],
+            ColumnWeights = [1.2, 1.2, 2.0, 1.3, 1.2, 1.4],
+            NameColumnIndex = 2,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.SourceType, r.CustomerName, r.Reference,
+                r.Currency == AccountingCurrency.USD ? UsdCell(r.Amount) : MoneyCell(r.Amount),
+                r.AccountName
+            }).ToList()
+        });
     }
 }

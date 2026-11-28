@@ -180,10 +180,7 @@
                                               md:ComboBoxAssist.ShowSelectedItem="True"
                                               Style="{StaticResource FilledComboBox}"
                                               md:HintAssist.Hint="الطرف (ابحث بالاسم)"/>
-                                    <DatePicker SelectedDate="{Binding DateFrom}" Style="{StaticResource FilledDatePicker}"
-                                                md:HintAssist.Hint="من تاريخ" Width="140" Margin="0,0,12,8"/>
-                                    <DatePicker SelectedDate="{Binding DateTo}" Style="{StaticResource FilledDatePicker}"
-                                                md:HintAssist.Hint="إلى تاريخ" Width="140" Margin="0,0,12,8"/>
+                                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                                     <Button Content="بحث" Style="{StaticResource PrimaryButton}" Command="{Binding LoadStatementCommand}" Margin="0,0,12,8"/>
                                     <Button Content="تحديث الأسماء" Style="{StaticResource FlatButton}"
                                             Command="{Binding RefreshPartyNamesCommand}" Margin="0,0,8,8"/>

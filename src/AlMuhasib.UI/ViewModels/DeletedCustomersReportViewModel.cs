@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -60,15 +61,34 @@ public partial class DeletedCustomersReportViewModel : SupervisoryReportViewMode
     }
 
     [RelayCommand]
-    private void PrintTable()
+    private async Task PrintTableAsync()
     {
         if (Rows.Count == 0) return;
-        var cols = new[] { "الاسم", "الهاتف", "رقم العميل", "العنوان", "تاريخ الحذف", "حذف بواسطة" };
-        var data = Rows.Select(r => new object[]
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.Name, r.Phone ?? "", r.FileNumber ?? "", r.Address ?? "",
-            r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy
-        }).ToList();
-        ExportService.PrintTable("عملاء محذوفون", cols, (IList<object[]>)data);
+            Title = "عملاء محذوفون",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "تقرير رقابي",
+            FilterRows = BuildSupervisoryFilterRows(),
+            SummaryRows =
+            [
+                ("عدد السجلات", TotalRecords.ToString("N0")),
+                ("سجلات الصفحة", Rows.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السجلات",
+            LeftPillValue = TotalRecords.ToString("N0"),
+            RightPillLabel = "سجلات الصفحة",
+            RightPillValue = Rows.Count.ToString("N0"),
+            TableTitle = "تفاصيل العملاء المحذوفين",
+            Columns = ["الاسم", "الهاتف", "رقم العميل", "العنوان", "تاريخ الحذف", "حذف بواسطة"],
+            ColumnWeights = [2.0, 1.3, 1.3, 2.0, 1.4, 1.3],
+            Rows = Rows.Select(r => new[]
+            {
+                r.Name, r.Phone ?? "", r.FileNumber ?? "", r.Address ?? "",
+                r.DeletedAt?.ToString("yyyy/MM/dd HH:mm") ?? "", r.DeletedBy
+            }).ToList()
+        });
     }
 }

@@ -26,10 +26,7 @@
                               md:HintAssist.Hint="الموظف"
                               Style="{StaticResource FilledComboBox}"
                               Width="260" Margin="0,0,12,8"/>
-                    <DatePicker SelectedDate="{Binding DateFrom}" md:HintAssist.Hint="من تاريخ"
-                                Style="{StaticResource FilledDatePicker}" Width="160" Margin="0,0,12,8"/>
-                    <DatePicker SelectedDate="{Binding DateTo}" md:HintAssist.Hint="إلى تاريخ"
-                                Style="{StaticResource FilledDatePicker}" Width="160" Margin="0,0,12,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
                     <Button Content="عرض" Command="{Binding LoadDataCommand}"
                             Style="{StaticResource MaterialDesignRaisedButton}"
                             md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,8"/>

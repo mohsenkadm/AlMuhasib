@@ -8,6 +8,7 @@ using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 
@@ -1155,20 +1156,42 @@ public partial class VouchersViewModel : PagedViewModelBase, IInvestorLookupHost
     [RelayCommand]
     private void PrintTable()
     {
-        var columns = new[] { "رقم السند", "النوع", "المبلغ", "العمولة", "التاريخ", "القاصة", "الطرف", "ملاحظات" };
-        IList<object[]> rows = Vouchers.Select(v => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            v.VoucherNumber,
-            GetVoucherTypeName(v.VoucherType),
-            v.Amount.ToString("N0"),
-            v.BankFees > 0 ? v.BankFees.ToString("N0") : "",
-            v.Date.ToString("yyyy/MM/dd"),
-            v.CashBox?.Name ?? "",
-            v.PartyDisplayName,
-            v.Notes ?? ""
-        }).ToList();
-
-        _exportService.PrintTable("قائمة السندات", columns, rows);
+            Title = "قائمة السندات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "السندات",
+            FilterRows =
+            [
+                ("النوع", SelectedFilterTypeOption?.Name ?? "الكل"),
+                ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—"),
+                ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+            ],
+            SummaryRows =
+            [
+                ("عدد السندات", Vouchers.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد السندات",
+            LeftPillValue = Vouchers.Count.ToString("N0"),
+            RightPillLabel = "تاريخ الطباعة",
+            RightPillValue = DateTime.Now.ToString("yyyy/MM/dd"),
+            TableTitle = "تفاصيل السندات",
+            Columns = ["رقم السند", "النوع", "المبلغ", "العمولة", "التاريخ", "القاصة", "الطرف", "ملاحظات"],
+            ColumnWeights = [1.2, 1.3, 1.1, 1.0, 1.1, 1.2, 1.5, 1.6],
+            Rows = Vouchers.Select(v => new[]
+            {
+                v.VoucherNumber,
+                GetVoucherTypeName(v.VoucherType),
+                v.Amount.ToString("N0"),
+                v.BankFees > 0 ? v.BankFees.ToString("N0") : "",
+                v.Date.ToString("yyyy/MM/dd"),
+                v.CashBox?.Name ?? "",
+                v.PartyDisplayName,
+                v.Notes ?? ""
+            }).ToList()
+        });
     }
 
     private static string GetVoucherTypeName(VoucherType type) => type switch

@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -144,10 +146,26 @@ public partial class GrossProfitMarginReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "الفاتورة", "العميل", "الإيراد", "التكلفة", "الربح", "الهامش %" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.InvoiceNumber, r.CustomerName, r.Revenue, r.Cost, r.GrossProfit, r.MarginPercent }).ToList();
-        _exportService.PrintTable("هامش الربح الإجمالي", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = GrossProfitMarginReportDocumentBuilder.Build(new GrossProfitMarginReportPrintModel
+            {
+                From = DateFrom ?? DateTime.Today,
+                To = DateTo ?? DateTime.Today,
+                TotalSalesText = TotalSales,
+                CostOfGoodsSoldText = CostOfGoodsSold,
+                GrossProfitText = GrossProfit,
+                GrossMarginPercentText = GrossMarginPercent,
+                Rows = _allRows
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(document, "هامش الربح الإجمالي", InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex) { BeautifulMessageDialog.ShowError(ex.Message); }
+        finally { IsBusy = false; }
     }
 }

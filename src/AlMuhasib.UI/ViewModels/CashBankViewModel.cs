@@ -5,6 +5,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -1186,19 +1187,42 @@ public partial class CashBankViewModel : ViewModelBase
     private void PrintCashBoxTransactions()
     {
         if (CashBoxTransactions.Count == 0) return;
-        var cols = new[] { "التاريخ", "النوع", "المرجع", "الطرف", "دائن", "مدين", "الرصيد", "الوصف" };
-        var rows = CashBoxTransactions.Select(t => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            t.Date.ToString("yyyy/MM/dd"),
-            t.Type,
-            t.Reference ?? "",
-            t.PartyName ?? "",
-            t.Credit.ToString("N0"),
-            t.Debit.ToString("N0"),
-            t.RunningBalance.ToString("N0"),
-            t.Description ?? ""
-        }).ToList();
-        _exportService.PrintTable("حركات الصندوق", cols, (IList<object[]>)rows);
+            Title = "حركات الصندوق",
+            From = CashBoxFromDate,
+            To = CashBoxToDate,
+            PillText = "حركات الصندوق",
+            FilterRows =
+            [
+                ("القاصة", SelectedCashBox?.Name ?? "—"),
+                ("من", CashBoxFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", CashBoxToDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("البحث", string.IsNullOrWhiteSpace(CashBoxSearchText) ? "—" : CashBoxSearchText.Trim())
+            ],
+            SummaryRows =
+            [
+                ("عدد الحركات", CashBoxTransactions.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد الحركات",
+            LeftPillValue = CashBoxTransactions.Count.ToString("N0"),
+            RightPillLabel = "القاصة",
+            RightPillValue = SelectedCashBox?.Name ?? "—",
+            TableTitle = "تفاصيل الحركات",
+            Columns = ["التاريخ", "النوع", "المرجع", "الطرف", "دائن", "مدين", "الرصيد", "الوصف"],
+            ColumnWeights = [1.1, 1.1, 1.1, 1.4, 1.1, 1.1, 1.1, 1.6],
+            Rows = CashBoxTransactions.Select(t => new[]
+            {
+                t.Date.ToString("yyyy/MM/dd"),
+                t.Type,
+                t.Reference ?? "",
+                t.PartyName ?? "",
+                t.Credit.ToString("N0"),
+                t.Debit.ToString("N0"),
+                t.RunningBalance.ToString("N0"),
+                t.Description ?? ""
+            }).ToList()
+        });
     }
 
     [RelayCommand]
@@ -1227,19 +1251,42 @@ public partial class CashBankViewModel : ViewModelBase
     private void PrintBankTransactions()
     {
         if (BankTransactions.Count == 0) return;
-        var cols = new[] { "التاريخ", "النوع", "المرجع", "الطرف", "دائن", "مدين", "الرصيد", "الوصف" };
-        var rows = BankTransactions.Select(t => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            t.Date.ToString("yyyy/MM/dd"),
-            t.Type,
-            t.Reference ?? "",
-            t.PartyName ?? "",
-            t.Credit.ToString("N0"),
-            t.Debit.ToString("N0"),
-            t.RunningBalance.ToString("N0"),
-            t.Description ?? ""
-        }).ToList();
-        _exportService.PrintTable("حركات البنك", cols, (IList<object[]>)rows);
+            Title = "حركات البنك",
+            From = BankFromDate,
+            To = BankToDate,
+            PillText = "حركات البنك",
+            FilterRows =
+            [
+                ("المصرف", SelectedBankAccount?.Name ?? "—"),
+                ("من", BankFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", BankToDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("البحث", string.IsNullOrWhiteSpace(BankSearchText) ? "—" : BankSearchText.Trim())
+            ],
+            SummaryRows =
+            [
+                ("عدد الحركات", BankTransactions.Count.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد الحركات",
+            LeftPillValue = BankTransactions.Count.ToString("N0"),
+            RightPillLabel = "المصرف",
+            RightPillValue = SelectedBankAccount?.Name ?? "—",
+            TableTitle = "تفاصيل الحركات",
+            Columns = ["التاريخ", "النوع", "المرجع", "الطرف", "دائن", "مدين", "الرصيد", "الوصف"],
+            ColumnWeights = [1.1, 1.1, 1.1, 1.4, 1.1, 1.1, 1.1, 1.6],
+            Rows = BankTransactions.Select(t => new[]
+            {
+                t.Date.ToString("yyyy/MM/dd"),
+                t.Type,
+                t.Reference ?? "",
+                t.PartyName ?? "",
+                t.Credit.ToString("N0"),
+                t.Debit.ToString("N0"),
+                t.RunningBalance.ToString("N0"),
+                t.Description ?? ""
+            }).ToList()
+        });
     }
 
     [RelayCommand]
@@ -1258,9 +1305,28 @@ public partial class CashBankViewModel : ViewModelBase
     private void PrintCashBoxes()
     {
         if (CashBoxes.Count == 0) return;
-        var cols = new[] { "اسم القاصة", "الرصيد" };
-        var rows = CashBoxes.Select(cb => new object[] { cb.Name, cb.Balance.ToString("N0") }).ToList();
-        _exportService.PrintTable("القاصات", cols, (IList<object[]>)rows);
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+        {
+            Title = "القاصات",
+            PillText = "القاصات",
+            FilterRows =
+            [
+                ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm"))
+            ],
+            SummaryRows =
+            [
+                ("عدد القاصات", CashBoxes.Count.ToString("N0")),
+                ("إجمالي الأرصدة", CashBoxes.Sum(cb => cb.Balance).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد القاصات",
+            LeftPillValue = CashBoxes.Count.ToString("N0"),
+            RightPillLabel = "إجمالي الأرصدة",
+            RightPillValue = CashBoxes.Sum(cb => cb.Balance).ToString("N0"),
+            TableTitle = "تفاصيل القاصات",
+            Columns = ["اسم القاصة", "الرصيد"],
+            ColumnWeights = [2.5, 1.5],
+            Rows = CashBoxes.Select(cb => new[] { cb.Name, cb.Balance.ToString("N0") }).ToList()
+        });
     }
 
     [RelayCommand]
@@ -1279,9 +1345,28 @@ public partial class CashBankViewModel : ViewModelBase
     private void PrintBankAccounts()
     {
         if (BankAccounts.Count == 0) return;
-        var cols = new[] { "اسم المصرف", "رقم الحساب", "الرصيد" };
-        var rows = BankAccounts.Select(b => new object[] { b.Name, b.AccountNumber ?? "", b.Balance.ToString("N0") }).ToList();
-        _exportService.PrintTable("المصارف", cols, (IList<object[]>)rows);
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
+        {
+            Title = "المصارف",
+            PillText = "المصارف",
+            FilterRows =
+            [
+                ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm"))
+            ],
+            SummaryRows =
+            [
+                ("عدد المصارف", BankAccounts.Count.ToString("N0")),
+                ("إجمالي الأرصدة", BankAccounts.Sum(b => b.Balance).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد المصارف",
+            LeftPillValue = BankAccounts.Count.ToString("N0"),
+            RightPillLabel = "إجمالي الأرصدة",
+            RightPillValue = BankAccounts.Sum(b => b.Balance).ToString("N0"),
+            TableTitle = "تفاصيل المصارف",
+            Columns = ["اسم المصرف", "رقم الحساب", "الرصيد"],
+            ColumnWeights = [2.0, 1.5, 1.3],
+            Rows = BankAccounts.Select(b => new[] { b.Name, b.AccountNumber ?? "", b.Balance.ToString("N0") }).ToList()
+        });
     }
 
     [RelayCommand]
@@ -1307,15 +1392,37 @@ public partial class CashBankViewModel : ViewModelBase
     private void PrintTransfers()
     {
         if (Transfers.Count == 0) return;
-        var cols = new[] { "التاريخ", "من", "إلى", "المبلغ", "ملاحظات" };
-        var rows = Transfers.Select(t => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            t.Date.ToString("yyyy/MM/dd"),
-            $"{t.FromTypeLabel}: {t.FromName}",
-            $"{t.ToTypeLabel}: {t.ToName}",
-            t.Amount.ToString("N0"),
-            t.Notes ?? ""
-        }).ToList();
-        _exportService.PrintTable("التحويلات", cols, (IList<object[]>)rows);
+            Title = "التحويلات",
+            From = TransferFromDate,
+            To = TransferToDate,
+            PillText = "التحويلات",
+            FilterRows =
+            [
+                ("من", TransferFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", TransferToDate?.ToString("yyyy/MM/dd") ?? "—")
+            ],
+            SummaryRows =
+            [
+                ("عدد التحويلات", Transfers.Count.ToString("N0")),
+                ("إجمالي المبالغ", Transfers.Sum(t => t.Amount).ToString("N0"))
+            ],
+            LeftPillLabel = "عدد التحويلات",
+            LeftPillValue = Transfers.Count.ToString("N0"),
+            RightPillLabel = "إجمالي المبالغ",
+            RightPillValue = Transfers.Sum(t => t.Amount).ToString("N0"),
+            TableTitle = "تفاصيل التحويلات",
+            Columns = ["التاريخ", "من", "إلى", "المبلغ", "ملاحظات"],
+            ColumnWeights = [1.2, 1.8, 1.8, 1.2, 1.8],
+            Rows = Transfers.Select(t => new[]
+            {
+                t.Date.ToString("yyyy/MM/dd"),
+                $"{t.FromTypeLabel}: {t.FromName}",
+                $"{t.ToTypeLabel}: {t.ToName}",
+                t.Amount.ToString("N0"),
+                t.Notes ?? ""
+            }).ToList()
+        });
     }
 }

@@ -5,6 +5,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Services;
@@ -216,16 +217,40 @@ public partial class PriceQuotesReportViewModel : ReportViewModelBase
     [RelayCommand]
     private void Print()
     {
-        var cols = new[] { "رقم الفاتورة", "التاريخ", "العميل", "الصافي", "العملة" };
-        var rows = _allRows.Select(r => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            r.InvoiceNumber,
-            r.Date.ToString("yyyy/MM/dd"),
-            r.CustomerName,
-            r.NetAmount,
-            r.CurrencyLabel
-        }).ToList();
-        _exportService.PrintTable("فواتير عرض السعر", cols, rows);
+            Title = "فواتير عرض السعر",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "عروض السعر",
+            FilterRows =
+            [
+                ("من", DateFrom?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", DateTo?.ToString("yyyy/MM/dd") ?? "—"),
+                ("العميل", SelectedCustomer?.Name ?? "الكل")
+            ],
+            SummaryRows =
+            [
+                ("عدد الفواتير", InvoiceCount),
+                ("الإجمالي", TotalAmount),
+                ("المتوسط", AverageInvoice)
+            ],
+            LeftPillLabel = "عدد الفواتير",
+            LeftPillValue = InvoiceCount,
+            RightPillLabel = "الإجمالي",
+            RightPillValue = TotalAmount,
+            TableTitle = "تفاصيل عروض السعر",
+            Columns = ["رقم الفاتورة", "التاريخ", "العميل", "الصافي", "العملة"],
+            ColumnWeights = [1.4, 1.2, 2.2, 1.2, 1.0],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.InvoiceNumber,
+                r.Date.ToString("yyyy/MM/dd"),
+                r.CustomerName,
+                r.NetAmount.ToString("N0"),
+                r.CurrencyLabel
+            }).ToList()
+        });
     }
 
     private static InvoicePrintModel BuildQuotePrintModel(Invoice invoice)

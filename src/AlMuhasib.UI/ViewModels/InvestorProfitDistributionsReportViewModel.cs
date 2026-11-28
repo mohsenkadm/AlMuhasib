@@ -3,6 +3,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -110,10 +111,42 @@ public partial class InvestorProfitDistributionsReportViewModel : ReportViewMode
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "إجمالي الربح", "الموزع", "التفاصيل" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.TotalProfit, r.DistributedAmount, r.DetailCount }).ToList();
-        _exportService.PrintTable("توزيعات أرباح المستثمرين", cols, rows);
+        var investor = SelectedInvestorId is null
+            ? "الكل"
+            : Investors.FirstOrDefault(i => i.Id == SelectedInvestorId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "توزيعات أرباح المستثمرين",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "توزيعات الأرباح",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المستثمر", investor)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الموزع", TotalDistributed),
+                ("إجمالي الربح", TotalProfit),
+                ("عدد التوزيعات", DistributionCount),
+                ("عدد المستثمرين", InvestorCount)
+            ],
+            LeftPillLabel = "الموزع",
+            LeftPillValue = TotalDistributed,
+            RightPillLabel = "الربح",
+            RightPillValue = TotalProfit,
+            TableTitle = "تفاصيل التوزيعات",
+            Columns = ["التاريخ", "إجمالي الربح", "الموزع", "التفاصيل"],
+            ColumnWeights = [1.5, 1.8, 1.8, 1.4],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), MoneyCell(r.TotalProfit), MoneyCell(r.DistributedAmount), r.DetailCount.ToString()
+            }).ToList()
+        });
     }
 }

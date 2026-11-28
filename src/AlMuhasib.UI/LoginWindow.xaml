@@ -719,9 +719,8 @@
                                 </Border>
                             </StackPanel>
 
-                            <!-- Brand identity -->
+                            <!-- Brand identity — transparent mark inside modern card -->
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4,4,4,18">
-                                <!-- White Qayd mark needs a solid dark plate in light mode -->
                                 <Border Width="88" Height="88" CornerRadius="28" Margin="0,0,0,18"
                                         HorizontalAlignment="Center" BorderThickness="1">
                                     <Border.Style>
@@ -740,7 +739,7 @@
                                         <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.22" Color="#0D47A1"/>
                                     </Border.Effect>
                                     <Image Source="{DynamicResource BrandMarkImage}"
-                                           Width="58" Height="58" Stretch="Uniform"
+                                           Width="52" Height="52" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>

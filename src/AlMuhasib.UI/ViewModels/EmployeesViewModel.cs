@@ -5,6 +5,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
@@ -523,18 +524,41 @@ public partial class EmployeesViewModel : ViewModelBase
     {
         try
         {
-            var columns = new[] { "الاسم", "الهاتف", "المسمى", "تاريخ التعيين", "الحالة", "سلفة د.ع", "سلفة $" };
-            IList<object[]> rows = Employees.Select(r => new object[]
+            var list = Employees.ToList();
+            var activeCount = list.Count(r => r.IsActive);
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.Name,
-                r.Phone ?? "",
-                r.JobTitle ?? "",
-                r.HireDate.ToString("yyyy/MM/dd"),
-                r.IsActive ? "فعال" : "غير فعال",
-                r.AdvanceBalanceIqd.ToString("N0"),
-                r.AdvanceBalanceUsd.ToString("N2")
-            }).ToList();
-            _exportService.PrintTable("قائمة الموظفين", columns, rows);
+                Title = "قائمة الموظفين",
+                PillText = "دليل الموظفين",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد الموظفين", list.Count.ToString("N0")),
+                    ("الفعالون", activeCount.ToString("N0")),
+                    ("غير الفعالين", (list.Count - activeCount).ToString("N0"))
+                ],
+                LeftPillLabel = "عدد الموظفين",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "فعالون",
+                RightPillValue = activeCount.ToString("N0"),
+                TableTitle = "تفاصيل الموظفين",
+                Columns = ["الاسم", "الهاتف", "المسمى", "تاريخ التعيين", "الحالة", "سلفة د.ع", "سلفة $"],
+                ColumnWeights = [2.0, 1.3, 1.5, 1.2, 1.0, 1.2, 1.2],
+                Rows = list.Select(r => new[]
+                {
+                    r.Name,
+                    r.Phone ?? "",
+                    r.JobTitle ?? "",
+                    r.HireDate.ToString("yyyy/MM/dd"),
+                    r.IsActive ? "فعال" : "غير فعال",
+                    r.AdvanceBalanceIqd.ToString("N0"),
+                    r.AdvanceBalanceUsd.ToString("N2")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

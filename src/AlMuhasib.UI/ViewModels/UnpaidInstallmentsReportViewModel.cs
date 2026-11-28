@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -99,14 +100,47 @@ public partial class UnpaidInstallmentsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
+        var customer = SelectedCustomerId is null
+            ? "الكل"
+            : Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? "—";
         var cols = ShowMultiCurrency
             ? new[] { "العميل", "رقم الخطة", "تاريخ الاستحقاق", "المتبقي (د.ع)", "الأصل", "العملة", "أيام التأخير" }
             : new[] { "العميل", "رقم الخطة", "تاريخ الاستحقاق", "المبلغ", "المتبقي", "أيام التأخير" };
         var rows = _allRows.Select(r => ShowMultiCurrency
-            ? new object[] { r.CustomerName, r.PlanNumber, r.DueDate.ToString("yyyy/MM/dd"), r.RemainingAmount, r.OriginalRemainingAmount, r.CurrencyLabel, r.OverdueDays }
-            : new object[] { r.CustomerName, r.PlanNumber, r.DueDate.ToString("yyyy/MM/dd"), r.Amount, r.RemainingAmount, r.OverdueDays }).ToList();
-        _exportService.PrintTable("الأقساط غير المسددة", cols, rows);
+            ? new[] { r.CustomerName, r.PlanNumber, r.DueDate.ToString("yyyy/MM/dd"), MoneyCell(r.RemainingAmount), MoneyCell(r.OriginalRemainingAmount), r.CurrencyLabel, r.OverdueDays.ToString() }
+            : new[] { r.CustomerName, r.PlanNumber, r.DueDate.ToString("yyyy/MM/dd"), MoneyCell(r.Amount), MoneyCell(r.RemainingAmount), r.OverdueDays.ToString() }).ToList();
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "الأقساط غير المسددة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "الأقساط القائمة غير المسددة",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("العميل", customer)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي غير المسدد", TotalUnpaid),
+                ("عدد الأقساط", UnpaidCount),
+                ("عدد العملاء", CustomerCount),
+                ("أقدم تأخير", OldestOverdueDays)
+            ],
+            LeftPillLabel = "إجمالي غير المسدد",
+            LeftPillValue = TotalUnpaid,
+            RightPillLabel = "عدد الأقساط",
+            RightPillValue = UnpaidCount,
+            TableTitle = "تفاصيل الأقساط غير المسددة",
+            Columns = cols,
+            ColumnWeights = ShowMultiCurrency
+                ? [2.0, 1.2, 1.3, 1.2, 1.1, 0.9, 1.1]
+                : [2.2, 1.3, 1.4, 1.3, 1.3, 1.2],
+            Rows = rows
+        });
     }
 }

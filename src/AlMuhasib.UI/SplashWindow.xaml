@@ -195,12 +195,13 @@
                                          Fill="#4D4DD0E1" Opacity="0.5"
                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
-                                <Border Width="76" Height="76" CornerRadius="38"
+                                <Border Width="72" Height="72"
                                         Background="Transparent"
+                                        BorderThickness="0"
                                         HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <Image x:Name="LogoIcon"
                                            Source="{DynamicResource BrandMarkImage}"
-                                           Width="76" Height="76"
+                                           Width="64" Height="64"
                                            Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            RenderTransformOrigin="0.5,0.5">

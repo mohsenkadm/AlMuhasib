@@ -161,14 +161,7 @@
                               md:HintAssist.Hint="الحالة"
                               Style="{StaticResource FilledComboBox}"
                               Width="150" Margin="0,0,10,8"/>
-                    <DatePicker SelectedDate="{Binding DateFrom}"
-                                md:HintAssist.Hint="من تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
-                                Width="150" Margin="0,0,10,8"/>
-                    <DatePicker SelectedDate="{Binding DateTo}"
-                                md:HintAssist.Hint="إلى تاريخ"
-                                Style="{StaticResource MaterialDesignOutlinedDatePicker}"
-                                Width="150" Margin="0,0,0,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,10,8"/>
                 </WrapPanel>
             </Grid>
         </md:Card>

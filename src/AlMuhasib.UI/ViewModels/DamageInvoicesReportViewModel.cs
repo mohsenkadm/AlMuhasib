@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -87,13 +88,44 @@ public partial class DamageInvoicesReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "رقم الفاتورة", "التاريخ", "المخزن", "المنتج", "الكمية", "التكلفة" };
-        var rows = _allRows.Select(r => new object[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.InvoiceNumber, r.Date.ToString("yyyy/MM/dd"), r.WarehouseName, r.ProductName, r.Quantity, r.TotalCost
-        }).ToList();
-        _exportService.PrintTable("تقرير فواتير التلف", cols, rows);
+            Title = "تقرير فواتير التلف",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "فواتير التلف",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المخزن", warehouse)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الكمية", TotalDamagedQuantity),
+                ("إجمالي التكلفة", TotalDamagedCost),
+                ("عدد الفواتير", InvoiceCount),
+                ("عدد البنود", LineCount)
+            ],
+            LeftPillLabel = "التكلفة",
+            LeftPillValue = TotalDamagedCost,
+            RightPillLabel = "الكمية",
+            RightPillValue = TotalDamagedQuantity,
+            TableTitle = "تفاصيل فواتير التلف",
+            Columns = ["رقم الفاتورة", "التاريخ", "المخزن", "المنتج", "الكمية", "التكلفة"],
+            ColumnWeights = [1.3, 1.2, 1.4, 2.0, 1.1, 1.3],
+            NameColumnIndex = 3,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.InvoiceNumber, r.Date.ToString("yyyy/MM/dd"), r.WarehouseName, r.ProductName,
+                MoneyCell(r.Quantity), MoneyCell(r.TotalCost)
+            }).ToList()
+        });
     }
 }

@@ -4,6 +4,7 @@ using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Infrastructure.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -396,18 +397,44 @@ public partial class OtherIncomeViewModel : PagedViewModelBase
     private void PrintIncomes()
     {
         if (!CanPrint) return;
-        var columns = new[] { "الرقم", "النوع", "المبلغ", "العملة", "التاريخ", "القاصة", "ملاحظات" };
-        var rows = Incomes.Select(i => new object[]
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            i.IncomeNumber,
-            i.OtherIncomeType?.Name ?? "",
-            i.Amount.ToString("N0"),
-            i.CurrencyLabel,
-            i.Date.ToString("yyyy/MM/dd"),
-            i.CashBox?.Name ?? "",
-            i.Notes ?? ""
-        }).ToList();
-        _exportService.PrintTable("الإيرادات الأخرى", columns, rows);
+            Title = "الإيرادات الأخرى",
+            From = FilterFromDate,
+            To = FilterToDate,
+            PillText = "إيرادات أخرى",
+            FilterRows =
+            [
+                ("النوع", FilterType?.Name ?? "الكل"),
+                ("القاصة", FilterCashBox?.Name ?? "الكل"),
+                ("العملة", FilterCurrency?.Name ?? "الكل"),
+                ("من", FilterFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("إلى", FilterToDate?.ToString("yyyy/MM/dd") ?? "—"),
+                ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+            ],
+            SummaryRows =
+            [
+                ("عدد الإيرادات", Incomes.Count.ToString("N0")),
+                ("الإجمالي", TotalFiltered.ToString("N0"))
+            ],
+            LeftPillLabel = "عدد الإيرادات",
+            LeftPillValue = Incomes.Count.ToString("N0"),
+            RightPillLabel = "الإجمالي",
+            RightPillValue = TotalFiltered.ToString("N0"),
+            TableTitle = "تفاصيل الإيرادات",
+            Columns = ["الرقم", "النوع", "المبلغ", "العملة", "التاريخ", "القاصة", "ملاحظات"],
+            ColumnWeights = [1.2, 1.4, 1.2, 0.9, 1.1, 1.3, 1.8],
+            Rows = Incomes.Select(i => new[]
+            {
+                i.IncomeNumber,
+                i.OtherIncomeType?.Name ?? "",
+                i.Amount.ToString("N0"),
+                i.CurrencyLabel,
+                i.Date.ToString("yyyy/MM/dd"),
+                i.CashBox?.Name ?? "",
+                i.Notes ?? ""
+            }).ToList()
+        });
     }
 
     private async Task LoadTypesAsync()

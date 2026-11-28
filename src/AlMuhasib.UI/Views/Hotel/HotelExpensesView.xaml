@@ -61,8 +61,7 @@
                     <Button Command="{Binding LoadExpensesCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8">
                         <md:PackIcon Kind="Refresh"/>
                     </Button>
-                    <DatePicker md:HintAssist.Hint="من" SelectedDate="{Binding DateFrom}" Width="130" Margin="0,0,8,8"/>
-                    <DatePicker md:HintAssist.Hint="إلى" SelectedDate="{Binding DateTo}" Width="130" Margin="0,0,8,8"/>
+                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 </WrapPanel>
             </Grid>
         </md:Card>

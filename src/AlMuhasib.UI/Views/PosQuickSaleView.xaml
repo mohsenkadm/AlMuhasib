@@ -273,8 +273,8 @@
                                    Margin="0,0,0,6" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <!-- Wrap to next rows when many categories; ~3 rows then vertical scroll -->
-                        <ListBox ItemsSource="{Binding Categories}"
-                                 SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                        <ListBox ItemsSource="{Binding CategoryChips}"
+                                 SelectedItem="{Binding SelectedCategoryChip, Mode=TwoWay}"
                                  BorderThickness="0"
                                  Background="Transparent"
                                  Padding="0"
@@ -302,24 +302,51 @@
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Padding" Value="0"/>
                                     <Setter Property="Margin" Value="0,0,8,8"/>
+                                    <Setter Property="Height" Value="45"/>
+                                    <Setter Property="MinHeight" Value="45"/>
+                                    <Setter Property="MaxHeight" Value="45"/>
                                     <Setter Property="Focusable" Value="True"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                    <Setter Property="materialDesign:RippleAssist.Feedback" Value="Transparent"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Bd" Height="45" MinHeight="45" Padding="18,0" CornerRadius="12"
-                                                        Background="{DynamicResource CardBrush}"
+                                                <Border x:Name="Bd"
+                                                        Height="45" MinHeight="45" MaxHeight="45"
+                                                        Padding="18,0" CornerRadius="12"
+                                                        Background="{Binding ChipBackground}"
                                                         BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                                        BorderThickness="1" Cursor="Hand">
-                                                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                        BorderThickness="1"
+                                                        Cursor="Hand"
+                                                        ClipToBounds="True"
+                                                        SnapsToDevicePixels="True">
+                                                    <Grid>
+                                                        <Border x:Name="SelectedWash"
+                                                                CornerRadius="11"
+                                                                Background="{Binding ChipSelectedBackground}"
+                                                                IsHitTestVisible="False"
+                                                                Opacity="0"/>
+                                                        <ContentPresenter VerticalAlignment="Center"
+                                                                          HorizontalAlignment="Center"/>
+                                                    </Grid>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PosAccentSurfaceBrush}"/>
+                                                        <Setter TargetName="SelectedWash" Property="Opacity" Value="1"/>
                                                         <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PosAccentBrush}"/>
                                                     </Trigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
                                                         <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PosProductCardBorderHoverBrush}"/>
                                                     </Trigger>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsMouseOver" Value="True"/>
+                                                            <Condition Property="IsSelected" Value="True"/>
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PosAccentBrush}"/>
+                                                    </MultiTrigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Setter.Value>
@@ -334,6 +361,7 @@
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                <Setter Property="FontWeight" Value="Normal"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                                         <Setter Property="Foreground" Value="{DynamicResource PosAccentBrush}"/>

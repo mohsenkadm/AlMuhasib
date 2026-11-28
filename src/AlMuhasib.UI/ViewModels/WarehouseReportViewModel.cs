@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -94,20 +95,41 @@ public partial class WarehouseReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "الباركود", "المخزن", "الكمية", "متوسط التكلفة", "القيمة الإجمالية", "كمية التلف", "تكلفة التلف" };
-        var rows = _allRows.Select(r => new object[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.ProductName,
-            r.Barcode ?? "",
-            r.WarehouseName,
-            r.Quantity.ToString("N0"),
-            r.AverageCost.ToString("N0"),
-            r.TotalValue.ToString("N0"),
-            r.DamagedQuantity.ToString("N0"),
-            r.DamagedCost.ToString("N0")
-        }).ToList();
-        _exportService.PrintTable("تقرير المخازن", cols, rows);
+            Title = "تقرير المخازن",
+            PillText = "مخزون المخازن",
+            FilterRows =
+            [
+                ("المخزن", warehouse),
+                ("يشمل الصفر", IncludeZeroStock ? "نعم" : "لا")
+            ],
+            SummaryRows =
+            [
+                ("عدد الأصناف", TotalItems),
+                ("القيمة الإجمالية", TotalValue),
+                ("عدد المخازن", WarehouseCount),
+                ("متوسط التكلفة", AverageCost)
+            ],
+            LeftPillLabel = "القيمة",
+            LeftPillValue = TotalValue,
+            RightPillLabel = "الأصناف",
+            RightPillValue = TotalItems,
+            TableTitle = "تفاصيل المخزون",
+            Columns = ["المنتج", "الباركود", "المخزن", "الكمية", "متوسط التكلفة", "القيمة الإجمالية", "كمية التلف", "تكلفة التلف"],
+            ColumnWeights = [2.0, 1.2, 1.3, 1.0, 1.1, 1.2, 1.0, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.Barcode ?? "", r.WarehouseName,
+                MoneyCell(r.Quantity), MoneyCell(r.AverageCost), MoneyCell(r.TotalValue),
+                MoneyCell(r.DamagedQuantity), MoneyCell(r.DamagedCost)
+            }).ToList()
+        });
     }
 }

@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -94,20 +95,55 @@ public partial class SuppliersOverviewReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
         var cols = ShowTotalOutstandingUsd
             ? new[] { "المورد", "الهاتف", "فواتير", "المشتريات", "المدفوع", "المستحق د.ع", "المستحق $" }
             : new[] { "المورد", "الهاتف", "فواتير", "المشتريات", "المدفوع", "المستحق د.ع" };
         var rows = ShowTotalOutstandingUsd
-            ? _allRows.Select(r => new object[]
+            ? _allRows.Select(r => new[]
             {
-                r.SupplierName, r.Phone, r.InvoiceCount, r.PurchaseAmount, r.PaidAmount, r.OutstandingBalance, r.OutstandingBalanceUsd
+                r.SupplierName, r.Phone, r.InvoiceCount.ToString(), MoneyCell(r.PurchaseAmount), MoneyCell(r.PaidAmount),
+                MoneyCell(r.OutstandingBalance), UsdCell(r.OutstandingBalanceUsd)
             }).ToList()
-            : _allRows.Select(r => new object[]
+            : _allRows.Select(r => new[]
             {
-                r.SupplierName, r.Phone, r.InvoiceCount, r.PurchaseAmount, r.PaidAmount, r.OutstandingBalance
+                r.SupplierName, r.Phone, r.InvoiceCount.ToString(), MoneyCell(r.PurchaseAmount), MoneyCell(r.PaidAmount),
+                MoneyCell(r.OutstandingBalance)
             }).ToList();
-        _exportService.PrintTable("ملخص الموردين", cols, rows);
+
+        var summary = new List<(string, string)>
+        {
+            ("إجمالي المشتريات", TotalPurchases),
+            ("المدفوع", TotalPaid),
+            ("المستحق", TotalOutstanding),
+            ("عدد الموردين", SupplierCount)
+        };
+        if (ShowTotalOutstandingUsd)
+            summary.Insert(3, ("المستحق $", TotalOutstandingUsd));
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "ملخص الموردين",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "ملخص نشاط الموردين",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd"))
+            ],
+            SummaryRows = summary,
+            LeftPillLabel = "المشتريات",
+            LeftPillValue = TotalPurchases,
+            RightPillLabel = "المستحق",
+            RightPillValue = TotalOutstanding,
+            TableTitle = "تفاصيل الموردين",
+            Columns = cols,
+            ColumnWeights = ShowTotalOutstandingUsd
+                ? [2.2, 1.2, 0.9, 1.2, 1.2, 1.2, 1.1]
+                : [2.4, 1.3, 1.0, 1.3, 1.3, 1.3],
+            Rows = rows
+        });
     }
 }

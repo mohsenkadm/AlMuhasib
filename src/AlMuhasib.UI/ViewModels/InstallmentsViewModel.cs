@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Models;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
@@ -633,16 +635,39 @@ public partial class InstallmentsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PrintOverdue()
+    private async Task PrintOverdueAsync()
     {
         if (OverdueInstallments.Count == 0) return;
-        _exportService.PrintTable("كشف الأقساط المتأخرة",
-            new[] { "العميل", "العملة", "تاريخ الاستحقاق", "المبلغ", "المدفوع", "المتبقي" },
-            OverdueInstallments.Select(i =>
+        await PrintCardStyleLocalAsync(new CardStyleReportPrintModel
+        {
+            Title = "كشف الأقساط المتأخرة",
+            PillText = "أقساط متأخرة",
+            FilterRows =
+            [
+                ("التاريخ", DateTime.Today.ToString("yyyy/MM/dd")),
+                ("الحالة", "متأخر")
+            ],
+            SummaryRows = OverdueFooter.ToPrintSummary()
+                .Select(line =>
+                {
+                    var parts = line.Split(':', 2);
+                    return parts.Length == 2
+                        ? (parts[0].Trim(), parts[1].Trim())
+                        : ("ملاحظة", line);
+                }).ToList(),
+            LeftPillLabel = "المتبقي",
+            LeftPillValue = OverdueFooter.RemainingAmountText,
+            RightPillLabel = "عدد السجلات",
+            RightPillValue = OverdueFooter.Count.ToString("N0"),
+            TableTitle = "تفاصيل الأقساط المتأخرة",
+            Columns = ["العميل", "العملة", "تاريخ الاستحقاق", "المبلغ", "المدفوع", "المتبقي"],
+            ColumnWeights = [2.2, 0.9, 1.3, 1.2, 1.2, 1.2],
+            Landscape = true,
+            Rows = OverdueInstallments.Select(i =>
             {
                 var currency = i.InstallmentPlan?.Invoice?.Currency ?? AccountingCurrency.IQD;
                 var fmt = currency == AccountingCurrency.USD ? "N2" : "N0";
-                return new object[]
+                return new[]
                 {
                     i.InstallmentPlan?.Customer?.Name ?? "",
                     AccountingCurrencyHelper.GetLabel(currency),
@@ -651,8 +676,8 @@ public partial class InstallmentsViewModel : ViewModelBase
                     i.PaidAmount.ToString(fmt),
                     i.RemainingAmount.ToString(fmt)
                 };
-            }).ToList(),
-            OverdueFooter.ToPrintSummary());
+            }).ToList()
+        });
     }
 
     [RelayCommand]
@@ -1033,20 +1058,43 @@ public partial class InstallmentsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PrintPaid()
+    private async Task PrintPaidAsync()
     {
         if (PaidInstallments.Count == 0) return;
-        _exportService.PrintTable("كشف الأقساط المسددة",
-            new[] { "العميل", "تاريخ الاستحقاق", "المبلغ", "المسدد", "تاريخ التسديد" },
-            PaidInstallments.Select(i => new object[]
+        await PrintCardStyleLocalAsync(new CardStyleReportPrintModel
+        {
+            Title = "كشف الأقساط المسددة",
+            PillText = "أقساط مسددة",
+            FilterRows =
+            [
+                ("التاريخ", DateTime.Today.ToString("yyyy/MM/dd")),
+                ("الحالة", "مسدد")
+            ],
+            SummaryRows = PaidFooter.ToPrintSummary()
+                .Select(line =>
+                {
+                    var parts = line.Split(':', 2);
+                    return parts.Length == 2
+                        ? (parts[0].Trim(), parts[1].Trim())
+                        : ("ملاحظة", line);
+                }).ToList(),
+            LeftPillLabel = "المسدد",
+            LeftPillValue = PaidFooter.PaidAmountText,
+            RightPillLabel = "عدد السجلات",
+            RightPillValue = PaidFooter.Count.ToString("N0"),
+            TableTitle = "تفاصيل الأقساط المسددة",
+            Columns = ["العميل", "تاريخ الاستحقاق", "المبلغ", "المسدد", "تاريخ التسديد"],
+            ColumnWeights = [2.4, 1.4, 1.3, 1.3, 1.4],
+            Landscape = true,
+            Rows = PaidInstallments.Select(i => new[]
             {
                 i.InstallmentPlan?.Customer?.Name ?? "",
                 i.DueDate.ToString("yyyy/MM/dd"),
                 i.Amount.ToString("N0"),
                 i.PaidAmount.ToString("N0"),
                 i.PaymentDate?.ToString("yyyy/MM/dd") ?? ""
-            }).ToList(),
-            PaidFooter.ToPrintSummary());
+            }).ToList()
+        });
     }
 
     // ══════════════════════════════════════════════════════
@@ -1235,20 +1283,67 @@ public partial class InstallmentsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PrintUnpaid()
+    private async Task PrintUnpaidAsync()
     {
         if (UnpaidInstallments.Count == 0) return;
-        _exportService.PrintTable("كشف الأقساط غير المسددة",
-            new[] { "العميل", "الحالة", "تاريخ الاستحقاق", "المبلغ", "المتبقي" },
-            UnpaidInstallments.Select(i => new object[]
+        await PrintCardStyleLocalAsync(new CardStyleReportPrintModel
+        {
+            Title = "كشف الأقساط غير المسددة",
+            PillText = "أقساط غير مسددة",
+            FilterRows =
+            [
+                ("التاريخ", DateTime.Today.ToString("yyyy/MM/dd")),
+                ("الحالة", "غير مسدد")
+            ],
+            SummaryRows = UnpaidFooter.ToPrintSummary()
+                .Select(line =>
+                {
+                    var parts = line.Split(':', 2);
+                    return parts.Length == 2
+                        ? (parts[0].Trim(), parts[1].Trim())
+                        : ("ملاحظة", line);
+                }).ToList(),
+            LeftPillLabel = "المتبقي",
+            LeftPillValue = UnpaidFooter.RemainingAmountText,
+            RightPillLabel = "عدد السجلات",
+            RightPillValue = UnpaidFooter.Count.ToString("N0"),
+            TableTitle = "تفاصيل الأقساط غير المسددة",
+            Columns = ["العميل", "الحالة", "تاريخ الاستحقاق", "المبلغ", "المتبقي"],
+            ColumnWeights = [2.4, 1.2, 1.4, 1.3, 1.3],
+            Landscape = true,
+            Rows = UnpaidInstallments.Select(i => new[]
             {
                 i.InstallmentPlan?.Customer?.Name ?? "",
                 StatusToArabic(i.Status),
                 i.DueDate.ToString("yyyy/MM/dd"),
                 i.Amount.ToString("N0"),
                 i.RemainingAmount.ToString("N0")
-            }).ToList(),
-            UnpaidFooter.ToPrintSummary());
+            }).ToList()
+        });
+    }
+
+    private async Task PrintCardStyleLocalAsync(CardStyleReportPrintModel model)
+    {
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = CardStyleReportDocumentBuilder.Build(model);
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                model.Title,
+                InvoicePaperSizes.GetPageSize(
+                    model.Landscape ? InvoicePaperSizes.A4Landscape : InvoicePaperSizes.A4));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

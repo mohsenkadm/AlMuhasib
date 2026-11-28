@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -360,17 +361,40 @@ public partial class SalesRepresentativesViewModel : ViewModelBase
         try
         {
             var (allItems, _) = await _unitOfWork.SalesRepresentatives.GetPagedAsync(1, int.MaxValue);
-            var columns = new[] { "الاسم", "الهاتف", "المنطقة", "تاريخ المباشرة", "الحالة", "الراتب" };
-            IList<object[]> rows = allItems.Select(r => new object[]
+            var list = allItems.ToList();
+            var active = list.Count(r => r.IsActive);
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.Name,
-                r.Phone ?? "",
-                r.Region ?? "",
-                r.StartDate.ToString("yyyy/MM/dd"),
-                r.IsActive ? "فعال" : "غير فعال",
-                r.MonthlySalary?.ToString("N0") ?? ""
-            }).ToList();
-            _exportService.PrintTable("قائمة المندوبين", columns, rows);
+                Title = "قائمة المندوبين",
+                PillText = "المندوبون",
+                FilterRows =
+                [
+                    ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد المندوبين", list.Count.ToString("N0")),
+                    ("فعالون", active.ToString("N0")),
+                    ("غير فعالين", (list.Count - active).ToString("N0"))
+                ],
+                LeftPillLabel = "عدد المندوبين",
+                LeftPillValue = list.Count.ToString("N0"),
+                RightPillLabel = "فعالون",
+                RightPillValue = active.ToString("N0"),
+                TableTitle = "تفاصيل المندوبين",
+                Columns = ["الاسم", "الهاتف", "المنطقة", "تاريخ المباشرة", "الحالة", "الراتب"],
+                ColumnWeights = [2.0, 1.3, 1.4, 1.2, 1.0, 1.1],
+                Rows = list.Select(r => new[]
+                {
+                    r.Name,
+                    r.Phone ?? "",
+                    r.Region ?? "",
+                    r.StartDate.ToString("yyyy/MM/dd"),
+                    r.IsActive ? "فعال" : "غير فعال",
+                    r.MonthlySalary?.ToString("N0") ?? ""
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

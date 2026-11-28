@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -76,14 +78,46 @@ public partial class ProductProfitMarginReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "الكمية", "الإيراد", "التكلفة", "الربح", "الهامش %" };
-        var rows = _allRows.Select(r => new object[]
+        try
         {
-            r.ProductName, r.QuantitySold.ToString("N0"), r.Revenue.ToString("N0"),
-            r.Cost.ToString("N0"), r.GrossProfit.ToString("N0"), r.MarginPercent
-        }).ToList();
-        _exportService.PrintTable("هامش ربح المنتجات", cols, rows);
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = ProductProfitMarginReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "هامش ربح المنتجات",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private ProductProfitMarginReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new ProductProfitMarginReportPrintModel
+        {
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            WarehouseName = warehouseName,
+            ProductCountText = _allRows.Count.ToString("N0"),
+            TotalRevenueText = TotalRevenue,
+            TotalCostText = TotalCost,
+            TotalGrossProfitText = TotalGrossProfit,
+            AverageMarginPercentText = AverageMarginPercent,
+            Rows = _allRows
+        };
     }
 }

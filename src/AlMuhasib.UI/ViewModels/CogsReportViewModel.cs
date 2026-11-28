@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -90,10 +91,43 @@ public partial class CogsReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "الكمية", "متوسط التكلفة", "التكلفة", "الإيراد", "الربح" };
-        var rows = _allRows.Select(r => new object[] { r.ProductName, r.QuantitySold, r.AverageCost, r.CogsAmount, r.Revenue, r.GrossProfit }).ToList();
-        _exportService.PrintTable("تكلفة البضاعة المباعة", cols, rows);
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "تكلفة البضاعة المباعة",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "COGS",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المخزن", warehouse)
+            ],
+            SummaryRows =
+            [
+                ("تكلفة البضاعة", TotalCogs),
+                ("الإيراد", TotalRevenue),
+                ("إجمالي الربح", GrossProfit),
+                ("عدد المنتجات", ProductCount)
+            ],
+            LeftPillLabel = "التكلفة",
+            LeftPillValue = TotalCogs,
+            RightPillLabel = "الربح",
+            RightPillValue = GrossProfit,
+            TableTitle = "تفاصيل تكلفة البضاعة المباعة",
+            Columns = ["المنتج", "الكمية", "متوسط التكلفة", "التكلفة", "الإيراد", "الربح"],
+            ColumnWeights = [2.4, 1.1, 1.3, 1.3, 1.3, 1.3],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, MoneyCell(r.QuantitySold), MoneyCell(r.AverageCost),
+                MoneyCell(r.CogsAmount), MoneyCell(r.Revenue), MoneyCell(r.GrossProfit)
+            }).ToList()
+        });
     }
 }

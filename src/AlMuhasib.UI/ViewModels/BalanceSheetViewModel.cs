@@ -1,7 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Controls;
@@ -124,11 +126,62 @@ public partial class BalanceSheetViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void PrintBalanceSheet()
+    private async Task PrintBalanceSheetAsync()
     {
-        var cols = new[] { "البند", "المبلغ" };
-        var rows = BuildBalanceSheetRows();
-        _exportService.PrintTable($"موازنة يومية - {SelectedDate:yyyy/MM/dd}", cols, (IList<object[]>)rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var rows = BuildBalanceSheetRows()
+                .Select(r => new[]
+                {
+                    r[0]?.ToString() ?? "",
+                    r[1] is decimal d ? d.ToString("N0") : r[1]?.ToString() ?? ""
+                })
+                .ToList();
+            var document = CardStyleReportDocumentBuilder.Build(new CardStyleReportPrintModel
+            {
+                Title = "موازنة يومية",
+                From = SelectedDate,
+                To = SelectedDate,
+                PillText = $"بتاريخ {SelectedDate:yyyy/MM/dd}",
+                FilterRows =
+                [
+                    ("التاريخ", SelectedDate.ToString("yyyy/MM/dd")),
+                    ("الحالة", BalanceStatusText.Replace("✅", "").Replace("❌", "").Trim())
+                ],
+                SummaryRows =
+                [
+                    ("حقوق الملكية", EquityTotal.ToString("N0")),
+                    ("الالتزامات", LiabilitiesTotal.ToString("N0")),
+                    ("الموجودات", AssetsTotal.ToString("N0")),
+                    ("الفرق", Difference.ToString("N0"))
+                ],
+                LeftPillLabel = "الموجودات",
+                LeftPillValue = AssetsTotal.ToString("N0"),
+                RightPillLabel = "الملكية والالتزامات",
+                RightPillValue = EquityAndLiabilitiesTotal.ToString("N0"),
+                TableTitle = "بنود الموازنة اليومية",
+                Columns = ["البند", "المبلغ"],
+                ColumnWeights = [3.2, 1.4],
+                BoldLastRow = true,
+                Landscape = true,
+                Rows = rows
+            });
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                $"موازنة يومية - {SelectedDate:yyyy/MM/dd}",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

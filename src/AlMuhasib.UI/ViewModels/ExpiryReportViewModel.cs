@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -125,23 +126,47 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+        var product = SelectedProductId is null
+            ? "الكل"
+            : Products.FirstOrDefault(p => p.Id == SelectedProductId)?.Name ?? "—";
+        var filter = Filters.FirstOrDefault(f => f.Value == SelectedFilter)?.Label ?? "الكل";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            "المنتج", "المخزن", "الدفعة", "الانتهاء", "الكمية", "الأيام", "الحالة"
-        };
-        var rows = _allRows.Select(r => new object[]
-        {
-            r.ProductName,
-            r.WarehouseName,
-            r.BatchNumberDisplay,
-            r.ExpiryDateDisplay,
-            r.Quantity,
-            r.DaysRemainingDisplay,
-            r.StatusDisplay
-        }).ToList();
-        _exportService.PrintTable("تقرير الصلاحية", cols, rows);
+            Title = "تقرير الصلاحية",
+            PillText = "صلاحية الدفعات",
+            FilterRows =
+            [
+                ("المخزن", warehouse),
+                ("المنتج", product),
+                ("التصفية", filter),
+                ("إخفاء الكمية صفر", HideZeroQuantity ? "نعم" : "لا")
+            ],
+            SummaryRows =
+            [
+                ("منتهي", ExpiredCount),
+                ("حرج", CriticalCount),
+                ("تحذير", WarningCount),
+                ("الكمية المتأثرة", AffectedQuantity)
+            ],
+            LeftPillLabel = "منتهي",
+            LeftPillValue = ExpiredCount,
+            RightPillLabel = "الكمية المتأثرة",
+            RightPillValue = AffectedQuantity,
+            TableTitle = "تفاصيل الصلاحية",
+            Columns = ["المنتج", "المخزن", "الدفعة", "الانتهاء", "الكمية", "الأيام", "الحالة"],
+            ColumnWeights = [2.0, 1.3, 1.2, 1.2, 1.0, 1.0, 1.1],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, r.WarehouseName, r.BatchNumberDisplay, r.ExpiryDateDisplay,
+                MoneyCell(r.Quantity), r.DaysRemainingDisplay, r.StatusDisplay
+            }).ToList()
+        });
     }
 
     public record ExpiryFilterItem(string Label, ExpiryStatusFilter Value);

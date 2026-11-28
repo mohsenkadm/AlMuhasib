@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -242,15 +243,38 @@ public partial class ExchangeRatesViewModel : ViewModelBase
             if (_allRates.Count == 0)
                 await LoadAsync();
 
-            var columns = new[] { "التاريخ", "USD → IQD", "ملاحظات", "أُنشئ" };
-            IList<object[]> rows = Rates.Select(r => new object[]
+            CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
             {
-                r.RateDate.ToString("yyyy/MM/dd"),
-                r.UsdToIqd.ToString("N0"),
-                r.Notes,
-                r.CreatedAt.ToString("yyyy/MM/dd HH:mm")
-            }).ToList();
-            _exportService.PrintTable("سجل أسعار الصرف", columns, rows);
+                Title = "سجل أسعار الصرف",
+                From = FilterFromDate,
+                To = FilterToDate,
+                PillText = "أسعار الصرف",
+                FilterRows =
+                [
+                    ("من", FilterFromDate?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("إلى", FilterToDate?.ToString("yyyy/MM/dd") ?? "—"),
+                    ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim())
+                ],
+                SummaryRows =
+                [
+                    ("عدد السجلات", Rates.Count.ToString("N0")),
+                    ("آخر سعر", LatestRateDisplay)
+                ],
+                LeftPillLabel = "عدد السجلات",
+                LeftPillValue = Rates.Count.ToString("N0"),
+                RightPillLabel = "آخر سعر",
+                RightPillValue = LatestUsdToIqd?.ToString("N0") ?? "—",
+                TableTitle = "تفاصيل الأسعار",
+                Columns = ["التاريخ", "USD → IQD", "ملاحظات", "أُنشئ"],
+                ColumnWeights = [1.3, 1.4, 2.2, 1.5],
+                Rows = Rates.Select(r => new[]
+                {
+                    r.RateDate.ToString("yyyy/MM/dd"),
+                    r.UsdToIqd.ToString("N0"),
+                    r.Notes ?? "",
+                    r.CreatedAt.ToString("yyyy/MM/dd HH:mm")
+                }).ToList()
+            });
         }
         catch (Exception ex)
         {

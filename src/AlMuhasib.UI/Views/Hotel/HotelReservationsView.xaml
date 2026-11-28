@@ -61,10 +61,8 @@
                     <md:PackIcon Kind="Refresh"/>
                 </Button>
                 <TextBox md:HintAssist.Hint="بحث..." Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SearchBox}" MinWidth="180" Margin="0,0,8,8"/>
-                <DatePicker md:HintAssist.Hint="وصول من" SelectedDate="{Binding CheckInFrom}" Width="140" Margin="0,0,8,8"/>
-                <DatePicker md:HintAssist.Hint="وصول إلى" SelectedDate="{Binding CheckInTo}" Width="140" Margin="0,0,8,8"/>
-                <DatePicker md:HintAssist.Hint="مغادرة من" SelectedDate="{Binding CheckOutFrom}" Width="140" Margin="0,0,8,8"/>
-                <DatePicker md:HintAssist.Hint="مغادرة إلى" SelectedDate="{Binding CheckOutTo}" Width="140" Margin="0,0,8,8"/>
+                <controls:DateRangePicker DateFrom="{Binding CheckInFrom, Mode=TwoWay}" DateTo="{Binding CheckInTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <controls:DateRangePicker DateFrom="{Binding CheckOutFrom, Mode=TwoWay}" DateTo="{Binding CheckOutTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,8"/>
                 <ComboBox md:HintAssist.Hint="الحالة"
                           ItemsSource="{Binding ReservationStatusFilterOptions}"
                           SelectedValuePath="Value"

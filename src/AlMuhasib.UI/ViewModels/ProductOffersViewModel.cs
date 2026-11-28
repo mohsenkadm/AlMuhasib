@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -274,16 +275,38 @@ public partial class ProductOffersViewModel : ViewModelBase
     [RelayCommand]
     private void PrintTable()
     {
-        var cols = new[] { "اسم العرض", "المنتج المشترى", "كمية التفعيل", "منتج الهدية", "كمية الهدية", "الحالة" };
-        var rows = Offers.Select(o => new object[]
+        var list = Offers.ToList();
+        CardStyleReportDocumentBuilder.PrintWithPreview(new CardStyleReportPrintModel
         {
-            o.Name,
-            o.TriggerProduct?.Name ?? "",
-            o.TriggerQuantity,
-            o.GiftProduct?.Name ?? "",
-            o.GiftQuantity,
-            o.IsActive ? "نشط" : "موقوف"
-        }).ToList();
-        _exportService.PrintTable("عروض المنتجات", cols, rows);
+            Title = "عروض المنتجات",
+            PillText = "عروض",
+            FilterRows =
+            [
+                ("تاريخ الطباعة", DateTime.Now.ToString("yyyy/MM/dd HH:mm")),
+                ("البحث", string.IsNullOrWhiteSpace(SearchText) ? "—" : SearchText.Trim()),
+                ("النشطة فقط", ActiveOnlyFilter ? "نعم" : "لا")
+            ],
+            SummaryRows =
+            [
+                ("عدد العروض", list.Count.ToString("N0")),
+                ("النشطة", ActiveOffersCount)
+            ],
+            LeftPillLabel = "عدد العروض",
+            LeftPillValue = list.Count.ToString("N0"),
+            RightPillLabel = "نشطة",
+            RightPillValue = ActiveOffersCount,
+            TableTitle = "تفاصيل العروض",
+            Columns = ["اسم العرض", "المنتج المشترى", "كمية التفعيل", "منتج الهدية", "كمية الهدية", "الحالة"],
+            ColumnWeights = [1.8, 1.8, 1.0, 1.8, 1.0, 0.9],
+            Rows = list.Select(o => new[]
+            {
+                o.Name,
+                o.TriggerProduct?.Name ?? "",
+                o.TriggerQuantity.ToString("N0"),
+                o.GiftProduct?.Name ?? "",
+                o.GiftQuantity.ToString("N0"),
+                o.IsActive ? "نشط" : "موقوف"
+            }).ToList()
+        });
     }
 }

@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using AlMuhasib.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -89,13 +90,45 @@ public partial class ProductMovementReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "المنتج", "وارد", "صادر", "صافي" };
-        var rows = _allRows.Select(r => new object[]
+        var warehouse = SelectedWarehouseId is null
+            ? "الكل"
+            : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
+        var product = SelectedProductId is null
+            ? "الكل"
+            : Products.FirstOrDefault(p => p.Id == SelectedProductId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
         {
-            r.ProductName, r.QuantityIn, r.QuantityOut, r.NetQuantity
-        }).ToList();
-        _exportService.PrintTable("حركة المنتجات", cols, rows);
+            Title = "حركة المنتجات",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "حركة وارد وصادر المنتجات",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("المخزن", warehouse),
+                ("المنتج", product)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الوارد", TotalIn),
+                ("إجمالي الصادر", TotalOut),
+                ("عدد المنتجات", ProductCount)
+            ],
+            LeftPillLabel = "الوارد",
+            LeftPillValue = TotalIn,
+            RightPillLabel = "الصادر",
+            RightPillValue = TotalOut,
+            TableTitle = "تفاصيل حركة المنتجات",
+            Columns = ["المنتج", "وارد", "صادر", "صافي"],
+            ColumnWeights = [3.0, 1.2, 1.2, 1.2],
+            Rows = _allRows.Select(r => new[]
+            {
+                r.ProductName, MoneyCell(r.QuantityIn), MoneyCell(r.QuantityOut), MoneyCell(r.NetQuantity)
+            }).ToList()
+        });
     }
 }

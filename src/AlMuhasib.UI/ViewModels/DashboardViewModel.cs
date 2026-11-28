@@ -32,6 +32,8 @@ public partial class DashboardViewModel : ViewModelBase
     private List<DailySalesPoint>? _cachedSalesPoints;
     private List<ExpenseCategoryShare>? _cachedExpenseShares;
 
+    public ObservableCollection<TopSoldProductShare> TopSoldProducts { get; } = [];
+
     public ObservableCollection<SmartAlert> SmartAlerts { get; } = [];
     public ObservableCollection<DailyTaskItem> DailyTasks { get; } = [];
 
@@ -926,6 +928,7 @@ public partial class DashboardViewModel : ViewModelBase
                 _cachedBankFlowPoints = data.BankFlowLast14Days;
                 _cachedInventoryPoints = data.InventoryValueLast14Days;
                 BuildSalesChart(_cachedSalesPoints);
+                ApplyTopSoldProducts(data.TopSoldProducts);
             }, DispatcherPriority.Background);
             await dispatcher.InvokeAsync(() => BuildExpenseChart(_cachedExpenseShares ?? []), DispatcherPriority.Background);
             await dispatcher.InvokeAsync(() => ApplyKpiSparklines(data), DispatcherPriority.Background);
@@ -1155,4 +1158,14 @@ public partial class DashboardViewModel : ViewModelBase
             : ChartThemeConfig.PieFromNameAmount(
                 shares.Select(s => new NameAmountPoint { Name = s.Category, Amount = s.Amount }).ToList());
     }
+
+    private void ApplyTopSoldProducts(List<TopSoldProductShare> items)
+    {
+        TopSoldProducts.Clear();
+        foreach (var item in items)
+            TopSoldProducts.Add(item);
+        OnPropertyChanged(nameof(HasTopSoldProducts));
+    }
+
+    public bool HasTopSoldProducts => TopSoldProducts.Count > 0;
 }

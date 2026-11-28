@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -92,10 +94,46 @@ public partial class DailySalesReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "الفواتير", "نقدي", "آجل", "أقساط", "الإجمالي", "عمولة" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.InvoiceCount, r.CashSales, r.CreditSales, r.InstallmentSales, r.TotalSales, r.CompanyFees }).ToList();
-        _exportService.PrintTable("يومية المبيعات", cols, rows);
+        try
+        {
+            IsBusy = true;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            var document = DailySalesReportDocumentBuilder.Build(BuildPrintModel());
+            IsBusy = false;
+            DocumentPrintHelper.PrintWithPreview(
+                document,
+                "يومية المبيعات",
+                InvoicePaperSizes.GetPageSize(InvoicePaperSizes.A4Landscape));
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private DailySalesReportPrintModel BuildPrintModel()
+    {
+        var warehouseName = SelectedWarehouseId is int wid
+            ? Warehouses.FirstOrDefault(w => w.Id == wid)?.Name ?? "كل المخازن"
+            : "كل المخازن";
+
+        return new DailySalesReportPrintModel
+        {
+            From = DateFrom ?? DateTime.Today,
+            To = DateTo ?? DateTime.Today,
+            WarehouseName = warehouseName,
+            PaymentMethodName = SelectedPaymentMethodItem?.Label ?? "الكل",
+            TotalSalesText = TotalSales,
+            AverageDailyText = AverageDaily,
+            DayCountText = DayCount,
+            InvoiceCountText = InvoiceCount,
+            Rows = _allRows
+        };
     }
 }

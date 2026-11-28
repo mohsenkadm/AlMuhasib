@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Shared.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AlMuhasib.UI.Charts;
@@ -90,10 +91,44 @@ public partial class CashFlowReportViewModel : ReportViewModelBase
     }
 
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
     {
-        var cols = new[] { "التاريخ", "النوع", "البيان", "وارد", "صادر", "الرصيد", "الحساب" };
-        var rows = _allRows.Select(r => new object[] { r.Date.ToString("yyyy/MM/dd"), r.Type, r.Description, r.Incoming, r.Outgoing, r.Balance, r.AccountName }).ToList();
-        _exportService.PrintTable("التدفق النقدي", cols, rows);
+        var cashBox = SelectedCashBoxId is null
+            ? "الكل"
+            : CashBoxes.FirstOrDefault(c => c.Id == SelectedCashBoxId)?.Name ?? "—";
+
+        await PrintCardStyleAsync(new CardStyleReportPrintModel
+        {
+            Title = "التدفق النقدي",
+            From = DateFrom,
+            To = DateTo,
+            PillText = "وارد وصادر النقد",
+            FilterRows =
+            [
+                ("من", (DateFrom ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("إلى", (DateTo ?? DateTime.Today).ToString("yyyy/MM/dd")),
+                ("الصندوق", cashBox)
+            ],
+            SummaryRows =
+            [
+                ("إجمالي الوارد", TotalIncoming),
+                ("إجمالي الصادر", TotalOutgoing),
+                ("صافي التدفق", NetFlow),
+                ("الرصيد الحالي", CurrentBalance)
+            ],
+            LeftPillLabel = "الوارد",
+            LeftPillValue = TotalIncoming,
+            RightPillLabel = "صافي التدفق",
+            RightPillValue = NetFlow,
+            TableTitle = "تفاصيل التدفق النقدي",
+            Columns = ["التاريخ", "النوع", "البيان", "وارد", "صادر", "الرصيد", "الحساب"],
+            ColumnWeights = [1.2, 1.1, 2.2, 1.1, 1.1, 1.2, 1.3],
+            NameColumnIndex = 2,
+            Rows = _allRows.Select(r => new[]
+            {
+                r.Date.ToString("yyyy/MM/dd"), r.Type, r.Description,
+                MoneyCell(r.Incoming), MoneyCell(r.Outgoing), MoneyCell(r.Balance), r.AccountName
+            }).ToList()
+        });
     }
 }
