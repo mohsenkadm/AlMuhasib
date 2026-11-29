@@ -575,27 +575,131 @@ public class ProductService : IProductService
         return (items, totalCount);
     }
 
-    public async Task<IReadOnlyList<Product>> SearchVisibleLiteAsync(string term, int take = 30, CancellationToken ct = default)
+    public Task<IReadOnlyList<Product>> SearchVisibleLiteAsync(string term, int take = 30, CancellationToken ct = default) =>
+        SearchProductsLiteAsync(term, take, restrictToCurrentBranch: true, categoryId: null, allowEmptyTerm: false, ct);
+
+    public Task<IReadOnlyList<Product>> SearchCatalogLiteAsync(string term, int take = 30, CancellationToken ct = default) =>
+        SearchProductsLiteAsync(term, take, restrictToCurrentBranch: false, categoryId: null, allowEmptyTerm: false, ct);
+
+    public Task<IReadOnlyList<Product>> BrowseVisibleLiteAsync(
+        string? term = null,
+        int take = 80,
+        int? categoryId = null,
+        CancellationToken ct = default) =>
+        SearchProductsLiteAsync(term, take, restrictToCurrentBranch: true, categoryId, allowEmptyTerm: true, ct);
+
+    public async Task<IReadOnlyList<Product>> GetVisibleByIdsAsync(
+        IEnumerable<int> productIds,
+        CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(term))
+        var ids = productIds.Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
             return [];
 
-        take = Math.Clamp(take, 1, 50);
         await using var context = await _contextFactory.CreateDbContextAsync(ct);
-        var needle = term.Trim();
+        var rows = await ProjectLiteProducts(VisibleProducts(context).Where(p => ids.Contains(p.Id)))
+            .ToListAsync(ct);
+        return MapLiteProducts(rows);
+    }
 
-        var rows = await VisibleProducts(context)
-            .Where(p =>
+    private async Task<IReadOnlyList<Product>> SearchProductsLiteAsync(
+        string? term,
+        int take,
+        bool restrictToCurrentBranch,
+        int? categoryId,
+        bool allowEmptyTerm,
+        CancellationToken ct)
+    {
+        var needle = term?.Trim() ?? string.Empty;
+        if (!allowEmptyTerm && needle.Length == 0)
+            return [];
+
+        take = Math.Clamp(take, 1, 150);
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var query = restrictToCurrentBranch
+            ? VisibleProducts(context)
+            : context.Products.AsNoTracking();
+
+        if (categoryId is int cid)
+            query = query.Where(p => p.CategoryId == cid);
+
+        if (needle.Length > 0)
+        {
+            query = query.Where(p =>
                 p.Name.Contains(needle) ||
                 (p.Barcode != null && p.Barcode.Contains(needle)) ||
-                (p.ScientificName != null && p.ScientificName.Contains(needle)))
-            .OrderBy(p => p.Name)
-            .Take(take)
-            .Select(p => new { p.Id, p.Name, p.Barcode })
-            .ToListAsync(ct);
+                (p.ScientificName != null && p.ScientificName.Contains(needle)) ||
+                (p.VehicleType != null && p.VehicleType.Contains(needle)) ||
+                (p.ChassisNumber != null && p.ChassisNumber.Contains(needle)) ||
+                (p.PlateNumber != null && p.PlateNumber.Contains(needle)) ||
+                (p.VehicleColor != null && p.VehicleColor.Contains(needle)));
+        }
 
-        return rows.Select(p => new Product { Id = p.Id, Name = p.Name, Barcode = p.Barcode }).ToList();
+        var rows = await ProjectLiteProducts(query.OrderBy(p => p.Name).Take(take))
+            .ToListAsync(ct);
+        return MapLiteProducts(rows);
     }
+
+    private static IQueryable<LiteProductRow> ProjectLiteProducts(IQueryable<Product> query) =>
+        query.Select(p => new LiteProductRow(
+            p.Id,
+            p.Name,
+            p.Barcode,
+            p.ScientificName,
+            p.CategoryId,
+            p.Weight,
+            p.WeightUnit,
+            p.DiscountType,
+            p.DiscountValue,
+            p.DiscountExpiresAt,
+            p.VehicleType,
+            p.ChassisNumber,
+            p.CarModel,
+            p.VehicleColor,
+            p.PassengerCount,
+            p.PlateNumber,
+            p.PlateType));
+
+    private static IReadOnlyList<Product> MapLiteProducts(IEnumerable<LiteProductRow> rows) =>
+        rows.Select(p => new Product
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Barcode = p.Barcode,
+            ScientificName = p.ScientificName,
+            CategoryId = p.CategoryId,
+            Weight = p.Weight,
+            WeightUnit = p.WeightUnit,
+            DiscountType = p.DiscountType,
+            DiscountValue = p.DiscountValue,
+            DiscountExpiresAt = p.DiscountExpiresAt,
+            VehicleType = p.VehicleType,
+            ChassisNumber = p.ChassisNumber,
+            CarModel = p.CarModel,
+            VehicleColor = p.VehicleColor,
+            PassengerCount = p.PassengerCount,
+            PlateNumber = p.PlateNumber,
+            PlateType = p.PlateType
+        }).ToList();
+
+    private readonly record struct LiteProductRow(
+        int Id,
+        string Name,
+        string? Barcode,
+        string? ScientificName,
+        int CategoryId,
+        decimal Weight,
+        string? WeightUnit,
+        DiscountType DiscountType,
+        decimal DiscountValue,
+        DateTime? DiscountExpiresAt,
+        string? VehicleType,
+        string? ChassisNumber,
+        string? CarModel,
+        string? VehicleColor,
+        int? PassengerCount,
+        string? PlateNumber,
+        VehiclePlateType PlateType);
 
     public async Task<IReadOnlyList<Product>> GetVisibleIdentityAsync(CancellationToken ct = default)
     {

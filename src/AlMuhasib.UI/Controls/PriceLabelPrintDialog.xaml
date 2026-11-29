@@ -238,25 +238,11 @@
                                            FontSize="11" Margin="0,-2,0,8"
                                            Foreground="{DynamicResource HintForegroundBrush}"
                                            Visibility="{Binding IsCustomSizeSelected, Converter={StaticResource BoolVis}}"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox Grid.Column="0"
-                                              ItemsSource="{Binding PaperOptions}"
-                                              SelectedItem="{Binding SelectedPaper}"
-                                              DisplayMemberPath="DisplayName"
-                                              md:HintAssist.Hint="الورق"
-                                              Style="{StaticResource CompactCombo}" Margin="0"/>
-                                    <ComboBox Grid.Column="2"
-                                              ItemsSource="{Binding SymbologyOptions}"
-                                              SelectedItem="{Binding SelectedSymbology}"
-                                              DisplayMemberPath="DisplayName"
-                                              md:HintAssist.Hint="نوع الباركود"
-                                              Style="{StaticResource CompactCombo}" Margin="0"/>
-                                </Grid>
+                                <ComboBox ItemsSource="{Binding SymbologyOptions}"
+                                          SelectedItem="{Binding SelectedSymbology}"
+                                          DisplayMemberPath="DisplayName"
+                                          md:HintAssist.Hint="نوع الباركود"
+                                          Style="{StaticResource CompactCombo}" Margin="0"/>
                                 <TextBlock Text="{Binding BarcodeValidationMessage}"
                                            Foreground="{DynamicResource DangerBrush}"
                                            TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"/>

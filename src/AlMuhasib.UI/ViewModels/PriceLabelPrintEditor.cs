@@ -34,7 +34,6 @@ public partial class PriceLabelPrintEditor : ObservableObject
     public ObservableCollection<BarcodePriceOption> PriceOptions { get; } = [];
 
     public IReadOnlyList<BarcodeLabelSizeOption> LabelSizeOptions { get; } = BarcodeLabelSizeOption.CreateAll();
-    public IReadOnlyList<PriceLabelPaperOption> PaperOptions { get; } = PriceLabelPaperOption.CreateAll();
     public IReadOnlyList<PriceLabelSymbologyOption> SymbologyOptions { get; } = PriceLabelSymbologyOption.CreateAll();
 
     [ObservableProperty] private bool _isOpen;
@@ -65,7 +64,6 @@ public partial class PriceLabelPrintEditor : ObservableObject
     [ObservableProperty] private int _columns = 3;
     [ObservableProperty] private double _rowSpacingMm = 2;
     [ObservableProperty] private double _columnSpacingMm = 2;
-    [ObservableProperty] private PriceLabelPaperOption? _selectedPaper;
     [ObservableProperty] private PriceLabelSymbologyOption? _selectedSymbology;
     [ObservableProperty] private bool _showSkuOnLabel = true;
     [ObservableProperty] private bool _showBarcodeGraphic = true;
@@ -97,7 +95,6 @@ public partial class PriceLabelPrintEditor : ObservableObject
         _selectedLabelSize = LabelSizeOptions.FirstOrDefault(o => o.Size == BarcodeLabelSizeHelper.DefaultSize)
                              ?? LabelSizeOptions[0];
         _isCustomSizeSelected = _selectedLabelSize.IsCustom;
-        _selectedPaper = PaperOptions[0];
         _selectedSymbology = SymbologyOptions[0];
     }
 
@@ -320,7 +317,6 @@ public partial class PriceLabelPrintEditor : ObservableObject
     partial void OnColumnsChanged(int value) => RequestPreview();
     partial void OnRowSpacingMmChanged(double value) => RequestPreview();
     partial void OnColumnSpacingMmChanged(double value) => RequestPreview();
-    partial void OnSelectedPaperChanged(PriceLabelPaperOption? value) => RequestPreview();
     partial void OnSelectedSymbologyChanged(PriceLabelSymbologyOption? value) => RequestPreview();
     partial void OnShowSkuOnLabelChanged(bool value) => RequestPreview();
     partial void OnShowBarcodeGraphicChanged(bool value) => RequestPreview();
@@ -447,7 +443,6 @@ public partial class PriceLabelPrintEditor : ObservableObject
         IsCustomSizeSelected = SelectedLabelSize?.IsCustom == true;
         RowSpacingMm = design.RowSpacingMm;
         ColumnSpacingMm = design.ColumnSpacingMm;
-        SelectedPaper = PaperOptions.FirstOrDefault(o => o.Paper == design.Paper) ?? PaperOptions[0];
         SelectedSymbology = SymbologyOptions.FirstOrDefault(o => o.Symbology == design.Symbology) ?? SymbologyOptions[0];
         ShowBranchNameOnLabel = design.ShowBranchName;
         ShowProductNameOnLabel = design.ShowProductName;
@@ -477,7 +472,7 @@ public partial class PriceLabelPrintEditor : ObservableObject
             LabelHeightMm = CustomHeightMm,
             RowSpacingMm = RowSpacingMm,
             ColumnSpacingMm = ColumnSpacingMm,
-            Paper = SelectedPaper?.Paper ?? PriceLabelPaper.A4,
+            Paper = PriceLabelPaper.SingleLabel,
             Symbology = SelectedSymbology?.Symbology ?? PriceLabelSymbology.Ean13,
             ShowBranchName = ShowBranchNameOnLabel,
             ShowProductName = ShowProductNameOnLabel,

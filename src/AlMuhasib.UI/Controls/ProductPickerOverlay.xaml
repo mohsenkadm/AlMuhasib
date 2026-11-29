@@ -261,13 +261,17 @@
                                      Padding="12,8"
                                      VerticalContentAlignment="Center"
                                      Margin="0,0,0,6"/>
-                            <TextBlock Grid.Row="1"
-                                       Text="{Binding BrowseHint}"
-                                       FontSize="11"
-                                       Foreground="#607D8B"
-                                       Margin="0,0,0,6"
-                                       TextWrapping="Wrap"
-                                       Visibility="{Binding HasBrowseHint, Converter={StaticResource BoolVis}}"/>
+                            <StackPanel Grid.Row="1" Margin="0,0,0,6">
+                                <TextBlock Text="جاري التحميل…"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource HintForegroundBrush}"
+                                           Visibility="{Binding IsLoadingProducts, Converter={StaticResource BoolVis}}"/>
+                                <TextBlock Text="{Binding BrowseHint}"
+                                           FontSize="11"
+                                           Foreground="#607D8B"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding HasBrowseHint, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
                             <ScrollViewer Grid.Row="2"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled"

@@ -1,11 +1,11 @@
 ﻿{
-  "version": "1.14.55",
-  "releaseDate": "2026-11-28",
-  "downloadUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.55/AlMuhasib-1.14.55.zip",
-  "installerUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.55/Qayd-Setup-1.14.55.exe",
-  "sha256": "32B026A632160BC275B6BE760BEF3EE5C9C0B61D483B525E6EB29A6042745831",
-  "sizeBytes": 190489649,
-  "releaseNotes": "ألوان التصنيفات في الكاشير ومعاينة الطباعة وتحسين التقارير وDateRangePicker — تحديث اختياري آمن (أعمدة إضافية فقط) بدون تأثير على كونكشن العملاء الحاليين",
+  "version": "1.14.56",
+  "releaseDate": "2026-11-29",
+  "downloadUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.56/AlMuhasib-1.14.56.zip",
+  "installerUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.56/Qayd-Setup-1.14.56.exe",
+  "sha256": "2B6DEFD7CDBA4662633EE9FE8CECAE547B42C3482212DA1B13EF0B0F4B7DBC89",
+  "sizeBytes": 190517977,
+  "releaseNotes": "تحسين اختيار الأصناف وتقارير الصلاحية والحركة وملصقات الأسعار — تحديث اختياري آمن بدون ترحيلات وبدون تأثير على كونكشن العملاء الحاليين",
   "isMandatory": false,
   "minSupportedVersion": "1.0.0"
 }

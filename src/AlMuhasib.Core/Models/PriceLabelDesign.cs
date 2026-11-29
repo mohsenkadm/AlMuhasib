@@ -20,7 +20,7 @@ public sealed class PriceLabelDesign
     public double LabelHeightMm { get; set; } = 30;
     public double RowSpacingMm { get; set; } = 2;
     public double ColumnSpacingMm { get; set; } = 2;
-    public PriceLabelPaper Paper { get; set; } = PriceLabelPaper.A4;
+    public PriceLabelPaper Paper { get; set; } = PriceLabelPaper.SingleLabel;
     public bool ShowBranchName { get; set; }
     public bool ShowProductName { get; set; } = true;
     public bool ShowPrice { get; set; } = true;
@@ -76,8 +76,7 @@ public sealed class PriceLabelDesign
         var maxBarcodeMm = Math.Min(25, Math.Max(6, LabelHeightMm - 2));
         BarcodeHeightMm = Clamp(BarcodeHeightMm, 6, maxBarcodeMm);
         TaxPercent = Clamp(TaxPercent, 0, 100);
-        if (!Enum.IsDefined(Paper))
-            Paper = PriceLabelPaper.A4;
+        Paper = PriceLabelPaper.SingleLabel;
         if (!Enum.IsDefined(Symbology))
             Symbology = PriceLabelSymbology.Ean13;
     }

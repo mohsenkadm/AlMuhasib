@@ -12,12 +12,20 @@ namespace AlMuhasib.UI.ViewModels;
 
 public partial class ExpiryReportViewModel : ReportViewModelBase
 {
+    private readonly IProductService _productService;
+    private System.Timers.Timer? _productSearchTimer;
+    private CancellationTokenSource? _productSearchCts;
+    private bool _suppressProductQuery;
+    private string? _selectedProductName;
+
     [ObservableProperty] private string _expiredCount = "0";
     [ObservableProperty] private string _criticalCount = "0";
     [ObservableProperty] private string _warningCount = "0";
     [ObservableProperty] private string _affectedQuantity = "0";
     [ObservableProperty] private int? _selectedWarehouseId;
     [ObservableProperty] private int? _selectedProductId;
+    [ObservableProperty] private string _productQuery = string.Empty;
+    [ObservableProperty] private bool _isProductPopupOpen;
     [ObservableProperty] private string _productSearch = string.Empty;
     [ObservableProperty] private DateTime? _expiryFrom;
     [ObservableProperty] private DateTime? _expiryTo;
@@ -25,7 +33,7 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
     [ObservableProperty] private bool _hideZeroQuantity = true;
 
     public ObservableCollection<Warehouse> Warehouses { get; } = [];
-    public ObservableCollection<Product> Products { get; } = [];
+    public ObservableCollection<Product> ProductSuggestions { get; } = [];
 
     public List<ExpiryFilterItem> Filters { get; } =
     [
@@ -43,9 +51,11 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
         IReportService reportService,
         IUnitOfWork unitOfWork,
         IExportService exportService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IProductService productService)
         : base(reportService, unitOfWork, exportService, currentUserService)
     {
+        _productService = productService;
         PageTitle = "تقرير الصلاحية";
     }
 
@@ -54,9 +64,84 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
         LoadPermissions(_currentUserService, "Reports");
         foreach (var w in await _unitOfWork.Warehouses.GetAllAsync())
             Warehouses.Add(w);
-        foreach (var p in (await _unitOfWork.Products.GetAllAsync()).OrderBy(x => x.Name))
-            Products.Add(p);
         await LoadDataAsync();
+    }
+
+    partial void OnProductQueryChanged(string value)
+    {
+        if (_suppressProductQuery)
+            return;
+
+        var term = value?.Trim() ?? string.Empty;
+        if (_selectedProductName is not null &&
+            string.Equals(_selectedProductName, term, StringComparison.OrdinalIgnoreCase))
+        {
+            IsProductPopupOpen = false;
+            return;
+        }
+
+        SelectedProductId = null;
+        _selectedProductName = null;
+        ScheduleProductSearch(term);
+    }
+
+    private void ScheduleProductSearch(string term)
+    {
+        _productSearchTimer?.Stop();
+        _productSearchTimer?.Dispose();
+        _productSearchCts?.Cancel();
+
+        if (term.Length == 0)
+        {
+            ProductSuggestions.Clear();
+            IsProductPopupOpen = false;
+            return;
+        }
+
+        _productSearchTimer = new System.Timers.Timer(180);
+        _productSearchTimer.AutoReset = false;
+        _productSearchTimer.Elapsed += async (_, _) =>
+        {
+            _productSearchTimer?.Stop();
+            await Application.Current.Dispatcher.InvokeAsync(() => SearchProductsAsync(term));
+        };
+        _productSearchTimer.Start();
+    }
+
+    private async Task SearchProductsAsync(string term)
+    {
+        _productSearchCts?.Cancel();
+        _productSearchCts?.Dispose();
+        _productSearchCts = new CancellationTokenSource();
+        var token = _productSearchCts.Token;
+        try
+        {
+            var results = await _productService.SearchCatalogLiteAsync(term, 30, token);
+            if (token.IsCancellationRequested || !string.Equals(ProductQuery?.Trim(), term, StringComparison.Ordinal))
+                return;
+
+            ProductSuggestions.Clear();
+            foreach (var product in results)
+                ProductSuggestions.Add(product);
+            IsProductPopupOpen = ProductSuggestions.Count > 0;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void ChooseProduct(Product? product)
+    {
+        if (product is null)
+            return;
+
+        _suppressProductQuery = true;
+        SelectedProductId = product.Id;
+        _selectedProductName = product.Name;
+        ProductQuery = product.Name;
+        _suppressProductQuery = false;
+        IsProductPopupOpen = false;
     }
 
     [RelayCommand]
@@ -65,6 +150,12 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
         try
         {
             IsBusy = true;
+            if (string.IsNullOrWhiteSpace(ProductQuery))
+            {
+                SelectedProductId = null;
+                _selectedProductName = null;
+            }
+
             var result = await _reportService.GetExpiryReportAsync(
                 SelectedWarehouseId,
                 SelectedProductId,
@@ -131,9 +222,7 @@ public partial class ExpiryReportViewModel : ReportViewModelBase
         var warehouse = SelectedWarehouseId is null
             ? "الكل"
             : Warehouses.FirstOrDefault(w => w.Id == SelectedWarehouseId)?.Name ?? "—";
-        var product = SelectedProductId is null
-            ? "الكل"
-            : Products.FirstOrDefault(p => p.Id == SelectedProductId)?.Name ?? "—";
+        var product = string.IsNullOrWhiteSpace(_selectedProductName) ? "الكل" : _selectedProductName;
         var filter = Filters.FirstOrDefault(f => f.Value == SelectedFilter)?.Label ?? "الكل";
 
         await PrintCardStyleAsync(new CardStyleReportPrintModel

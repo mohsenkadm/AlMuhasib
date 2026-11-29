@@ -69,6 +69,22 @@ public interface IProductService
     /// <summary>بحث خفيف بالاسم أو الباركود ضمن الفرع الحالي، بعدد محدود وبدون تحميل الكتالوج.</summary>
     Task<IReadOnlyList<Product>> SearchVisibleLiteAsync(string term, int take = 30, CancellationToken ct = default);
 
+    /// <summary>بحث خفيف على كل المنتجات دون قيد الفرع، بعدد محدود.</summary>
+    Task<IReadOnlyList<Product>> SearchCatalogLiteAsync(string term, int take = 30, CancellationToken ct = default);
+
+    /// <summary>
+    /// تصفح/بحث خفيف للمنتجات الظاهرة (منتقي الفواتير).
+    /// term فارغ = أول take؛ categoryId يصفّي صنفاً واحداً.
+    /// </summary>
+    Task<IReadOnlyList<Product>> BrowseVisibleLiteAsync(
+        string? term = null,
+        int take = 80,
+        int? categoryId = null,
+        CancellationToken ct = default);
+
+    /// <summary>جلب منتجات ظاهرة بمعرّفات محددة دون تحميل الكتالوج.</summary>
+    Task<IReadOnlyList<Product>> GetVisibleByIdsAsync(IEnumerable<int> productIds, CancellationToken ct = default);
+
     /// <summary>معرّف واسم وباركود المنتجات الظاهرة. للاستيراد فقط، وليس لربطها بواجهة.</summary>
     Task<IReadOnlyList<Product>> GetVisibleIdentityAsync(CancellationToken ct = default);
 

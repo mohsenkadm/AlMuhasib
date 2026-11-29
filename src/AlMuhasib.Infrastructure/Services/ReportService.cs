@@ -3185,90 +3185,128 @@ public partial class ReportService : IReportService
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
-        var itemsQ = context.InvoiceItems.AsNoTracking()
-            .Include(ii => ii.Product)
-            .Where(ii => ii.ProductId != null && ii.Product != null);
-
-        if (productId.HasValue)
-            itemsQ = itemsQ.Where(ii => ii.ProductId == productId);
-
-        var query =
-            from ii in itemsQ
+        var movements =
+            from ii in context.InvoiceItems.AsNoTracking()
             join inv in context.Invoices.AsNoTracking() on ii.InvoiceId equals inv.Id
+            where ii.ProductId != null && ii.Product != null
             where inv.InvoiceType == InvoiceType.Purchase
                   || inv.InvoiceType == InvoiceType.PurchaseReturn
                   || inv.InvoiceType == InvoiceType.Sale
                   || inv.InvoiceType == InvoiceType.Installment
                   || inv.InvoiceType == InvoiceType.SaleReturn
                   || inv.InvoiceType == InvoiceType.Damage
-            select new { ii, inv };
+            select new
+            {
+                ProductId = ii.ProductId!.Value,
+                ii.Quantity,
+                inv.InvoiceType,
+                inv.Date,
+                inv.WarehouseId
+            };
 
+        if (productId.HasValue)
+            movements = movements.Where(x => x.ProductId == productId.Value);
         if (from.HasValue)
-            query = query.Where(x => x.inv.Date >= from.Value);
+            movements = movements.Where(x => x.Date >= from.Value);
         if (to.HasValue)
-            query = query.Where(x => x.inv.Date < EndOfDay(to));
+            movements = movements.Where(x => x.Date < EndOfDay(to));
         if (warehouseId.HasValue)
-            query = query.Where(x => x.inv.WarehouseId == warehouseId);
+            movements = movements.Where(x => x.WarehouseId == warehouseId.Value);
 
-        var raw = await query.ToListAsync();
+        var movementSums = await movements
+            .GroupBy(x => new { x.ProductId, x.InvoiceType })
+            .Select(g => new
+            {
+                g.Key.ProductId,
+                g.Key.InvoiceType,
+                Qty = g.Sum(x => x.Quantity),
+                AbsQty = g.Sum(x => x.Quantity < 0 ? -x.Quantity : x.Quantity)
+            })
+            .ToListAsync();
 
-        var stockQ = context.WarehouseStocks.AsNoTracking()
+        var totals = new Dictionary<int, (decimal In, decimal Out)>();
+        foreach (var row in movementSums)
+        {
+            totals.TryGetValue(row.ProductId, out var current);
+            var qtyIn = current.In;
+            var qtyOut = current.Out;
+            switch (row.InvoiceType)
+            {
+                case InvoiceType.Purchase:
+                    qtyIn += row.Qty;
+                    break;
+                case InvoiceType.PurchaseReturn:
+                    qtyIn -= row.AbsQty;
+                    break;
+                case InvoiceType.Sale:
+                case InvoiceType.Installment:
+                case InvoiceType.Damage:
+                    qtyOut += row.Qty;
+                    break;
+                case InvoiceType.SaleReturn:
+                    qtyOut -= row.AbsQty;
+                    break;
+            }
+
+            totals[row.ProductId] = (qtyIn, qtyOut);
+        }
+
+        var openingQuery = context.WarehouseStocks.AsNoTracking()
             .Where(ws => ws.Product != null);
         if (productId.HasValue)
-            stockQ = stockQ.Where(ws => ws.ProductId == productId.Value);
+            openingQuery = openingQuery.Where(ws => ws.ProductId == productId.Value);
         if (warehouseId.HasValue)
-            stockQ = stockQ.Where(ws => ws.WarehouseId == warehouseId.Value);
-        var openingByProduct = await stockQ
+            openingQuery = openingQuery.Where(ws => ws.WarehouseId == warehouseId.Value);
+
+        var openings = await openingQuery
             .GroupBy(ws => ws.ProductId)
             .Select(g => new { ProductId = g.Key, Opening = g.Sum(x => x.OpeningQuantity) })
+            .Where(x => x.Opening != 0)
             .ToListAsync();
-        var openingMap = openingByProduct.ToDictionary(x => x.ProductId, x => x.Opening);
 
-        var productIds = raw.Select(x => x.ii.ProductId!.Value)
-            .Concat(openingMap.Keys)
-            .Distinct()
-            .ToList();
+        foreach (var opening in openings)
+        {
+            totals.TryGetValue(opening.ProductId, out var current);
+            totals[opening.ProductId] = (current.In + opening.Opening, current.Out);
+        }
 
-        var productNames = await context.Products.AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, p => p.Name);
-
-        var grouped = productIds
-            .Select(pid =>
+        var rows = totals
+            .Where(x => x.Value.In != 0 || x.Value.Out != 0)
+            .Select(x => new ProductMovementRow
             {
-                var items = raw.Where(x => x.ii.ProductId == pid).ToList();
-                decimal qtyIn = items
-                    .Where(x => x.inv.InvoiceType == InvoiceType.Purchase)
-                    .Sum(x => x.ii.Quantity)
-                    - items
-                    .Where(x => x.inv.InvoiceType == InvoiceType.PurchaseReturn)
-                    .Sum(x => Math.Abs(x.ii.Quantity));
-                decimal qtyOut = items
-                    .Where(x => x.inv.InvoiceType is InvoiceType.Sale or InvoiceType.Installment or InvoiceType.Damage)
-                    .Sum(x => x.ii.Quantity)
-                    - items
-                    .Where(x => x.inv.InvoiceType == InvoiceType.SaleReturn)
-                    .Sum(x => Math.Abs(x.ii.Quantity));
-                var opening = openingMap.GetValueOrDefault(pid);
-                qtyIn += opening;
-                return new ProductMovementRow
-                {
-                    ProductId = pid,
-                    ProductName = productNames.GetValueOrDefault(pid) ?? $"#{pid}",
-                    QuantityIn = qtyIn,
-                    QuantityOut = qtyOut
-                };
+                ProductId = x.Key,
+                QuantityIn = x.Value.In,
+                QuantityOut = x.Value.Out
             })
-            .Where(r => r.QuantityIn != 0 || r.QuantityOut != 0)
             .OrderByDescending(r => r.QuantityOut + r.QuantityIn)
             .ToList();
 
+        if (rows.Count > 0)
+        {
+            var names = new Dictionary<int, string>();
+            var ids = rows.Select(r => r.ProductId).ToList();
+            const int chunkSize = 800;
+            for (var offset = 0; offset < ids.Count; offset += chunkSize)
+            {
+                var chunk = ids.Skip(offset).Take(chunkSize).ToList();
+                var part = await context.Products.AsNoTracking()
+                    .Where(p => chunk.Contains(p.Id))
+                    .Select(p => new { p.Id, p.Name })
+                    .ToListAsync();
+                foreach (var product in part)
+                    names[product.Id] = product.Name;
+            }
+
+            foreach (var row in rows)
+                row.ProductName = names.GetValueOrDefault(row.ProductId) ?? $"#{row.ProductId}";
+        }
+
         return new ProductMovementReportResult
         {
-            TotalQuantityIn = grouped.Sum(r => r.QuantityIn),
-            TotalQuantityOut = grouped.Sum(r => r.QuantityOut),
-            ProductCount = grouped.Count,
-            Rows = grouped
+            TotalQuantityIn = rows.Sum(r => r.QuantityIn),
+            TotalQuantityOut = rows.Sum(r => r.QuantityOut),
+            ProductCount = rows.Count,
+            Rows = rows
         };
     }
 
@@ -3488,10 +3526,7 @@ public partial class ReportService : IReportService
         var criticalCutoff = today.AddDays(criticalDays);
         var warningCutoff = today.AddDays(warningDays);
 
-        var q = context.ProductBatches.AsNoTracking()
-            .Include(b => b.Product)
-            .Include(b => b.Warehouse)
-            .AsQueryable();
+        var q = context.ProductBatches.AsNoTracking().AsQueryable();
 
         if (hideZeroQuantity)
             q = q.Where(b => b.Quantity > 0);
@@ -3518,15 +3553,39 @@ public partial class ReportService : IReportService
         if (expiryTo.HasValue)
             q = q.Where(b => b.ExpiryDate != null && b.ExpiryDate <= expiryTo.Value.Date);
 
-        var batches = await q.ToListAsync();
-        var rows = new List<ExpiryReportRow>();
+        q = statusFilter switch
+        {
+            ExpiryStatusFilter.Expired => q.Where(b => b.ExpiryDate != null && b.ExpiryDate.Value.Date < today),
+            ExpiryStatusFilter.Within30Days => q.Where(b =>
+                b.ExpiryDate != null && b.ExpiryDate.Value.Date >= today && b.ExpiryDate.Value.Date <= criticalCutoff),
+            ExpiryStatusFilter.Within90Days => q.Where(b =>
+                b.ExpiryDate != null && b.ExpiryDate.Value.Date >= today && b.ExpiryDate.Value.Date <= warningCutoff),
+            ExpiryStatusFilter.Valid => q.Where(b =>
+                b.ExpiryDate == null || b.ExpiryDate.Value.Date > warningCutoff),
+            _ => q
+        };
 
+        var batches = await q
+            .OrderBy(b => b.ExpiryDate == null)
+            .ThenBy(b => b.ExpiryDate)
+            .ThenBy(b => b.Product != null ? b.Product.Name : "")
+            .ThenBy(b => b.BatchNumber)
+            .Select(b => new
+            {
+                b.ProductId,
+                ProductName = b.Product != null ? b.Product.Name : null,
+                ProductBarcode = b.Product != null ? b.Product.Barcode : null,
+                WarehouseName = b.Warehouse != null ? b.Warehouse.Name : null,
+                b.BatchNumber,
+                b.ExpiryDate,
+                b.Quantity
+            })
+            .ToListAsync();
+
+        var rows = new List<ExpiryReportRow>(batches.Count);
         foreach (var batch in batches)
         {
             var status = ResolveExpiryStatus(batch.ExpiryDate, today, criticalCutoff, warningCutoff);
-            if (!MatchesExpiryFilter(status, statusFilter))
-                continue;
-
             int? daysRemaining = batch.ExpiryDate.HasValue
                 ? (batch.ExpiryDate.Value.Date - today).Days
                 : null;
@@ -3534,9 +3593,9 @@ public partial class ReportService : IReportService
             rows.Add(new ExpiryReportRow
             {
                 ProductId = batch.ProductId,
-                ProductName = batch.Product?.Name ?? "—",
-                ProductBarcode = batch.Product?.Barcode,
-                WarehouseName = batch.Warehouse?.Name ?? "—",
+                ProductName = batch.ProductName ?? "—",
+                ProductBarcode = batch.ProductBarcode,
+                WarehouseName = batch.WarehouseName ?? "—",
                 BatchNumber = batch.BatchNumber,
                 ExpiryDate = batch.ExpiryDate,
                 Quantity = batch.Quantity,
@@ -3544,12 +3603,6 @@ public partial class ReportService : IReportService
                 Status = status
             });
         }
-
-        rows = rows
-            .OrderBy(r => r.ExpiryDate ?? DateTime.MaxValue)
-            .ThenBy(r => r.ProductName)
-            .ThenBy(r => r.BatchNumber)
-            .ToList();
 
         var expired = rows.Where(r => r.Status == ExpiryBatchStatus.Expired).ToList();
         var critical = rows.Where(r => r.Status == ExpiryBatchStatus.Critical).ToList();
@@ -3585,16 +3638,6 @@ public partial class ReportService : IReportService
             return ExpiryBatchStatus.Warning;
         return ExpiryBatchStatus.Valid;
     }
-
-    private static bool MatchesExpiryFilter(ExpiryBatchStatus status, ExpiryStatusFilter filter) => filter switch
-    {
-        ExpiryStatusFilter.Expired => status == ExpiryBatchStatus.Expired,
-        ExpiryStatusFilter.Within30Days => status == ExpiryBatchStatus.Critical,
-        ExpiryStatusFilter.Within90Days =>
-            status is ExpiryBatchStatus.Critical or ExpiryBatchStatus.Warning,
-        ExpiryStatusFilter.Valid => status is ExpiryBatchStatus.Valid or ExpiryBatchStatus.NoExpiry,
-        _ => true
-    };
 
     private static InventoryReplenishmentRow? BuildReplenishmentRow(
         int productId,

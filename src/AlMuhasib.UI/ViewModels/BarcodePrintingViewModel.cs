@@ -277,15 +277,6 @@ public partial class BarcodePrintingViewModel : PagedViewModelBase
 
 }
 
-public sealed record PriceLabelPaperOption(PriceLabelPaper Paper, string DisplayName)
-{
-    public static IReadOnlyList<PriceLabelPaperOption> CreateAll() =>
-    [
-        new(PriceLabelPaper.A4, "A4"),
-        new(PriceLabelPaper.SingleLabel, "ملصق مفرد")
-    ];
-}
-
 public sealed record PriceLabelSymbologyOption(PriceLabelSymbology Symbology, string DisplayName)
 {
     public static IReadOnlyList<PriceLabelSymbologyOption> CreateAll() =>

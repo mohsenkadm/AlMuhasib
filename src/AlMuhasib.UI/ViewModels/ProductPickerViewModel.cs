@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
@@ -72,8 +73,8 @@ public partial class ProductPickerDisplayItem : ObservableObject
 
 public partial class ProductPickerViewModel : ObservableObject
 {
-    private const int MaxBrowseProducts = 120;
-    private const int MaxSearchProducts = 150;
+    private const int MaxBrowseProducts = 80;
+    private const int MaxSearchProducts = 100;
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductService? _productService;
@@ -82,15 +83,21 @@ public partial class ProductPickerViewModel : ObservableObject
     private readonly bool _pricingEnabled;
     private readonly Dictionary<int, decimal> _quantities = new();
     private readonly Dictionary<int, int> _selectedPricingTypeIds = new();
-    private List<Product> _allProducts = [];
+    private readonly Dictionary<int, Product> _productCache = new();
+    private readonly Dictionary<(int? CategoryId, string Term), IReadOnlyList<Product>> _browseCache = new();
     private List<Category> _categories = [];
     private Dictionary<int, string> _categoryNames = [];
-    private Dictionary<int, decimal> _stockByProduct = [];
-    private Dictionary<int, List<WarehouseStockChip>> _stocksByProduct = [];
-    private Dictionary<int, decimal> _suggestedPrices = [];
-    private Dictionary<int, List<ProductPricingOption>> _pricesByProduct = [];
+    private Dictionary<int, string>? _warehouseNames;
+    private readonly Dictionary<int, decimal> _stockByProduct = new();
+    private readonly Dictionary<int, List<WarehouseStockChip>> _stocksByProduct = new();
+    private readonly Dictionary<int, decimal> _suggestedPrices = new();
+    private readonly Dictionary<int, List<ProductPricingOption>> _pricesByProduct = new();
     private int? _warehouseId;
     private InvoicePickerMode _mode;
+    private System.Timers.Timer? _searchTimer;
+    private CancellationTokenSource? _loadCts;
+    private bool _suppressReload;
+    private int _loadGeneration;
 
     public ObservableCollection<Category> Categories { get; } = [];
     public ObservableCollection<ProductPickerDisplayItem> DisplayProducts { get; } = [];
@@ -117,6 +124,9 @@ public partial class ProductPickerViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isPricingMode;
+
+    [ObservableProperty]
+    private bool _isLoadingProducts;
 
     private AccountingCurrency _documentCurrency = AccountingCurrency.IQD;
 
@@ -159,6 +169,14 @@ public partial class ProductPickerViewModel : ObservableObject
         _quantities.Clear();
         _selectedPricingTypeIds.Clear();
         _pricesByProduct.Clear();
+        _productCache.Clear();
+        _browseCache.Clear();
+        _stockByProduct.Clear();
+        _stocksByProduct.Clear();
+        _suggestedPrices.Clear();
+        _warehouseNames = null;
+
+        _suppressReload = true;
         SearchText = string.Empty;
         BrowseHint = string.Empty;
         IsAllCategoriesSelected = false;
@@ -171,22 +189,11 @@ public partial class ProductPickerViewModel : ObservableObject
         foreach (var c in _categories)
             Categories.Add(c);
 
-        var source = _productService is not null
-            ? await _productService.GetVisibleInCurrentBranchAsync()
-            : await _unitOfWork.Products.GetAllAsync();
-        _allProducts = ProductSearchHelper.ActiveOnly(source)
-            .OrderBy(p => p.Name)
-            .ToList();
-
         SelectedCategory = _categories.FirstOrDefault();
+        _suppressReload = false;
 
-        await LoadStockAsync();
-        _suggestedPrices.Clear();
-        _pricesByProduct.Clear();
-
-        RefreshDisplayProducts();
+        await ReloadDisplayAsync();
         UpdateSummary();
-        _ = LoadPricesForDisplayedProductsAsync();
     }
 
     /// <summary>يملأ كميات المنتقي من بنود الفاتورة الحالية.</summary>
@@ -198,6 +205,8 @@ public partial class ProductPickerViewModel : ObservableObject
             _quantities[id] = _quantities.GetValueOrDefault(id) + Math.Abs(row.Quantity);
             if (row.PricingTypeId is int pricingTypeId)
                 _selectedPricingTypeIds[id] = pricingTypeId;
+            if (row.SelectedProduct is Product product)
+                _productCache[product.Id] = product;
         }
 
         foreach (var productId in _quantities.Keys.ToList())
@@ -207,15 +216,19 @@ public partial class ProductPickerViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value)
     {
-        RefreshDisplayProducts();
-        _ = LoadPricesForDisplayedProductsAsync();
+        if (_suppressReload)
+            return;
+        ScheduleReload();
     }
 
     partial void OnSelectedCategoryChanged(Category? value)
     {
         IsAllCategoriesSelected = value is null;
-        RefreshDisplayProducts();
-        _ = LoadPricesForDisplayedProductsAsync();
+        if (_suppressReload)
+            return;
+
+        // التنقل بين الأصناف فوري من الكاش إن وُجد، وإلا جلب خفيف للصنف فقط
+        _ = ReloadDisplayAsync();
     }
 
     [RelayCommand]
@@ -230,6 +243,7 @@ public partial class ProductPickerViewModel : ObservableObject
     {
         if (item is null) return;
         EnsurePricingSelection(item);
+        _productCache[item.ProductId] = item.Product;
         var current = _quantities.GetValueOrDefault(item.ProductId);
         _quantities[item.ProductId] = current + 1;
         if (item.SelectedPricingOption is not null)
@@ -264,6 +278,7 @@ public partial class ProductPickerViewModel : ObservableObject
     [RelayCommand]
     private async Task ConfirmAsync()
     {
+        await EnsureSelectedProductsCachedAsync();
         await EnsureSuggestedPricesForSelectionAsync();
         Confirmed?.Invoke();
     }
@@ -279,8 +294,7 @@ public partial class ProductPickerViewModel : ObservableObject
             if (qty <= 0)
                 continue;
 
-            var product = _allProducts.FirstOrDefault(p => p.Id == productId);
-            if (product is null)
+            if (!_productCache.TryGetValue(productId, out var product))
                 continue;
 
             int? pricingTypeId = null;
@@ -320,44 +334,190 @@ public partial class ProductPickerViewModel : ObservableObject
             item.SelectedPricingOption = item.PricingOptions[0];
     }
 
-    private async Task LoadStockAsync()
+    private void ScheduleReload()
     {
-        _stockByProduct.Clear();
-        _stocksByProduct.Clear();
-        var warehouses = (await _unitOfWork.Warehouses.GetAllAsync())
+        _searchTimer?.Stop();
+        _searchTimer?.Dispose();
+        _loadCts?.Cancel();
+
+        _searchTimer = new System.Timers.Timer(160);
+        _searchTimer.AutoReset = false;
+        _searchTimer.Elapsed += async (_, _) =>
+        {
+            _searchTimer?.Stop();
+            await Application.Current.Dispatcher.InvokeAsync(() => ReloadDisplayAsync());
+        };
+        _searchTimer.Start();
+    }
+
+    private async Task ReloadDisplayAsync()
+    {
+        var generation = ++_loadGeneration;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = new CancellationTokenSource();
+        var token = _loadCts.Token;
+
+        var term = SearchText?.Trim() ?? string.Empty;
+        var isSearching = term.Length > 0;
+        var take = isSearching ? MaxSearchProducts : MaxBrowseProducts;
+        var categoryId = isSearching ? null : SelectedCategory?.Id;
+        var cacheKey = (categoryId, isSearching ? term.ToLowerInvariant() : string.Empty);
+
+        try
+        {
+            IReadOnlyList<Product> products;
+            if (_browseCache.TryGetValue(cacheKey, out var cached))
+            {
+                products = cached;
+            }
+            else
+            {
+                IsLoadingProducts = true;
+                if (_productService is not null)
+                {
+                    products = await _productService.BrowseVisibleLiteAsync(
+                        isSearching ? term : null,
+                        take,
+                        categoryId,
+                        token);
+                }
+                else
+                {
+                    var source = await _unitOfWork.Products.GetAllAsync();
+                    IEnumerable<Product> query = ProductSearchHelper.ActiveOnly(source);
+                    if (isSearching)
+                        query = query.Where(p => ProductSearchHelper.Matches(p, term));
+                    else if (SelectedCategory is not null)
+                        query = query.Where(p => p.CategoryId == SelectedCategory.Id);
+                    products = query.OrderBy(p => p.Name).Take(take).ToList();
+                }
+
+                if (token.IsCancellationRequested || generation != _loadGeneration)
+                    return;
+
+                _browseCache[cacheKey] = products;
+            }
+
+            if (token.IsCancellationRequested || generation != _loadGeneration)
+                return;
+
+            foreach (var product in products)
+                _productCache[product.Id] = product;
+
+            await LoadStockForProductsAsync(products.Select(p => p.Id).ToList());
+            if (token.IsCancellationRequested || generation != _loadGeneration)
+                return;
+
+            BrowseHint = products.Count >= take
+                ? $"يعرض أول {products.Count} — {(isSearching ? "ضيّق البحث" : "ابحث أو بدّل الصنف")}"
+                : isSearching && products.Count == 0
+                    ? "لا توجد مواد مطابقة"
+                    : string.Empty;
+            OnPropertyChanged(nameof(HasBrowseHint));
+
+            ApplyDisplayProducts(products, term);
+            await LoadPricesForDisplayedProductsAsync();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (generation == _loadGeneration)
+                IsLoadingProducts = false;
+        }
+    }
+
+    private void ApplyDisplayProducts(IReadOnlyList<Product> products, string term)
+    {
+        DisplayProducts.Clear();
+        foreach (var product in products)
+        {
+            var catName = _categoryNames.GetValueOrDefault(product.CategoryId, "—");
+            var item = new ProductPickerDisplayItem(product, catName)
+            {
+                Quantity = _quantities.GetValueOrDefault(product.Id),
+                StockLabel = FormatStock(product.Id),
+                PricingEnabled = _pricingEnabled,
+                SearchTerm = term
+            };
+
+            if (_stocksByProduct.TryGetValue(product.Id, out var chips))
+            {
+                foreach (var chip in chips)
+                    item.WarehouseStocks.Add(chip);
+            }
+
+            if (_pricesByProduct.TryGetValue(product.Id, out var options))
+            {
+                foreach (var option in options)
+                    item.PricingOptions.Add(option);
+
+                var selectedId = _selectedPricingTypeIds.GetValueOrDefault(product.Id);
+                item.SelectedPricingOption = options.FirstOrDefault(o => o.PricingTypeId == selectedId)
+                                            ?? options.FirstOrDefault();
+            }
+
+            item.PricingSelectionChanged += OnPricingSelectionChanged;
+            DisplayProducts.Add(item);
+        }
+    }
+
+    private async Task LoadStockForProductsAsync(IReadOnlyCollection<int> productIds)
+    {
+        var missing = productIds.Where(id => !_stocksByProduct.ContainsKey(id)).ToList();
+        if (missing.Count == 0)
+            return;
+
+        _warehouseNames ??= (await _unitOfWork.Warehouses.GetAllAsync())
             .ToDictionary(w => w.Id, w => w.Name);
-        var stocks = await _unitOfWork.WarehouseStocks.FindAsync(_ => true);
+
+        var stocks = await _unitOfWork.WarehouseStocks.FindAsync(s => missing.Contains(s.ProductId));
+
+        foreach (var id in missing)
+        {
+            _stocksByProduct[id] = [];
+            _stockByProduct[id] = 0;
+        }
+
         foreach (var group in stocks.GroupBy(s => s.ProductId))
         {
             _stocksByProduct[group.Key] = group
-                .Where(s => warehouses.ContainsKey(s.WarehouseId))
-                .OrderBy(s => warehouses[s.WarehouseId])
+                .Where(s => _warehouseNames.ContainsKey(s.WarehouseId))
+                .OrderBy(s => _warehouseNames[s.WarehouseId])
                 .Select(s => new WarehouseStockChip
                 {
-                    WarehouseName = warehouses[s.WarehouseId],
+                    WarehouseName = _warehouseNames[s.WarehouseId],
                     Quantity = s.Quantity
                 })
                 .ToList();
 
             _stockByProduct[group.Key] = _warehouseId is int wid
-                ? group.Where(s => s.WarehouseId == wid && warehouses.ContainsKey(s.WarehouseId)).Sum(s => s.Quantity)
-                : group.Where(s => warehouses.ContainsKey(s.WarehouseId)).Sum(s => s.Quantity);
+                ? group.Where(s => s.WarehouseId == wid && _warehouseNames.ContainsKey(s.WarehouseId)).Sum(s => s.Quantity)
+                : group.Where(s => _warehouseNames.ContainsKey(s.WarehouseId)).Sum(s => s.Quantity);
         }
     }
 
     private async Task LoadSuggestedPricesAsync(InvoicePickerMode mode)
     {
-        _suggestedPrices.Clear();
+        var missing = _quantities.Keys.Where(id => !_suggestedPrices.ContainsKey(id)).ToList();
+        if (missing.Count == 0)
+            return;
+
         if (mode == InvoicePickerMode.Purchase)
         {
-            var stocks = await _unitOfWork.WarehouseStocks.FindAsync(_ => true);
-            var purchases = (await _unitOfWork.InvoiceItems.FindAsync(i => i.ProductId != null)).ToList();
+            var stocks = await _unitOfWork.WarehouseStocks.FindAsync(s => missing.Contains(s.ProductId));
+            var purchases = (await _unitOfWork.InvoiceItems.FindAsync(
+                i => i.ProductId != null && missing.Contains(i.ProductId.Value))).ToList();
             var purchaseInvoices = (await _unitOfWork.Invoices.FindAsync(i => i.InvoiceType == InvoiceType.Purchase))
                 .Select(i => i.Id)
                 .ToHashSet();
-            var purchaseItems = purchases.Where(i => i.ProductId is not null && purchaseInvoices.Contains(i.InvoiceId)).ToList();
+            var purchaseItems = purchases
+                .Where(i => i.ProductId is not null && purchaseInvoices.Contains(i.InvoiceId))
+                .ToList();
 
-            foreach (var productId in _quantities.Keys)
+            foreach (var productId in missing)
             {
                 _suggestedPrices[productId] = Math.Round(
                     ProductCostHelper.ComputeAverageUnitCostForProduct(purchaseItems, stocks, productId), 0);
@@ -366,8 +526,9 @@ public partial class ProductPickerViewModel : ObservableObject
             return;
         }
 
-        var saleItems = (await _unitOfWork.InvoiceItems.FindAsync(i => i.ProductId != null)).ToList();
-        foreach (var productId in _quantities.Keys)
+        var saleItems = (await _unitOfWork.InvoiceItems.FindAsync(
+            i => i.ProductId != null && missing.Contains(i.ProductId.Value))).ToList();
+        foreach (var productId in missing)
         {
             var lastSale = saleItems
                 .Where(i => i.ProductId == productId && i.UnitPrice > 0)
@@ -421,6 +582,16 @@ public partial class ProductPickerViewModel : ObservableObject
         }
     }
 
+    private async Task EnsureSelectedProductsCachedAsync()
+    {
+        var missingIds = _quantities.Keys.Where(id => !_productCache.ContainsKey(id)).ToList();
+        if (missingIds.Count == 0 || _productService is null)
+            return;
+
+        foreach (var product in await _productService.GetVisibleByIdsAsync(missingIds))
+            _productCache[product.Id] = product;
+    }
+
     private async Task EnsureSuggestedPricesForSelectionAsync()
     {
         var missing = _quantities.Keys.Where(id => !_suggestedPrices.ContainsKey(id)).ToList();
@@ -428,67 +599,6 @@ public partial class ProductPickerViewModel : ObservableObject
             return;
 
         await LoadSuggestedPricesAsync(_mode);
-    }
-
-    private void RefreshDisplayProducts()
-    {
-        var term = SearchText?.Trim() ?? string.Empty;
-        IEnumerable<Product> query = _allProducts;
-        var isSearching = !string.IsNullOrWhiteSpace(term);
-
-        if (isSearching)
-        {
-            query = query.Where(p => ProductSearchHelper.Matches(p, term));
-        }
-        else if (SelectedCategory is not null)
-        {
-            query = query.Where(p => p.CategoryId == SelectedCategory.Id);
-        }
-
-        var ordered = query.OrderBy(p => p.Name).ToList();
-        var totalMatches = ordered.Count;
-        var take = isSearching ? MaxSearchProducts : MaxBrowseProducts;
-        var visible = ordered.Take(take).ToList();
-
-        BrowseHint = totalMatches > visible.Count
-            ? $"يعرض {visible.Count} من {totalMatches} — {(isSearching ? "ضيّق البحث" : "اختر صنفاً أو ابحث")}"
-            : isSearching && totalMatches == 0
-                ? "لا توجد مواد مطابقة"
-                : string.Empty;
-        OnPropertyChanged(nameof(HasBrowseHint));
-
-        DisplayProducts.Clear();
-
-        foreach (var product in visible)
-        {
-            var catName = _categoryNames.GetValueOrDefault(product.CategoryId, "—");
-            var item = new ProductPickerDisplayItem(product, catName)
-            {
-                Quantity = _quantities.GetValueOrDefault(product.Id),
-                StockLabel = FormatStock(product.Id),
-                PricingEnabled = _pricingEnabled,
-                SearchTerm = term
-            };
-
-            if (_stocksByProduct.TryGetValue(product.Id, out var chips))
-            {
-                foreach (var chip in chips)
-                    item.WarehouseStocks.Add(chip);
-            }
-
-            if (_pricesByProduct.TryGetValue(product.Id, out var options))
-            {
-                foreach (var option in options)
-                    item.PricingOptions.Add(option);
-
-                var selectedId = _selectedPricingTypeIds.GetValueOrDefault(product.Id);
-                item.SelectedPricingOption = options.FirstOrDefault(o => o.PricingTypeId == selectedId)
-                                            ?? options.FirstOrDefault();
-            }
-
-            item.PricingSelectionChanged += OnPricingSelectionChanged;
-            DisplayProducts.Add(item);
-        }
     }
 
     private void OnPricingSelectionChanged(ProductPickerDisplayItem item)
@@ -503,12 +613,7 @@ public partial class ProductPickerViewModel : ObservableObject
         var qty = _quantities.GetValueOrDefault(productId);
         var display = DisplayProducts.FirstOrDefault(p => p.ProductId == productId);
         if (display is not null)
-        {
             display.Quantity = qty;
-            return;
-        }
-
-        RefreshDisplayProducts();
     }
 
     private void UpdateSummary()
