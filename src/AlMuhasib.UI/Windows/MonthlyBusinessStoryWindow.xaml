@@ -1,0 +1,1165 @@
+<Window x:Class="AlMuhasib.UI.Windows.MonthlyBusinessStoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        xmlns:models="clr-namespace:AlMuhasib.Core.Models.MonthlyBusinessStory;assembly=AlMuhasib.Core"
+        xmlns:conv="clr-namespace:AlMuhasib.UI.Converters"
+        xmlns:story="clr-namespace:AlMuhasib.UI.Controls.Story"
+        xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
+        Title="قصة الشهر"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FlowDirection="RightToLeft"
+        FontFamily="{DynamicResource AppFont}"
+        TextElement.FontFamily="{DynamicResource AppFont}"
+        UseLayoutRounding="True"
+        MinWidth="900"
+        MinHeight="600">
+
+    <Window.Resources>
+        <!-- Converters -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
+        <conv:BytesToImageSourceConverter x:Key="BytesToImage"/>
+        <conv:StoryFormatConverter x:Key="Fmt"/>
+        <conv:StoryChangeBrushConverter x:Key="ChangeBrush"/>
+        <conv:StoryAmountSignBrushConverter x:Key="SignBrush"/>
+        <conv:DailySalesChartConverter x:Key="DailyChart"/>
+
+        <!-- Glassmorphism (translucent neutrals — readable in light and dark) -->
+        <SolidColorBrush x:Key="GlassBrush" Color="#1A808A99"/>
+        <SolidColorBrush x:Key="GlassStrongBrush" Color="#2A808A99"/>
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#38808A99"/>
+        <SolidColorBrush x:Key="TrackBrush" Color="#33808A99"/>
+        <SolidColorBrush x:Key="GoldBrush" Color="#F5B301"/>
+        <SolidColorBrush x:Key="AmberBrush" Color="#F59E0B"/>
+
+        <!-- Per-slide ambient tints -->
+        <LinearGradientBrush x:Key="TintOpening" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#552563EB" Offset="0"/>
+            <GradientStop Color="#008B5CF6" Offset="0.65"/>
+            <GradientStop Color="#448B5CF6" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintSales" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#552563EB" Offset="0"/>
+            <GradientStop Color="#0006B6D4" Offset="0.6"/>
+            <GradientStop Color="#4406B6D4" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintDaily" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#5514B8A6" Offset="0"/>
+            <GradientStop Color="#002563EB" Offset="0.6"/>
+            <GradientStop Color="#382563EB" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintProducts" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#55EC4899" Offset="0"/>
+            <GradientStop Color="#008B5CF6" Offset="0.6"/>
+            <GradientStop Color="#448B5CF6" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintGolden" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#66F5B301" Offset="0"/>
+            <GradientStop Color="#00F97316" Offset="0.6"/>
+            <GradientStop Color="#44F97316" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintDebts" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#55F59E0B" Offset="0"/>
+            <GradientStop Color="#00F43F5E" Offset="0.6"/>
+            <GradientStop Color="#40F43F5E" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintInventory" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#5510B981" Offset="0"/>
+            <GradientStop Color="#0006B6D4" Offset="0.6"/>
+            <GradientStop Color="#3806B6D4" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintProfit" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#6610B981" Offset="0"/>
+            <GradientStop Color="#0084CC16" Offset="0.6"/>
+            <GradientStop Color="#4084CC16" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TintClosing" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#556366F1" Offset="0"/>
+            <GradientStop Color="#00EC4899" Offset="0.6"/>
+            <GradientStop Color="#40EC4899" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AvatarFill" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#552563EB" Offset="0"/>
+            <GradientStop Color="#558B5CF6" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="TintStyle" TargetType="Border">
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Background" Value="{StaticResource TintOpening}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="Opening">
+                    <Setter Property="Background" Value="{StaticResource TintOpening}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="TotalSales">
+                    <Setter Property="Background" Value="{StaticResource TintSales}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="DailySales">
+                    <Setter Property="Background" Value="{StaticResource TintDaily}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="TopProducts">
+                    <Setter Property="Background" Value="{StaticResource TintProducts}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="GoldenCustomer">
+                    <Setter Property="Background" Value="{StaticResource TintGolden}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="Debts">
+                    <Setter Property="Background" Value="{StaticResource TintDebts}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="Inventory">
+                    <Setter Property="Background" Value="{StaticResource TintInventory}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="NetProfit">
+                    <Setter Property="Background" Value="{StaticResource TintProfit}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSlide.Kind}" Value="Closing">
+                    <Setter Property="Background" Value="{StaticResource TintClosing}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Typography -->
+        <Style x:Key="StoryLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="StoryHeadline" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="54"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="StoryBody" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="CountUpBase" TargetType="story:CountUpTextBlock">
+            <Setter Property="AnimateEnabled"
+                    Value="{Binding DataContext.MotionEnabled, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="HeroNumber" TargetType="story:CountUpTextBlock" BasedOn="{StaticResource CountUpBase}">
+            <Setter Property="FontSize" Value="112"/>
+        </Style>
+        <Style x:Key="SubNumber" TargetType="story:CountUpTextBlock" BasedOn="{StaticResource CountUpBase}">
+            <Setter Property="FontSize" Value="40"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="MidNumber" TargetType="story:CountUpTextBlock" BasedOn="{StaticResource CountUpBase}">
+            <Setter Property="FontSize" Value="30"/>
+        </Style>
+
+        <Style x:Key="GlassPanel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource GlassBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="26"/>
+            <Setter Property="Padding" Value="28,20"/>
+        </Style>
+
+        <!-- Controls -->
+        <Style x:Key="CloseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="23" Background="{StaticResource GlassBrush}"
+                                BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1">
+                            <materialDesign:PackIcon Kind="Close" Width="22" Height="22"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource GlassStrongBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ChipStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="17" Padding="18,7"
+                                Background="Transparent" BorderThickness="1"
+                                BorderBrush="{StaticResource GlassBorderBrush}">
+                            <ContentPresenter x:Name="Cp" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource GlassBrush}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Selected">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource BackgroundBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StoryActionButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="30" Padding="30,15"
+                                Background="{StaticResource GlassBrush}"
+                                BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1.5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource GlassStrongBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═════════════ Slide templates ═════════════ -->
+
+        <!-- Opening -->
+        <DataTemplate DataType="{x:Type models:OpeningSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Grid Width="156" Height="156" Margin="0,0,0,30">
+                    <Ellipse Fill="{StaticResource AvatarFill}" Stroke="{StaticResource GlassBorderBrush}" StrokeThickness="2"/>
+                    <TextBlock Text="{Binding CompanyName, Converter={StaticResource Fmt}, ConverterParameter=initials}"
+                               FontSize="58" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Ellipse>
+                        <Ellipse.Fill>
+                            <ImageBrush Stretch="UniformToFill"
+                                        ImageSource="{Binding LogoBytes, Converter={StaticResource BytesToImage}}"/>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                </Grid>
+                <TextBlock Text="{Binding CompanyName}" Style="{StaticResource StoryLabel}" FontSize="30"/>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource StoryHeadline}"
+                           FontSize="76" Margin="0,14,0,0" MaxWidth="1100"/>
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource StoryLabel}"
+                           FontSize="22" Margin="0,20,0,0" Opacity="0.8"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Total sales -->
+        <DataTemplate DataType="{x:Type models:TotalSalesSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="إجمالي مبيعاتك" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}"
+                                            Mode="Iqd" TargetValue="{Binding NetSalesIqd}"/>
+                </Viewbox>
+                <story:CountUpTextBlock Style="{StaticResource SubNumber}" Mode="Usd"
+                                        TargetValue="{Binding NetSalesUsd}" Margin="0,8,0,0"
+                                        Visibility="{Binding HasUsd, Converter={StaticResource BoolToVis}}"/>
+                <Border CornerRadius="30" Padding="26,12"
+                        HorizontalAlignment="Center" Margin="0,34,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ChangePercent}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding ChangePercent, Converter={StaticResource Fmt}, ConverterParameter=pct}"
+                                   Style="{StaticResource StoryBody}" FontSize="30" FontWeight="Bold"
+                                   Foreground="{Binding ChangePercent, Converter={StaticResource ChangeBrush}}"/>
+                        <TextBlock Text="مقارنةً بالفترة السابقة" Style="{StaticResource StoryBody}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="16,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,26,0,0">
+                    <TextBlock Text="{Binding InvoiceCount, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                               Style="{StaticResource StoryBody}" FontSize="34" FontWeight="Bold"/>
+                    <TextBlock Text="فاتورة" Style="{StaticResource StoryBody}" FontSize="24"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Daily sales -->
+        <DataTemplate DataType="{x:Type models:DailySalesSlide}">
+            <Grid HorizontalAlignment="Stretch" VerticalAlignment="Center" MaxWidth="1250" IsHitTestVisible="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="رحلة مبيعاتك اليومية" Style="{StaticResource StoryHeadline}" FontSize="46"/>
+                <Border Grid.Row="1" Style="{StaticResource GlassPanel}" Margin="0,26,0,0" Padding="18,14">
+                    <lvc:CartesianChart Height="400"
+                                        Series="{Binding Converter={StaticResource DailyChart}, ConverterParameter=series}"
+                                        XAxes="{Binding Converter={StaticResource DailyChart}, ConverterParameter=x}"
+                                        YAxes="{Binding Converter={StaticResource DailyChart}, ConverterParameter=y}"
+                                        LegendPosition="Hidden"
+                                        TooltipPosition="Hidden"/>
+                </Border>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
+                    <materialDesign:PackIcon Kind="Trophy" Width="30" Height="30" Foreground="{StaticResource GoldBrush}"
+                                             VerticalAlignment="Center"/>
+                    <TextBlock Text="أفضل يوم" Style="{StaticResource StoryBody}" Margin="12,0,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding BestDay, Converter={StaticResource Fmt}, ConverterParameter=date}"
+                               Style="{StaticResource StoryBody}" FontWeight="Bold" Margin="12,0,0,0"/>
+                    <TextBlock Text="{Binding BestAmount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                               Style="{StaticResource StoryBody}" FontWeight="Bold" Margin="16,0,0,0"
+                               Foreground="{DynamicResource SuccessBrush}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Top products -->
+        <DataTemplate DataType="{x:Type models:TopProductsSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="820" MaxWidth="1100"
+                        IsHitTestVisible="False">
+                <TextBlock Text="نجوم مبيعاتك" Style="{StaticResource StoryHeadline}" FontSize="46"/>
+                <ItemsControl ItemsSource="{Binding Products}" Margin="0,30,0,0" AlternationCount="3">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GlassPanel}" Margin="0,8" Padding="24,18">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" FontSize="44" FontWeight="Bold" Margin="0,0,22,0"
+                                               Foreground="{StaticResource GoldBrush}" VerticalAlignment="Center"
+                                               Text="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}, Converter={StaticResource Fmt}, ConverterParameter=rank}"/>
+                                    <Grid Grid.Column="1" Width="84" Height="84" Margin="0,0,24,0">
+                                        <Ellipse Fill="{StaticResource AvatarFill}" Stroke="{StaticResource GlassBorderBrush}" StrokeThickness="2"/>
+                                        <TextBlock Text="{Binding Name, Converter={StaticResource Fmt}, ConverterParameter=initials}"
+                                                   FontSize="30" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Ellipse>
+                                            <Ellipse.Fill>
+                                                <ImageBrush Stretch="UniformToFill"
+                                                            ImageSource="{Binding ImageBytes, Converter={StaticResource BytesToImage}}"/>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                    </Grid>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource StoryBody}"
+                                                   FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                        <story:StoryProgressBar Height="8" Margin="0,12,0,0"
+                                                                TrackBrush="{StaticResource TrackBrush}"
+                                                                FillBrush="{DynamicResource TextPrimaryBrush}"
+                                                                Fraction="{Binding SharePercent, Converter={StaticResource Fmt}, ConverterParameter=fraction}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="24,0,0,0">
+                                        <TextBlock Text="{Binding Revenue, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                                   Style="{StaticResource StoryBody}" FontSize="26" FontWeight="Bold"
+                                                   HorizontalAlignment="Left"/>
+                                        <TextBlock Text="{Binding SharePercent, Converter={StaticResource Fmt}, ConverterParameter=pctplain}"
+                                                   Style="{StaticResource StoryBody}" FontSize="18"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Golden customer -->
+        <DataTemplate DataType="{x:Type models:GoldenCustomerSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <materialDesign:PackIcon Kind="Crown" Width="64" Height="64" Foreground="{StaticResource GoldBrush}"
+                                         HorizontalAlignment="Center"/>
+                <TextBlock Text="عميلك الذهبي" Style="{StaticResource StoryLabel}" Margin="0,6,0,22"/>
+                <Grid Width="200" Height="200">
+                    <Ellipse Fill="{StaticResource AvatarFill}" Stroke="{StaticResource GoldBrush}" StrokeThickness="4"/>
+                    <TextBlock Text="{Binding Initials}" FontSize="76" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Ellipse>
+                        <Ellipse.Fill>
+                            <ImageBrush Stretch="UniformToFill"
+                                        ImageSource="{Binding ImageBytes, Converter={StaticResource BytesToImage}}"/>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                </Grid>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource StoryHeadline}" FontSize="58" Margin="0,26,0,0"
+                           MaxWidth="1000"/>
+                <story:CountUpTextBlock Style="{StaticResource SubNumber}" Mode="Iqd"
+                                        Foreground="{StaticResource GoldBrush}" FontSize="46"
+                                        TargetValue="{Binding TotalPurchases}" Margin="0,16,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                    <TextBlock Text="{Binding InvoiceCount, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                               Style="{StaticResource StoryBody}" FontSize="30" FontWeight="Bold"/>
+                    <TextBlock Text="فاتورة هذا الموسم" Style="{StaticResource StoryBody}" FontSize="22"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Debts -->
+        <DataTemplate DataType="{x:Type models:DebtsSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="مستحقات العملاء" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}" Mode="Iqd"
+                                            TargetValue="{Binding CurrentReceivables}"/>
+                </Viewbox>
+                <Border CornerRadius="30" Padding="26,12"
+                        HorizontalAlignment="Center" Margin="0,28,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ChangePercent}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding ChangePercent, Converter={StaticResource Fmt}, ConverterParameter=pct}"
+                                   Style="{StaticResource StoryBody}" FontSize="30" FontWeight="Bold"
+                                   Foreground="{Binding ChangePercent, Converter={StaticResource ChangeBrush}, ConverterParameter=invert}"/>
+                        <TextBlock Text="مقارنةً بالفترة السابقة" Style="{StaticResource StoryBody}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="16,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,34,0,0">
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="300">
+                        <StackPanel>
+                            <TextBlock Text="تم تحصيله" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    Foreground="{DynamicResource SuccessBrush}"
+                                                    TargetValue="{Binding CollectedInPeriod}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="300">
+                        <StackPanel>
+                            <TextBlock Text="مبيعات آجلة" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding CreditSalesInPeriod}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding PositiveMessage}" Style="{StaticResource StoryLabel}" FontSize="22"
+                           Foreground="{DynamicResource SuccessBrush}" Margin="0,26,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Purchases -->
+        <DataTemplate DataType="{x:Type models:PurchasesSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="مشترياتك" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}" Mode="Iqd"
+                                            TargetValue="{Binding TotalPurchasesIqd}"/>
+                </Viewbox>
+                <story:CountUpTextBlock Style="{StaticResource SubNumber}" Mode="Usd"
+                                        TargetValue="{Binding TotalPurchasesUsd}" Margin="0,8,0,0"
+                                        Visibility="{Binding HasUsd, Converter={StaticResource BoolToVis}}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="260">
+                        <StackPanel>
+                            <TextBlock Text="الفواتير" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <TextBlock Text="{Binding InvoiceCount, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                                       Style="{StaticResource StoryBody}" FontSize="28" FontWeight="Bold"
+                                       Margin="0,6,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="260">
+                        <StackPanel>
+                            <TextBlock Text="متوسط الفاتورة" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding AverageInvoice}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding TopSuppliers}" Margin="0,28,0,0" MaxWidth="900">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GlassPanel}" Margin="0,6" Padding="22,12" CornerRadius="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource StoryBody}" FontSize="22"
+                                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                               Style="{StaticResource StoryBody}" FontSize="22" FontWeight="Bold"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Expenses -->
+        <DataTemplate DataType="{x:Type models:ExpensesSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" MaxWidth="980">
+                <TextBlock Text="مصروفاتك" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}" Mode="Iqd"
+                                            TargetValue="{Binding TotalExpenses}"/>
+                </Viewbox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                    <TextBlock Text="أعلى بند:" Style="{StaticResource StoryBody}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding TopExpenseType}" Style="{StaticResource StoryBody}"
+                               FontWeight="Bold" Margin="10,0,0,0"/>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding ByType}" Margin="0,26,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GlassPanel}" Margin="0,6" Padding="22,12" CornerRadius="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource StoryBody}" FontSize="22"
+                                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                               Style="{StaticResource StoryBody}" FontSize="22" FontWeight="Bold" Margin="16,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding SharePercent, Converter={StaticResource Fmt}, ConverterParameter=pctplain}"
+                                               Style="{StaticResource StoryBody}" FontSize="18"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Cash flow -->
+        <DataTemplate DataType="{x:Type models:CashFlowSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="حركة الصندوق" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}" Mode="Iqd"
+                                            TargetValue="{Binding NetFlow}"
+                                            Foreground="{Binding NetFlow, Converter={StaticResource SignBrush}}"/>
+                </Viewbox>
+                <TextBlock Text="صافي التدفق" Style="{StaticResource StoryLabel}" Margin="0,8,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,30,0,0">
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="260">
+                        <StackPanel>
+                            <TextBlock Text="وارد" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    Foreground="{DynamicResource SuccessBrush}"
+                                                    TargetValue="{Binding TotalIncoming}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="260">
+                        <StackPanel>
+                            <TextBlock Text="صادر" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    Foreground="{DynamicResource DangerBrush}"
+                                                    TargetValue="{Binding TotalOutgoing}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="10,0" MinWidth="260">
+                        <StackPanel>
+                            <TextBlock Text="الرصيد الحالي" Style="{StaticResource StoryLabel}" FontSize="19"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding CurrentBalance}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Payment mix -->
+        <DataTemplate DataType="{x:Type models:PaymentMixSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" MaxWidth="1000">
+                <TextBlock Text="طرق الدفع" Style="{StaticResource StoryHeadline}" FontSize="46"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+                    <Border Style="{StaticResource GlassPanel}" Margin="8,0" MinWidth="220">
+                        <StackPanel>
+                            <TextBlock Text="نقدي" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding CashSales}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="8,0" MinWidth="220">
+                        <StackPanel>
+                            <TextBlock Text="آجل" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding CreditSales}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="8,0" MinWidth="220">
+                        <StackPanel>
+                            <TextBlock Text="أقساط" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <story:CountUpTextBlock Style="{StaticResource MidNumber}" Mode="Iqd"
+                                                    TargetValue="{Binding InstallmentSales}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Methods}" Margin="0,26,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GlassPanel}" Margin="0,6" Padding="22,12" CornerRadius="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource StoryBody}" FontSize="22"
+                                               FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                               Style="{StaticResource StoryBody}" FontSize="22" FontWeight="Bold" Margin="16,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding SharePercent, Converter={StaticResource Fmt}, ConverterParameter=pctplain}"
+                                               Style="{StaticResource StoryBody}" FontSize="18"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Peak hours -->
+        <DataTemplate DataType="{x:Type models:PeakHoursSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" MaxWidth="980">
+                <TextBlock Text="أوقات الذروة" Style="{StaticResource StoryHeadline}" FontSize="46"/>
+                <Border Style="{StaticResource GlassPanel}" Margin="0,24,0,0" Padding="28,16" CornerRadius="28"
+                        HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="الأنشط:" Style="{StaticResource StoryBody}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="{Binding BusiestHour}" Style="{StaticResource StoryBody}"
+                                   FontSize="28" FontWeight="Bold" Margin="12,0,0,0"/>
+                        <TextBlock Text="{Binding BusiestAmount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                   Style="{StaticResource StoryBody}" FontSize="24" FontWeight="SemiBold"
+                                   Margin="18,0,0,0" Foreground="{DynamicResource SuccessBrush}"/>
+                    </StackPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Hours}" Margin="0,26,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GlassPanel}" Margin="0,6" Padding="22,12" CornerRadius="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource StoryBody}" FontSize="24"
+                                               FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                               Style="{StaticResource StoryBody}" FontSize="24" FontWeight="Bold"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Inventory -->
+        <DataTemplate DataType="{x:Type models:InventorySlide}">
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <!-- Healthy -->
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHealthy}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <materialDesign:PackIcon Kind="CheckCircleOutline" Width="150" Height="150"
+                                             Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="مخزونك بصحة جيدة" Style="{StaticResource StoryHeadline}" Margin="0,20,0,0"/>
+                    <TextBlock Text="لا توجد أصناف تحت الحد الأدنى" Style="{StaticResource StoryLabel}" Margin="0,10,0,0"/>
+                </StackPanel>
+                <!-- Needs attention -->
+                <StackPanel MinWidth="760" MaxWidth="1000">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHealthy}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <materialDesign:PackIcon Kind="AlertCircleOutline" Width="84" Height="84"
+                                             Foreground="{StaticResource AmberBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="أصناف تحتاج متابعة" Style="{StaticResource StoryHeadline}" FontSize="46"
+                               Margin="0,12,0,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <TextBlock Style="{StaticResource StoryLabel}" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding Items.Count, Converter={StaticResource Fmt}, ConverterParameter=num}"/>
+                        <TextBlock Style="{StaticResource StoryLabel}" Text="صنف تحت الحد الأدنى" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Items, Converter={StaticResource Fmt}, ConverterParameter=take5}"
+                                  Margin="0,22,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource GlassPanel}" Margin="0,6" Padding="22,14" CornerRadius="20">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="16" Height="16" Margin="0,0,18,0" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{StaticResource AmberBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                            <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource StoryBody}"
+                                                   FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Qty, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                                                       Style="{StaticResource StoryBody}" FontSize="24" FontWeight="Bold"/>
+                                            <TextBlock Text=" / " Style="{StaticResource StoryBody}" FontSize="20"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="{Binding MinQty, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                                                       Style="{StaticResource StoryBody}" FontSize="20"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Net profit -->
+        <DataTemplate DataType="{x:Type models:NetProfitSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="صافي ربحك" Style="{StaticResource StoryLabel}"/>
+                <Viewbox MaxWidth="1150" StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                    <story:CountUpTextBlock Style="{StaticResource HeroNumber}" Mode="Iqd"
+                                            TargetValue="{Binding NetProfit}"
+                                            Foreground="{Binding NetProfit, Converter={StaticResource SignBrush}}"/>
+                </Viewbox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,30,0,0">
+                    <Border Style="{StaticResource GlassPanel}" CornerRadius="30" Padding="26,12" Margin="8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="هامش الربح" Style="{StaticResource StoryBody}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding ProfitMargin, Converter={StaticResource Fmt}, ConverterParameter=pctplain}"
+                                       Style="{StaticResource StoryBody}" FontSize="30" FontWeight="Bold"
+                                       Margin="14,0,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="30" Padding="26,12" Margin="8,0" BorderThickness="1"
+                            Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource GlassBorderBrush}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ChangePercent}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding ChangePercent, Converter={StaticResource Fmt}, ConverterParameter=pct}"
+                                   Style="{StaticResource StoryBody}" FontSize="30" FontWeight="Bold"
+                                   Foreground="{Binding ChangePercent, Converter={StaticResource ChangeBrush}}"/>
+                    </Border>
+                </StackPanel>
+                <Border CornerRadius="30" Padding="28,12" Margin="0,28,0,0" HorizontalAlignment="Center"
+                        Background="#33F5B301" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1.5">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBestHistorical}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Trophy" Width="30" Height="30"
+                                                 Foreground="{StaticResource GoldBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="أفضل أداء في تاريخ نشاطك" Style="{StaticResource StoryBody}"
+                                   FontSize="24" FontWeight="Bold" Margin="14,0,0,0"
+                                   Foreground="{StaticResource GoldBrush}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Closing (الأزرار فوق HitZones في الطبقة العلوية حتى لا تُحجب) -->
+        <DataTemplate DataType="{x:Type models:ClosingSlide}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="شكراً لك على رحلة هذه الفترة" Style="{StaticResource StoryHeadline}" FontSize="52"/>
+                <TextBlock Text="خلاصة سريعة" Style="{StaticResource StoryLabel}" Margin="0,10,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,32,0,0">
+                    <Border Style="{StaticResource GlassPanel}" Margin="8,0" MinWidth="230">
+                        <StackPanel>
+                            <TextBlock Text="صافي المبيعات" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <TextBlock Text="{Binding NetSales, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                       Style="{StaticResource StoryBody}" FontSize="28" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassPanel}" Margin="8,0" MinWidth="180">
+                        <StackPanel>
+                            <TextBlock Text="الفواتير" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <TextBlock Text="{Binding InvoiceCount, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                                       Style="{StaticResource StoryBody}" FontSize="28" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="8,0" MinWidth="180">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCustomersNullable}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="عملاء نشطون" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <TextBlock Text="{Binding ActiveCustomersNullable, Converter={StaticResource Fmt}, ConverterParameter=num}"
+                                       Style="{StaticResource StoryBody}" FontSize="28" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="8,0" MinWidth="230">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NetProfitNullable}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CanViewProfit}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="صافي الربح" Style="{StaticResource StoryLabel}" FontSize="18"/>
+                            <TextBlock Text="{Binding NetProfitNullable, Converter={StaticResource Fmt}, ConverterParameter=iqd}"
+                                       Style="{StaticResource StoryBody}" FontSize="28" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"
+                                       Foreground="{DynamicResource SuccessBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid" ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Exportable surface: tint + slide تحت مناطق اللمس (مثل Instagram) -->
+        <Grid x:Name="ExportSurface" Grid.RowSpan="4" Background="{DynamicResource BackgroundBrush}">
+            <Border x:Name="TintLayer" Style="{StaticResource TintStyle}"
+                    Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}"/>
+
+            <ContentControl x:Name="SlideHost"
+                            Content="{Binding CurrentSlide}"
+                            Margin="48,120,48,120"
+                            IsTabStop="False"
+                            Focusable="False"
+                            IsHitTestVisible="False"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            RenderTransformOrigin="0.5,0.5"
+                            Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}">
+                <ContentControl.RenderTransform>
+                    <TranslateTransform/>
+                </ContentControl.RenderTransform>
+            </ContentControl>
+
+            <!-- شاشة انتظار الإحصائيات قبل عرض الشرائح -->
+            <Grid Panel.ZIndex="15"
+                  Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                <Border Background="{DynamicResource BackgroundBrush}"/>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+                    <Border Width="96" Height="96" CornerRadius="48" HorizontalAlignment="Center"
+                            Background="{StaticResource GlassStrongBrush}"
+                            BorderBrush="{StaticResource GlassBorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Ellipse Fill="{DynamicResource CardBrush}" Margin="6"/>
+                            <Image Source="{Binding LoadingLogoBytes, Converter={StaticResource BytesToImage}}"
+                                   Stretch="Uniform" Margin="18">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LoadingLogoBytes}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                            <materialDesign:PackIcon Kind="StorefrontOutline" Width="40" Height="40"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     Foreground="{DynamicResource TextPrimaryBrush}">
+                                <materialDesign:PackIcon.Style>
+                                    <Style TargetType="materialDesign:PackIcon">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LoadingLogoBytes}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </materialDesign:PackIcon.Style>
+                            </materialDesign:PackIcon>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding CompanyName}" Style="{StaticResource StoryHeadline}" FontSize="36"
+                               Margin="0,28,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding TitleArabic}" Style="{StaticResource StoryLabel}" FontSize="22"
+                               Margin="0,10,0,0" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding LoadingSubtitle}" Style="{StaticResource StoryBody}" FontSize="18"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,6,0,0" TextAlignment="Center"/>
+                    <ProgressBar IsIndeterminate="True" Width="220" Height="4" Margin="0,36,0,0"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Background="{StaticResource TrackBrush}"/>
+                    <TextBlock Text="جاري تحميل الإحصائيات..." Style="{StaticResource StoryBody}" FontSize="18"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,16,0,0" TextAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- RTL: يمين الشاشة = السابق، يسار الشاشة = التالي -->
+            <Grid x:Name="HitZones" Panel.ZIndex="20" FlowDirection="LeftToRight"
+                  Margin="0,96,0,110"
+                  Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="NextZone" Grid.Column="0" Background="#01FFFFFF" Cursor="Hand"
+                        MouseLeftButtonDown="Zone_MouseLeftButtonDown"
+                        MouseLeftButtonUp="Zone_MouseLeftButtonUp"
+                        MouseLeave="Zone_MouseLeave"/>
+                <Border x:Name="PreviousZone" Grid.Column="1" Background="#01FFFFFF" Cursor="Hand"
+                        MouseLeftButtonDown="Zone_MouseLeftButtonDown"
+                        MouseLeftButtonUp="Zone_MouseLeftButtonUp"
+                        MouseLeave="Zone_MouseLeave"/>
+            </Grid>
+        </Grid>
+
+        <!-- أزرار الختام فوق مناطق اللمس -->
+        <StackPanel Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                    Margin="0,0,0,36" Panel.ZIndex="40"
+                    Visibility="{Binding ShowClosingActions, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Style="{StaticResource StoryActionButton}"
+                        Command="{Binding SavePdfCommand}"
+                        Visibility="{Binding CanExport, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="FilePdfBox" Width="26" Height="26" VerticalAlignment="Center"/>
+                        <TextBlock Text="حفظ PDF" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StoryActionButton}"
+                        Command="{Binding ShareImageCommand}"
+                        Visibility="{Binding CanExport, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="ShareVariant" Width="26" Height="26" VerticalAlignment="Center"/>
+                        <TextBlock Text="مشاركة كصورة" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StoryActionButton}"
+                        Command="{Binding ReplayCommand}"
+                        Visibility="{Binding CanReplay, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Replay" Width="26" Height="26" VerticalAlignment="Center"/>
+                        <TextBlock Text="إعادة التشغيل" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+
+        <story:ConfettiCanvas x:Name="Confetti" Grid.RowSpan="4" IsHitTestVisible="False"/>
+
+        <!-- Progress segments -->
+        <ItemsControl x:Name="ProgressBarsHost" Grid.Row="0" ItemsSource="{Binding ProgressItems}" Margin="28,18,28,0"
+                      IsHitTestVisible="False" Focusable="False"
+                      Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <story:StoryProgressBar Height="5" Margin="3,0"
+                                            TrackBrush="{StaticResource TrackBrush}"
+                                            FillBrush="{DynamicResource TextPrimaryBrush}"
+                                            Fraction="{Binding Fraction}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Header: close (visual right in RTL) · period chips · identity/pause -->
+        <Grid Grid.Row="1" Margin="28,16,28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Style="{StaticResource CloseButtonStyle}"
+                    Command="{Binding CloseCommand}" ToolTip="إغلاق (Esc)"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="أسبوع" Command="{Binding SelectPeriodCommand}"
+                        CommandParameter="{x:Static models:StoryPeriodKind.Week}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ChipStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsWeek}" Value="True">
+                                    <Setter Property="Tag" Value="Selected"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="شهر" Command="{Binding SelectPeriodCommand}"
+                        CommandParameter="{x:Static models:StoryPeriodKind.Month}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ChipStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMonth}" Value="True">
+                                    <Setter Property="Tag" Value="Selected"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="سنة" Command="{Binding SelectPeriodCommand}"
+                        CommandParameter="{x:Static models:StoryPeriodKind.Year}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ChipStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsYear}" Value="True">
+                                    <Setter Property="Tag" Value="Selected"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" IsHitTestVisible="False"
+                        Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}">
+                <materialDesign:PackIcon Kind="Pause" Width="22" Height="22"
+                                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="متوقف مؤقتاً" FontSize="15" Margin="8,0,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Footer: error / hint -->
+        <StackPanel Grid.Row="3" Margin="28,0,28,22" HorizontalAlignment="Center"
+                    Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}">
+            <Border CornerRadius="20" Padding="22,12" Margin="0,0,0,12">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource StoryBody}" FontSize="18"
+                               Foreground="{DynamicResource DangerBrush}"/>
+                    <Button Content="إعادة المحاولة" Command="{Binding RetryCommand}"
+                            Style="{StaticResource ChipStyle}" Margin="18,0,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="اضغط مطولاً للإيقاف · يمين الشاشة للسابق ويسارها للتالي · Esc للإغلاق"
+                       FontSize="14" Opacity="0.55" HorizontalAlignment="Center" IsHitTestVisible="False"
+                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+        </StackPanel>
+
+        <controls:ToastHost x:Name="StoryToastHost"
+                            Grid.RowSpan="4"
+                            Panel.ZIndex="500"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Margin="20,12,0,0"/>
+    </Grid>
+</Window>

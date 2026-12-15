@@ -90,6 +90,15 @@ public static class SalesInvoiceCardDocumentBuilder
         if (!m.HideAmounts)
             doc.Blocks.Add(Ui(BuildTotals(m, contentWidth, scale, baseFont, currency), Scale(new Thickness(0, 10, 0, 0), scale)));
 
+        var barcode = SalesInvoiceBarcodeVisual.CreateBlock(
+            m.SalesBarcode,
+            Math.Min(contentWidth * 0.72, 360 * scale) * 0.6,
+            76 * scale * 0.6,
+            Scale(new Thickness(0, 8, 0, 0), scale),
+            contentWidth);
+        if (barcode is not null)
+            doc.Blocks.Add(barcode);
+
         doc.Blocks.Add(Ui(BuildSignatures(contentWidth, scale, baseFont), Scale(new Thickness(0, compact ? 12 : 18, 0, 0), scale)));
 
         PrintBrandingFlowDocumentHelper.AppendBrandingFooter(

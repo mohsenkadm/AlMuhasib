@@ -252,7 +252,7 @@
 
     <!-- ═══ Customer Card ═══ -->
     <DataTemplate x:Key="CustomerCardTemplate" DataType="{x:Type entities:Customer}">
-        <Border Style="{StaticResource MasterDataEntityCardBorder}">
+        <Border Style="{StaticResource MasterDataEntityCardBorder}" Width="300">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -260,8 +260,8 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,0,8">
-                    <md:PackIcon Kind="Account" Width="20" Height="20" Foreground="#F57C00"
+                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,0,8">
+                    <md:PackIcon Kind="Account" Width="20" Height="20" Foreground="{DynamicResource DashboardKpiBlueBrush}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Grid.Row="1" Text="{Binding Name}" Style="{StaticResource MasterDataCardTitle}"
@@ -283,11 +283,22 @@
                         <Run Text="رقم العميل: "/>
                         <Run Text="{Binding FileNumber, TargetNullValue=—}"/>
                     </TextBlock>
+                    <TextBlock Style="{StaticResource MasterDataCardMeta}">
+                        <Run Text="متابعات مفتوحة: "/>
+                        <Run Text="{Binding OpenFollowUpCount}"/>
+                    </TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Style="{StaticResource MasterDataCardActionsPanel}">
+                    <Button Command="{Binding DataContext.OpenFollowUpsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}"
+                            Style="{StaticResource TableAttachIconButton}"
+                            ToolTip="متابعة الزبون">
+                        <md:PackIcon Kind="BellRingOutline" Width="18" Height="18"/>
+                    </Button>
                     <Button Command="{Binding DataContext.OpenAttachmentsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}"
-                            Style="{StaticResource TableAttachIconButton}">
+                            Style="{StaticResource TableAttachIconButton}"
+                            ToolTip="أرشيف مستندات العميل">
                         <md:PackIcon Kind="Attachment" Width="18" Height="18"/>
                     </Button>
                     <Button Command="{Binding DataContext.OpenEditDialogCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -442,6 +453,12 @@
                                MaxHeight="32" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Style="{StaticResource MasterDataCardActionsPanel}">
+                    <Button Command="{Binding DataContext.OpenDocumentArchiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}"
+                            Style="{StaticResource TableAttachIconButton}"
+                            ToolTip="أرشيف مستندات المورد">
+                        <md:PackIcon Kind="Attachment" Width="18" Height="18"/>
+                    </Button>
                     <Button Command="{Binding DataContext.OpenEditDialogCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}"
                             Style="{StaticResource TableEditIconButton}"
@@ -647,8 +664,8 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,0,8">
-                    <md:PackIcon Kind="Account" Width="20" Height="20" Foreground="#F57C00"
+                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,0,8">
+                    <md:PackIcon Kind="Account" Width="20" Height="20" Foreground="{DynamicResource DashboardKpiBlueBrush}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Grid.Row="1" Text="{Binding FullName}" Style="{StaticResource MasterDataCardTitle}" ToolTip="{Binding FullName}"/>

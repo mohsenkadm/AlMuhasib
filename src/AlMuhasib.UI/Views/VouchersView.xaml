@@ -71,11 +71,14 @@
                                                FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </StackPanel>
-                            <Button HorizontalAlignment="Left"
+                            <Button HorizontalAlignment="Left" VerticalAlignment="Center"
                                     Command="{Binding CloseCreateDialogCommand}"
-                                    Style="{StaticResource FlatButton}"
-                                    Foreground="{DynamicResource TextSecondaryBrush}" Padding="6" ToolTip="إغلاق">
-                                <materialDesign:PackIcon Kind="Close" Width="20" Height="20"/>
+                                    Style="{StaticResource OutlinedButton}"
+                                    Height="36" Padding="12,0" ToolTip="إغلاق">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="Close" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="إغلاق" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                                </StackPanel>
                             </Button>
                         </Grid>
                     </Border>
@@ -324,7 +327,7 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox Grid.Column="0"
-                                                 Text="{Binding FxRate, UpdateSourceTrigger=PropertyChanged, StringFormat=N0}"
+                                                 Text="{Binding FxRateText, UpdateSourceTrigger=PropertyChanged}"
                                                  materialDesign:HintAssist.Hint="سعر الصرف (دولار→دينار)"
                                                  Style="{StaticResource NumericTextBox}"
                                                  FontSize="13"/>
@@ -462,9 +465,9 @@
                                                                    ToolTip="{Binding FileName}"/>
                                                         <Button Command="{Binding DataContext.RemovePendingAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                 CommandParameter="{Binding}"
-                                                                Style="{StaticResource FlatButton}"
-                                                                Padding="4" Margin="6,0,0,0"
-                                                                ToolTip="إزالة">
+                                                                Style="{StaticResource OutlinedButton}"
+                                                                Width="28" Height="28" MinHeight="28" Padding="0"
+                                                                Margin="6,0,0,0" ToolTip="إزالة">
                                                             <materialDesign:PackIcon Kind="Close" Width="14" Height="14"/>
                                                         </Button>
                                                     </StackPanel>
@@ -483,20 +486,19 @@
                         <DockPanel>
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                                 <Button Command="{Binding CreateVoucherCommand}"
-                                        Style="{StaticResource MaterialDesignRaisedButton}"
-                                        Background="{DynamicResource PrimaryHueMidBrush}"
-                                        Foreground="White" FontSize="14" Padding="28,10"
-                                        materialDesign:ButtonAssist.CornerRadius="10"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Height="36" Padding="16,0"
                                         IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
                                     <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="ContentSave" Width="20" Height="20"
-                                                                  VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <TextBlock Text="حفظ السند" VerticalAlignment="Center"/>
+                                        <materialDesign:PackIcon Kind="ContentSave" Width="18" Height="18"
+                                                                  VerticalAlignment="Center"/>
+                                        <TextBlock Text="حفظ السند" Margin="6,0,0,0"
+                                                   VerticalAlignment="Center" FontSize="13"/>
                                     </StackPanel>
                                 </Button>
                                 <Button Content="إلغاء" Command="{Binding CloseCreateDialogCommand}"
-                                        Style="{StaticResource FlatButton}" Margin="8,0,0,0"
-                                        Padding="20,10" materialDesign:ButtonAssist.CornerRadius="10"/>
+                                        Style="{StaticResource OutlinedButton}"
+                                        Height="36" Padding="12,0" Margin="8,0,0,0"/>
                             </StackPanel>
                             <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Center"
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
@@ -506,10 +508,9 @@
             </Border>
         </materialDesign:DialogHost.DialogContent>
 
-        <!-- Main page + attachments overlay -->
-        <Grid>
         <Grid Margin="24" behaviors:PageContextMenuBehavior.Menu="{StaticResource PageActionsMenu}">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
@@ -542,9 +543,7 @@
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
                         <Button Command="{Binding OpenCreateDialogCommand}"
-                                Style="{StaticResource MaterialDesignRaisedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="8"
-                                Padding="20,8" Margin="0,0,8,0">
+                                Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Plus" Width="18" Height="18"
                                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -553,13 +552,14 @@
                         </Button>
 
                         <Button Command="{Binding LoadVouchersCommand}"
-                                Style="{StaticResource FlatButton}"
-                                materialDesign:ButtonAssist.CornerRadius="8"
+                                Style="{StaticResource OutlinedButton}"
+                                Height="36" Padding="12,0"
+                                VerticalAlignment="Center"
                                 Margin="0,0,16,0">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Refresh" Width="18" Height="18"
-                                                          VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="تحديث" VerticalAlignment="Center"/>
+                                                          VerticalAlignment="Center"/>
+                                <TextBlock Text="تحديث" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
                             </StackPanel>
                         </Button>
 
@@ -576,19 +576,65 @@
                                  materialDesign:TextFieldAssist.HasClearButton="True"
                                  Style="{StaticResource FilledTextBox}"/>
                         <Button Command="{Binding SearchVouchersCommand}"
-                                Style="{StaticResource FlatButton}"
-                                materialDesign:ButtonAssist.CornerRadius="8">
+                                Style="{StaticResource PrimaryButton}"
+                                Height="36" Padding="16,0"
+                                VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Magnify" Width="18" Height="18"
-                                                          VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="بحث" VerticalAlignment="Center"/>
+                                                          VerticalAlignment="Center"/>
+                                <TextBlock Text="بحث" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
                 </Grid>
             </materialDesign:Card>
 
-            <materialDesign:Card Style="{StaticResource ElevatedCard}" Grid.Row="1" UniformCornerRadius="12" Padding="0"
+            <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,16"
+                         Visibility="{Binding ShowMultiCurrency, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                <controls:AnimatedStatCard Title="عدد السندات" TextValue="{Binding VoucherCountText}"
+                                           Icon="ReceiptText"
+                                           IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiBlueBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="قبض" TextValue="{Binding ReceiptIqdText}"
+                                           Icon="CashPlus"
+                                           IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiGreenBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="صرف" TextValue="{Binding PaymentIqdText}"
+                                           Icon="CashMinus"
+                                           IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiOrangeBrush}"/>
+            </UniformGrid>
+            <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,16"
+                         Visibility="{Binding ShowMultiCurrency, Converter={StaticResource BoolToVis}}">
+                <controls:AnimatedStatCard Title="عدد السندات" TextValue="{Binding VoucherCountText}"
+                                           Icon="ReceiptText"
+                                           IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiBlueBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="قبض دينار" TextValue="{Binding ReceiptIqdText}"
+                                           Icon="CashPlus"
+                                           IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiGreenBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="قبض دولار" TextValue="{Binding ReceiptUsdText}"
+                                           Icon="CashPlus"
+                                           IconBackground="{DynamicResource DashboardKpiTealLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiTealBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="صرف دينار" TextValue="{Binding PaymentIqdText}"
+                                           Icon="CashMinus"
+                                           IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiOrangeBrush}"
+                                           Margin="0,0,8,0"/>
+                <controls:AnimatedStatCard Title="صرف دولار" TextValue="{Binding PaymentUsdText}"
+                                           Icon="CashMinus"
+                                           IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
+                                           IconForeground="{DynamicResource DashboardKpiOrangeBrush}"/>
+            </UniformGrid>
+
+            <materialDesign:Card Style="{StaticResource ElevatedCard}" Grid.Row="2" UniformCornerRadius="12" Padding="0"
                                  materialDesign:ElevationAssist.Elevation="Dp2">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -705,137 +751,6 @@
                     <controls:PaginationBar Grid.Row="2"/>
                 </Grid>
             </materialDesign:Card>
-        </Grid>
-
-        <!-- Attachments dialog overlay -->
-        <Grid Visibility="{Binding IsAttachmentsDialogOpen, Converter={StaticResource BoolToVis}}"
-              Panel.ZIndex="100">
-            <Border Background="#80000000"/>
-            <Border MinWidth="640" MaxWidth="820" MaxHeight="640"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    CornerRadius="16" Padding="0"
-                    Background="{DynamicResource CardBrush}"
-                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
-                    materialDesign:ElevationAssist.Elevation="Dp8">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" CornerRadius="16,16,0,0" Padding="20,14"
-                            Background="{DynamicResource PrimaryHueLightBrush}"
-                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
-                        <Grid>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0"
-                                        Background="{DynamicResource PrimaryHueMidBrush}">
-                                    <materialDesign:PackIcon Kind="Paperclip" Width="20" Height="20"
-                                                             Foreground="White"
-                                                             HorizontalAlignment="Center"
-                                                             VerticalAlignment="Center"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="16" FontWeight="Bold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}">
-                                        <Run Text="مرفقات السند"/>
-                                        <Run Text=" "/>
-                                        <Run Text="{Binding AttachmentsVoucher.VoucherNumber, Mode=OneWay}"
-                                             Foreground="{DynamicResource PrimaryHueMidBrush}"/>
-                                    </TextBlock>
-                                    <TextBlock Text="إضافة من الحاسوب أو عبر الماسح الضوئي"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Margin="0,2,0,0"/>
-                                </StackPanel>
-                            </StackPanel>
-                            <Button HorizontalAlignment="Left"
-                                    Command="{Binding CloseVoucherAttachmentsCommand}"
-                                    Style="{StaticResource FlatButton}"
-                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                    Padding="6" ToolTip="إغلاق">
-                                <materialDesign:PackIcon Kind="Close" Width="20" Height="20"/>
-                            </Button>
-                        </Grid>
-                    </Border>
-
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,14,20,8">
-                        <Button Command="{Binding AddVoucherAttachmentFromFileCommand}"
-                                Style="{StaticResource MaterialDesignRaisedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="8"
-                                Padding="16,8" Margin="0,0,8,0">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="18" Height="18"
-                                                          VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="من الحاسوب" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding AddVoucherAttachmentFromScannerCommand}"
-                                Style="{StaticResource PrimaryButton}"
-                                materialDesign:ButtonAssist.CornerRadius="8"
-                                Padding="16,8">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="Scanner" Width="18" Height="18"
-                                                          VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="مسح ضوئي" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
-                    <DataGrid Grid.Row="2"
-                              ItemsSource="{Binding VoucherAttachments}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              CanUserAddRows="False"
-                              SelectionMode="Single"
-                              Style="{StaticResource ModernDataGrid}"
-                              Margin="16,0,16,0"
-                              MaxHeight="360">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="اسم الملف" Binding="{Binding FileName}" Width="*"/>
-                            <DataGridTextColumn Header="التاريخ"
-                                                Binding="{Binding CreatedAt, StringFormat=yyyy/MM/dd HH:mm}"
-                                                Width="150"/>
-                            <DataGridTemplateColumn Header="إجراءات" Width="110" MinWidth="110">
-                                <DataGridTemplateColumn.CellStyle>
-                                    <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>
-                                </DataGridTemplateColumn.CellStyle>
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center">
-                                            <Button Command="{Binding DataContext.OpenVoucherAttachmentFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource TableViewIconButton}"
-                                                    ToolTip="فتح">
-                                                <materialDesign:PackIcon Kind="Eye" Width="18" Height="18"/>
-                                            </Button>
-                                            <Button Command="{Binding DataContext.DeleteVoucherAttachmentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource TableDeleteIconButton}"
-                                                    ToolTip="حذف">
-                                                <materialDesign:PackIcon Kind="DeleteOutline" Width="18" Height="18"/>
-                                            </Button>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-
-                    <Border Grid.Row="3" Padding="20,12" BorderBrush="{DynamicResource SubtleBorderBrush}"
-                            BorderThickness="0,1,0,0" CornerRadius="0,0,16,16">
-                        <Button Content="إغلاق" Command="{Binding CloseVoucherAttachmentsCommand}"
-                                Style="{StaticResource FlatButton}"
-                                HorizontalAlignment="Left"
-                                Padding="20,8"
-                                materialDesign:ButtonAssist.CornerRadius="8"/>
-                    </Border>
-                </Grid>
-            </Border>
-        </Grid>
         </Grid>
     </materialDesign:DialogHost>
 </UserControl>

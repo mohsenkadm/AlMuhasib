@@ -195,7 +195,7 @@
                         <StackPanel Grid.Column="0">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <materialDesign:PackIcon Kind="AlertOutline" Width="22" Height="22"
-                                                         Foreground="#E65100" VerticalAlignment="Center"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Text="تفاصيل التعارضات" FontSize="17" FontWeight="Bold"
                                            Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>

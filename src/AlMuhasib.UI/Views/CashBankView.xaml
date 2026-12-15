@@ -132,7 +132,7 @@
                                     <Button Content="إضافة صندوق" Command="{Binding ShowAddCashBoxCommand}"
                                             Style="{StaticResource PrimaryButton}"
                                             Margin="0,0,8,8"
-                                            IsEnabled="{Binding CanAdd}" />
+                                            IsEnabled="{Binding CanAdd}" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44" />
                                     <Button Content="تعديل" Command="{Binding ShowEditCashBoxCommand}"
                                             Style="{StaticResource OutlinedButton}"
                                             Margin="0,0,8,8"
@@ -352,8 +352,8 @@
                                     <controls:AnimatedStatCard Title="الصافي"
                                                                  Value="{Binding CashBoxFilteredNet}"
                                                                  Icon="ScaleBalance"
-                                                                 IconBackground="{DynamicResource NotepadPaperBrush}"
-                                                                 IconForeground="#F9A825"
+                                                                 IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                                                 IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                                  ValueForeground="#F57F17"
                                                                  Margin="4,0"/>
                                 </UniformGrid>
@@ -451,7 +451,7 @@
                                     <Button Content="إضافة بنك" Command="{Binding ShowAddBankCommand}"
                                             Style="{StaticResource PrimaryButton}"
                                             Margin="0,0,8,8"
-                                            IsEnabled="{Binding CanAdd}" />
+                                            IsEnabled="{Binding CanAdd}" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44" />
                                     <Button Content="تعديل" Command="{Binding ShowEditBankCommand}"
                                             Style="{StaticResource OutlinedButton}"
                                             Margin="0,0,8,8"
@@ -708,8 +708,8 @@
                                     <controls:AnimatedStatCard Title="الصافي"
                                                                  Value="{Binding BankFilteredNet}"
                                                                  Icon="ScaleBalance"
-                                                                 IconBackground="{DynamicResource NotepadPaperBrush}"
-                                                                 IconForeground="#F9A825"
+                                                                 IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                                                 IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                                  ValueForeground="#F57F17"
                                                                  Margin="4,0"/>
                                 </UniformGrid>

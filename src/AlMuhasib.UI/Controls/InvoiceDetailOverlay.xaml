@@ -19,6 +19,31 @@
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="Margin" Value="0,0,8,8"/>
         </Style>
+        <Style x:Key="InvoiceDetailGrid" TargetType="DataGrid" BasedOn="{StaticResource ModernDataGrid}">
+            <Setter Property="EnableRowVirtualization" Value="False"/>
+            <Setter Property="EnableColumnVirtualization" Value="False"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="TotalCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Width" Value="130"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="TotalAmount" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid x:Name="RootHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
@@ -78,7 +103,8 @@
                 </Border>
 
                 <!-- Body -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,16">
+                <ScrollViewer x:Name="BodyScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,16"
+                              PreviewMouseWheel="BodyScroll_PreviewMouseWheel">
                     <StackPanel>
                         <WrapPanel Margin="0,0,0,8">
                             <Border Style="{StaticResource MetaPill}">
@@ -151,10 +177,9 @@
                                                          TargetDataGrid="{Binding ElementName=InvoiceDetailItemsGrid}"/>
                         </Grid>
                         <DataGrid x:Name="InvoiceDetailItemsGrid"
-                                  ItemsSource="{Binding Items}" Style="{StaticResource ModernDataGrid}"
+                                  ItemsSource="{Binding Items}" Style="{StaticResource InvoiceDetailGrid}"
                                   AutoGenerateColumns="False" IsReadOnly="True"
                                   CanUserAddRows="False" CanUserDeleteRows="False"
-                                  MaxHeight="220" Margin="0,0,0,14"
                                   behaviors:DataGridColumnFilterBehavior.IsEnabled="True">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="40"
@@ -191,10 +216,9 @@
                                                          TargetDataGrid="{Binding ElementName=InvoiceDetailInstallmentsGrid}"/>
                         </Grid>
                         <DataGrid x:Name="InvoiceDetailInstallmentsGrid"
-                                  ItemsSource="{Binding Installments}" Style="{StaticResource ModernDataGrid}"
+                                  ItemsSource="{Binding Installments}" Style="{StaticResource InvoiceDetailGrid}"
                                   AutoGenerateColumns="False" IsReadOnly="True"
                                   CanUserAddRows="False" CanUserDeleteRows="False"
-                                  MaxHeight="180" Margin="0,0,0,14"
                                   Visibility="{Binding HasInstallments, Converter={StaticResource BoolVis}}"
                                   behaviors:DataGridColumnFilterBehavior.IsEnabled="True">
                             <DataGrid.Columns>
@@ -218,32 +242,33 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="المجموع:" Width="120" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding SubtotalText}" FontWeight="SemiBold"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="المجموع:" Style="{StaticResource TotalCaption}"/>
+                                        <TextBlock Text="{Binding SubtotalText}" Style="{StaticResource TotalAmount}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="الخصم:" Width="120" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding DiscountText}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="الخصم:" Style="{StaticResource TotalCaption}"/>
+                                        <TextBlock Text="{Binding DiscountText}" Style="{StaticResource TotalAmount}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="التقريب:" Width="120" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding RoundingText}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="التقريب:" Style="{StaticResource TotalCaption}"/>
+                                        <TextBlock Text="{Binding RoundingText}" Style="{StaticResource TotalAmount}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                                                 Visibility="{Binding TransportFeeText, Converter={StaticResource NullToCollapsedConverter}}">
-                                        <TextBlock Text="أجور النقل:" Width="120" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding TransportFeeText}" Foreground="{DynamicResource PrimaryHueDarkBrush}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="أجور النقل:" Style="{StaticResource TotalCaption}"/>
+                                        <TextBlock Text="{Binding TransportFeeText}" Style="{StaticResource TotalAmount}"
+                                                   Foreground="{DynamicResource PrimaryHueDarkBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
+                                    <StackPanel Orientation="Horizontal"
                                                 Visibility="{Binding CompanyFeeText, Converter={StaticResource NullToCollapsedConverter}}">
-                                        <TextBlock Text="نسبة الشركة:" Width="120" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding CompanyFeeText}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="نسبة الشركة:" Style="{StaticResource TotalCaption}"/>
+                                        <TextBlock Text="{Binding CompanyFeeText}" Style="{StaticResource TotalAmount}"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                    <TextBlock Text="الصافي" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Left"/>
-                                    <TextBlock Text="{Binding GrandTotalText}" FontSize="24" FontWeight="Bold"
+                                    <TextBlock Text="الصافي" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Left"/>
+                                    <TextBlock Text="{Binding GrandTotalText}" FontSize="28" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryHueDarkBrush}" HorizontalAlignment="Left"/>
                                 </StackPanel>
                             </Grid>

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Media;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
@@ -391,7 +391,6 @@ public partial class ExecutiveSummaryReportViewModel : ReportViewModelBase
                 r.TransfersCount, PackIconKind.Transfer, "#283593", "#E8EAF6"),
         ]));
     }
-
     private AmountBreakdownModel? BuildBreakdown(string key, ExecutiveBusinessSummaryResult r)
     {
         var period = PeriodSubtitle(r);
@@ -868,3 +867,4 @@ public partial class ExecutiveSummaryReportViewModel : ReportViewModelBase
         return brush;
     }
 }
+

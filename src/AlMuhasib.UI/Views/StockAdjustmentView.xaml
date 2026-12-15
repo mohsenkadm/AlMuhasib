@@ -39,33 +39,19 @@
             <StackPanel>
 
                 <!-- HEADER -->
-                <Border CornerRadius="14" Margin="0,0,0,16" Padding="24,18">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#E65100" Offset="0"/>
-                            <GradientStop Color="#F57C00" Offset="0.5"/>
-                            <GradientStop Color="#FF9800" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <Border Style="{StaticResource ModernPageHero}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="52" Height="52" CornerRadius="12"
-                                Background="#FFFFFF22" Margin="0,0,16,0"
-                                VerticalAlignment="Center">
-                            <materialDesign:PackIcon Kind="TuneVerticalVariant"
-                                                     Width="28" Height="28"
-                                                     Foreground="White"
-                                                     HorizontalAlignment="Center"
-                                                     VerticalAlignment="Center" />
+                        <Border Style="{StaticResource ModernIconTile}">
+                            <materialDesign:PackIcon Kind="TuneVerticalVariant" Style="{StaticResource ModernHeroIcon}"/>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="تسوية مخزنية"
-                                       FontSize="22" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="تسوية مخزنية" Style="{StaticResource ModernHeroTitle}"/>
                             <TextBlock Text="مطابقة الكمية الفعلية مع الرصيد — الفرق يُحسب تلقائياً (مثال: رصيد 10 وإدخال 9 = -1)"
-                                       FontSize="13" Foreground="#FFE0B2" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                       Style="{StaticResource ModernHeroSubtitle}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -97,9 +83,9 @@
                                  materialDesign:TextFieldAssist.HasClearButton="True"
                                  Style="{StaticResource MaterialDesignFilledTextBox}"
                                  FontSize="14" />
-                        <Border Grid.Column="2" Background="{DynamicResource DashboardKpiOrangeLightBrush}"
+                        <Border Grid.Column="2" Background="{DynamicResource PrimaryHueLightBrush}"
                                 CornerRadius="8" Padding="12,6" Margin="16,0,0,0" VerticalAlignment="Center">
-                            <TextBlock FontSize="13" Foreground="#E65100">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource PrimaryHueMidBrush}">
                                 <Run Text="عدد التسويات:" FontWeight="SemiBold"/>
                                 <Run Text="{Binding ChangedCount, Mode=OneWay}" FontWeight="Bold"/>
                             </TextBlock>
@@ -138,6 +124,8 @@
                           CanUserSortColumns="True"
                           SelectionMode="Single"
                           SelectionUnit="Cell"
+                          behaviors:ExcelLikeDataGridBehavior.IsEnabled="True"
+                          behaviors:ExcelLikeDataGridBehavior.PasteTargetHeader="الكمية الجديدة"
                           MinHeight="200">
 
                             <DataGrid.Columns>
@@ -177,6 +165,7 @@
                                         <DataTemplate>
                                             <TextBox Text="{Binding NewQuantity, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
                                                      Style="{StaticResource NumericCellTextBox}"
+                                                     Tag="NewQuantity"
                                                      FontSize="14"
                                                      FontWeight="Bold"
                                                      Foreground="#E65100"/>

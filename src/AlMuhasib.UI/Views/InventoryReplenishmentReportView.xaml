@@ -72,7 +72,7 @@
                     <controls:AnimatedStatCard Title="إجمالي المخزون الحالي" TextValue="{Binding TotalCurrentQuantity}"
                                                Icon="Warehouse" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
                     <controls:AnimatedStatCard Title="الكمية المباعة" TextValue="{Binding TotalSoldQuantity}"
-                                               Icon="CartArrowDown" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00"/>
+                                               Icon="CartArrowDown" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00"/>
                 </UniformGrid>
 
                 <UniformGrid Columns="3" Margin="0,0,0,20">

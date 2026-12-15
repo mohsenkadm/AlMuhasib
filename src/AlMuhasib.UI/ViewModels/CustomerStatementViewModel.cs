@@ -58,6 +58,14 @@ public partial class CustomerStatementViewModel : ReportViewModelBase
             Customers.Add(c);
             FilteredCustomers.Add(c);
         }
+
+        var pendingId = CustomerStatementNavigation.Take();
+        if (pendingId is int customerId)
+        {
+            SelectedCustomer = Customers.FirstOrDefault(c => c.Id == customerId);
+            if (SelectedCustomer is not null)
+                await LoadDataAsync();
+        }
     }
 
     partial void OnSelectedCustomerChanged(Customer? value)

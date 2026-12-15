@@ -1,0 +1,240 @@
+<UserControl x:Class="AlMuhasib.UI.Views.InvoiceDesign.InvoiceTemplateGalleryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             FlowDirection="RightToLeft"
+             FontFamily="{DynamicResource AppFont}"
+             Background="{DynamicResource BackgroundBrush}"
+             TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="GalleryCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.18" Direction="270"
+                                              Color="#000000"/>
+                        </Setter.Value>
+                    </Setter>
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="1.02" Duration="0:0:0.15"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="1.02" Duration="0:0:0.15"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="1" Duration="0:0:0.15"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="1" Duration="0:0:0.15"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CardActionButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Padding="28,18"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Left"
+                        Style="{StaticResource OutlinedButton}"
+                        Height="40" Padding="16,0"
+                        Margin="16,0,0,0"
+                        Command="{Binding CloseStudioCommand}"
+                        ToolTip="العودة إلى النظام الرئيسي">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="ArrowRight" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="إغلاق" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button DockPanel.Dock="Left"
+                        Style="{StaticResource PrimaryButton}"
+                        Height="42" Padding="18,0"
+                        Command="{Binding CreateNewCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Plus" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="إنشاء قالب جديد" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="تصميم فواتير المبيعات"
+                               FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="إدارة قوالب الفواتير المستقلة — اختر قالباً للتعديل أو أنشئ تصميماً جديداً جاهزاً"
+                               FontSize="13" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Cards -->
+        <ScrollViewer Grid.Row="1" Padding="18,12,18,18"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Background="{DynamicResource BackgroundBrush}">
+            <ItemsControl ItemsSource="{Binding Templates}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource GalleryCardBorder}" Width="280" Cursor="Hand"
+                                MouseLeftButtonDown="Card_MouseLeftButtonDown">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="340"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Preview -->
+                                <Border Grid.Row="0"
+                                        Background="{DynamicResource BackgroundBrush}"
+                                        BorderBrush="{DynamicResource DividerBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        CornerRadius="14,14,0,0"
+                                        ClipToBounds="True">
+                                    <Grid>
+                                        <Image Source="{Binding Thumbnail}"
+                                               Stretch="Uniform"
+                                               Margin="16"
+                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                Margin="12" Padding="10,4" CornerRadius="10"
+                                                Background="{DynamicResource PrimaryHueMidBrush}"
+                                                Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="Star" Width="14" Height="14"
+                                                                         Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                <TextBlock Text="افتراضي" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Meta -->
+                                <StackPanel Grid.Row="1" Margin="16,14,16,8">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,4,0,0"
+                                               TextTrimming="CharacterEllipsis" MaxHeight="36"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Border Background="{DynamicResource PrimaryHueLightBrush}" CornerRadius="8" Padding="8,3" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding PaperLabel}" FontSize="11"
+                                                       Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding ModifiedAtDisplay}" FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Actions -->
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="12,0,12,14">
+                                    <Button Content="تعديل" Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0"
+                                            Margin="0,0,6,0"
+                                            Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="نسخ" Style="{StaticResource CardActionButton}"
+                                            Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <materialDesign:PopupBox PlacementMode="BottomAndAlignRightEdges"
+                                                             StaysOpen="False"
+                                                             ToolTip="المزيد">
+                                        <materialDesign:PopupBox.ToggleContent>
+                                            <materialDesign:PackIcon Kind="DotsVertical" Width="20" Height="20"
+                                                                     Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </materialDesign:PopupBox.ToggleContent>
+                                        <Border Background="{DynamicResource CardBrush}"
+                                                BorderBrush="{DynamicResource DividerBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="4">
+                                            <StackPanel>
+                                                <Button Content="إعادة تسمية" Style="{StaticResource MaterialDesignFlatButton}"
+                                                        Foreground="{DynamicResource TextPrimaryBrush}"
+                                                        HorizontalContentAlignment="Right"
+                                                        Command="{Binding DataContext.RenameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                                <Button Content="تعيين كافتراضي" Style="{StaticResource MaterialDesignFlatButton}"
+                                                        Foreground="{DynamicResource TextPrimaryBrush}"
+                                                        HorizontalContentAlignment="Right"
+                                                        Command="{Binding DataContext.SetDefaultCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                                <Button Content="حذف" Style="{StaticResource MaterialDesignFlatButton}"
+                                                        Foreground="{DynamicResource DangerBrush}"
+                                                        HorizontalContentAlignment="Right"
+                                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </materialDesign:PopupBox>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Padding="20,10"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,1,0,0">
+            <TextBlock Text="{Binding StatusText}"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       FontSize="12"/>
+        </Border>
+    </Grid>
+</UserControl>

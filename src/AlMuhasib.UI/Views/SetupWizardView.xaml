@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="AlMuhasib.UI.Views.SetupWizardView"
+<UserControl x:Class="AlMuhasib.UI.Views.SetupWizardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
@@ -390,7 +390,7 @@
                                 Command="{Binding AddCashBoxCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 md:ButtonAssist.CornerRadius="8"
-                                Content="إضافة" MinWidth="80"/>
+                                Content="إضافة" MinWidth="80" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <!-- List -->
@@ -474,7 +474,7 @@
                                 Command="{Binding AddOpeningInvestorItemCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 md:ButtonAssist.CornerRadius="8"
-                                Content="إضافة" MinWidth="80"/>
+                                Content="إضافة" MinWidth="80" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <DataGrid Grid.Row="2"
@@ -540,7 +540,7 @@
                                 Command="{Binding AddWarehouseCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 md:ButtonAssist.CornerRadius="8"
-                                Content="إضافة" MinWidth="80"/>
+                                Content="إضافة" MinWidth="80" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <DataGrid Grid.Row="2"
@@ -619,7 +619,7 @@
                                 Command="{Binding AddOpeningStockItemCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 md:ButtonAssist.CornerRadius="8"
-                                Content="إضافة" MinWidth="80"/>
+                                Content="إضافة" MinWidth="80" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <DataGrid Grid.Row="2"
@@ -680,7 +680,7 @@
                                 Command="{Binding AddExpenseTypeCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 md:ButtonAssist.CornerRadius="8"
-                                Content="إضافة" MinWidth="80"/>
+                                Content="إضافة" MinWidth="80" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <DataGrid Grid.Row="2"

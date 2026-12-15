@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="AlMuhasib.UI.Views.SuppliersView"
+<UserControl x:Class="AlMuhasib.UI.Views.SuppliersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
@@ -50,8 +50,7 @@
 
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <Button Command="{Binding OpenAddDialogCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,0"
+                            Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0"
                             IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="AccountPlus" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -148,7 +147,7 @@
                                             Binding="{Binding CustomFieldsJson, Converter={StaticResource CustomFieldSlotConverter}, ConverterParameter=8}"
                                             behaviors:DataGridColumnFilterBehavior.IsFilterable="False"/>
 
-                        <DataGridTemplateColumn Header="الإجراءات" Width="110" MinWidth="110"
+                        <DataGridTemplateColumn Header="الإجراءات" Width="150" MinWidth="150"
                                                 behaviors:DataGridColumnFilterBehavior.IsFilterable="False">
                             <DataGridTemplateColumn.CellStyle>
                                 <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>
@@ -156,6 +155,9 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Command="{Binding DataContext.OpenDocumentArchiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Style="{StaticResource TableAttachIconButton}" ToolTip="أرشيف مستندات المورد">
+                                            <md:PackIcon Kind="Attachment" Width="18" Height="18"/>
+                                        </Button>
                                         <Button Command="{Binding DataContext.OpenEditDialogCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Style="{StaticResource TableEditIconButton}" IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=DataGrid}}">
                                             <md:PackIcon Kind="PencilOutline" Width="18" Height="18"/>
                                         </Button>

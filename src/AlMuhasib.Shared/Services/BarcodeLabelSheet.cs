@@ -156,6 +156,7 @@ public partial class BarcodeLabelService
             FlowDirection = FlowDirection.RightToLeft,
             SnapsToDevicePixels = true
         };
+        TextElement.SetFontFamily(root, ResolveLabelFont(design.FontFamilyName));
 
         var textWidth = Math.Max(8, labelW - root.Padding.Left - root.Padding.Right);
         var grid = new Grid();
@@ -251,6 +252,22 @@ public partial class BarcodeLabelService
         grid.Children.Add(content);
         root.Child = grid;
         return root;
+    }
+
+    private static FontFamily ResolveLabelFont(string? familyName)
+    {
+        if (string.IsNullOrWhiteSpace(familyName)
+            || familyName.Equals("Cairo", StringComparison.OrdinalIgnoreCase))
+            return new FontFamily("Cairo, Segoe UI, Tahoma, Arial");
+
+        try
+        {
+            return new FontFamily(familyName.Trim());
+        }
+        catch
+        {
+            return new FontFamily("Cairo, Segoe UI, Tahoma, Arial");
+        }
     }
 
     private static FrameworkElement? CreateCode128Element(string code, double width, double height)

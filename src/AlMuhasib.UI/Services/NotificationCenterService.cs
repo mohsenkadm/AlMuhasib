@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using AlMuhasib.Core.Enums;
+using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models.Ux;
 using AlMuhasib.UI.Models;
@@ -13,17 +14,20 @@ public sealed class NotificationCenterService : INotificationCenterService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IInvoiceQueueService _queueService;
     private readonly ISystemProfileService _systemProfile;
+    private readonly ICurrentUserService _currentUser;
     private readonly string _statePath;
     private Dictionary<string, string> _readFingerprints = new(StringComparer.Ordinal);
 
     public NotificationCenterService(
         IServiceScopeFactory scopeFactory,
         IInvoiceQueueService queueService,
-        ISystemProfileService systemProfile)
+        ISystemProfileService systemProfile,
+        ICurrentUserService currentUser)
     {
         _scopeFactory = scopeFactory;
         _queueService = queueService;
         _systemProfile = systemProfile;
+        _currentUser = currentUser;
         _statePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AlMuhasib",
@@ -67,6 +71,11 @@ public sealed class NotificationCenterService : INotificationCenterService
         if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting)
             AppendQueueNotifications(items, now);
 
+        if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting)
+            await AppendFollowUpNotificationsAsync(scope.ServiceProvider, items, now, cancellationToken);
+
+        await AppendTaskNoticesAsync(scope.ServiceProvider, items);
+
         return items
             .OrderBy(i => i.IsRead)
             .ThenByDescending(i => (int)i.Severity)
@@ -79,6 +88,8 @@ public sealed class NotificationCenterService : INotificationCenterService
         _readFingerprints[item.Id] = item.Fingerprint;
         item.IsRead = true;
         SaveState();
+        if (TryParseTaskNoticeId(item.Id, out var noticeId))
+            _ = MarkTaskNoticeReadAsync(noticeId);
     }
 
     public void MarkAllRead(IEnumerable<AppNotificationItem> items)
@@ -90,10 +101,61 @@ public sealed class NotificationCenterService : INotificationCenterService
         }
 
         SaveState();
+        if (items.Any(i => i.Id.StartsWith("task-notice-", StringComparison.Ordinal)))
+            _ = MarkAllTaskNoticesReadAsync();
     }
 
     public bool IsRead(string id, string fingerprint) =>
         _readFingerprints.TryGetValue(id, out var saved) && saved == fingerprint;
+
+    private async Task AppendFollowUpNotificationsAsync(
+        IServiceProvider services,
+        List<AppNotificationItem> items,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAdmin && !_currentUser.CanView(ScreenPermissionRegistry.CustomerFollowUps))
+            return;
+
+        var followUps = services.GetService<ICustomerFollowUpService>();
+        if (followUps is null)
+            return;
+
+        var userId = _currentUser.IsAdmin ? null : _currentUser.UserId;
+        var summary = await followUps.GetSummaryAsync(userId, cancellationToken);
+        AddFollowUpNotification(items, "followups-overdue", "متابعات متأخرة",
+            summary.Overdue, SmartAlertSeverity.Critical, now,
+            summary.Overdue == 1 ? "متابعة واحدة تجاوزت موعدها" : $"{summary.Overdue} متابعات تجاوزت موعدها");
+        AddFollowUpNotification(items, "followups-today", "متابعات مستحقة اليوم",
+            summary.DueToday, SmartAlertSeverity.Warning, now,
+            summary.DueToday == 1 ? "متابعة واحدة موعدها اليوم" : $"{summary.DueToday} متابعات موعدها اليوم");
+    }
+
+    private void AddFollowUpNotification(
+        List<AppNotificationItem> items,
+        string id,
+        string title,
+        int count,
+        SmartAlertSeverity severity,
+        DateTime now,
+        string message)
+    {
+        if (count <= 0)
+            return;
+
+        var fingerprint = BuildFingerprint(count, null, message);
+        items.Add(new AppNotificationItem
+        {
+            Id = id,
+            Title = title,
+            Message = message,
+            Severity = severity,
+            Action = SmartAlertAction.OpenCustomerFollowUps,
+            CreatedAt = now,
+            Fingerprint = fingerprint,
+            IsRead = IsRead(id, fingerprint)
+        });
+    }
 
     private void AppendQueueNotifications(List<AppNotificationItem> items, DateTime now)
     {
@@ -167,6 +229,75 @@ public sealed class NotificationCenterService : INotificationCenterService
 
     private static string BuildFingerprint(int count, decimal? amount, string message) =>
         $"{count}|{amount?.ToString("F0") ?? "0"}|{message}";
+
+    private async Task AppendTaskNoticesAsync(IServiceProvider services, List<AppNotificationItem> items)
+    {
+        var tasks = services.GetService<IUserTaskService>();
+        if (tasks is null)
+            return;
+
+        await tasks.ProcessRemindersAsync();
+        var notices = await tasks.GetMyNoticesAsync();
+        foreach (var notice in notices)
+        {
+            var created = notice.CreatedAt.Kind == DateTimeKind.Utc
+                ? notice.CreatedAt.ToLocalTime()
+                : DateTime.SpecifyKind(notice.CreatedAt, DateTimeKind.Utc).ToLocalTime();
+            items.Add(new AppNotificationItem
+            {
+                Id = $"task-notice-{notice.Id}",
+                Title = notice.Title,
+                Message = notice.Message,
+                Severity = notice.Kind switch
+                {
+                    UserTaskNoticeKind.Overdue => SmartAlertSeverity.Critical,
+                    UserTaskNoticeKind.DueSoon or UserTaskNoticeKind.Assigned => SmartAlertSeverity.Warning,
+                    _ => SmartAlertSeverity.Info
+                },
+                Action = SmartAlertAction.OpenTasks,
+                CreatedAt = created,
+                Fingerprint = $"{notice.Id}|{notice.IsRead}",
+                IsRead = notice.IsRead,
+                RelatedEntityId = notice.TaskId
+            });
+        }
+    }
+
+    private async Task MarkTaskNoticeReadAsync(int noticeId)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var tasks = scope.ServiceProvider.GetRequiredService<IUserTaskService>();
+            await tasks.MarkNoticeReadAsync(noticeId);
+        }
+        catch
+        {
+            // الإشعار المحلي يبقى مقروءاً حتى لو تعذر الحفظ
+        }
+    }
+
+    private async Task MarkAllTaskNoticesReadAsync()
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var tasks = scope.ServiceProvider.GetRequiredService<IUserTaskService>();
+            await tasks.MarkAllNoticesReadAsync();
+        }
+        catch
+        {
+            // يُعاد المحاولة عند التحديث التالي
+        }
+    }
+
+    private static bool TryParseTaskNoticeId(string id, out int noticeId)
+    {
+        const string prefix = "task-notice-";
+        noticeId = 0;
+        return id.StartsWith(prefix, StringComparison.Ordinal)
+            && int.TryParse(id[prefix.Length..], out noticeId);
+    }
 
     private void LoadState()
     {

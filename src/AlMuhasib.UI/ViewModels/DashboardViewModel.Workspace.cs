@@ -2,8 +2,11 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Core.Models.MonthlyBusinessStory;
+using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MaterialDesignThemes.Wpf;
 
 namespace AlMuhasib.UI.ViewModels;
 
@@ -12,6 +15,7 @@ public partial class DashboardViewModel
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingTypeService _pricingTypeService;
+    private readonly IUserPreferencesService _userPreferences;
 
     [ObservableProperty] private bool _showDashboardQuickSales = true;
     [ObservableProperty] private bool _showDashboardQuickPurchase = true;
@@ -31,6 +35,12 @@ public partial class DashboardViewModel
     [ObservableProperty] private bool _showNetProfit = true;
     [ObservableProperty] private bool _showInvestorStats = true;
     [ObservableProperty] private bool _showFinanceCharts = true;
+    [ObservableProperty] private bool _showMonthlyStoryRing;
+    [ObservableProperty] private string _storyCompanyName = "المحلك";
+    [ObservableProperty] private string _storyCompanyInitials = "ق";
+    [ObservableProperty] private byte[]? _storyLogoBytes;
+
+    public ObservableCollection<DashboardStoryRingItem> StoryRings { get; } = [];
 
     // ── إعداد النظام / معالج النقل ─────────────────────────
     [ObservableProperty] private bool _showSetupProgress;
@@ -68,7 +78,89 @@ public partial class DashboardViewModel
         ShowNetProfit = true;
         ShowInvestorStats = true;
         ShowFinanceCharts = true;
+
+        ShowMonthlyStoryRing = _featureFlags.MonthlyBusinessStory
+            && (_currentUserService.IsAdmin
+                || _currentUserService.CanView(ScreenPermissionRegistry.MonthlyBusinessStory));
+        RefreshStoryRingBranding();
+        RebuildStoryRings();
     }
+
+    private void RefreshStoryRingBranding()
+    {
+        var branding = AlMuhasib.Core.PrintBrandingProvider.Current;
+        StoryCompanyName = string.IsNullOrWhiteSpace(branding.CompanyName)
+            ? "قصة الشهر"
+            : branding.CompanyName.Trim();
+
+        StoryLogoBytes = branding.HasThermalLogo
+            ? branding.ThermalLogoData
+            : branding.ShowHeaderImage && branding.HeaderImageData is { Length: > 0 }
+                ? branding.HeaderImageData
+                : null;
+
+        var words = StoryCompanyName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        StoryCompanyInitials = words.Length == 0
+            ? "ق"
+            : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+
+    private void RebuildStoryRings()
+    {
+        StoryRings.Clear();
+        if (!ShowMonthlyStoryRing)
+            return;
+
+        var canViewReports = _currentUserService.IsAdmin
+            || _currentUserService.CanView(ScreenPermissionRegistry.Reports);
+        var periodFrom = MonthlyBusinessStoryPeriodHelper.Resolve(StoryPeriodKind.Month).From;
+        var userId = _currentUserService.UserId ?? 0;
+        var seen = _userPreferences.Current.SeenMonthlyStoryKeys;
+
+        bool IsSeen(StorySlideKind kind)
+        {
+            if (userId <= 0)
+                return false;
+            var key = MonthlyStorySeenKeys.Build(userId, StoryPeriodKind.Month, periodFrom, kind);
+            return seen.Contains(key, StringComparer.Ordinal);
+        }
+
+        void AddRing(string title, PackIconKind icon, StorySlideKind kind, string accent) =>
+            StoryRings.Add(new DashboardStoryRingItem
+            {
+                Title = title,
+                Icon = icon,
+                SlideKind = kind,
+                AccentHex = accent,
+                IsSeen = IsSeen(kind)
+            });
+
+        AddRing("المحل", PackIconKind.StorefrontOutline, StorySlideKind.Opening, "#F58529");
+        AddRing("المبيعات", PackIconKind.CashMultiple, StorySlideKind.TotalSales, "#DD2A7B");
+        AddRing("اليومي", PackIconKind.ChartLine, StorySlideKind.DailySales, "#8134AF");
+        AddRing("المنتجات", PackIconKind.PackageVariantClosed, StorySlideKind.TopProducts, "#515BD4");
+        AddRing("الزبون", PackIconKind.AccountStarOutline, StorySlideKind.GoldenCustomer, "#F5B301");
+        AddRing("الديون", PackIconKind.HandCoinOutline, StorySlideKind.Debts, "#F59E0B");
+
+        if (canViewReports)
+        {
+            AddRing("المشتريات", PackIconKind.CartOutline, StorySlideKind.Purchases, "#0EA5E9");
+            AddRing("المصروفات", PackIconKind.CashMinus, StorySlideKind.Expenses, "#EF4444");
+            AddRing("الصندوق", PackIconKind.CashRegister, StorySlideKind.CashFlow, "#14B8A6");
+            AddRing("طرق الدفع", PackIconKind.CreditCardOutline, StorySlideKind.PaymentMix, "#8B5CF6");
+        }
+
+        AddRing("الذروة", PackIconKind.ClockOutline, StorySlideKind.PeakHours, "#F97316");
+        AddRing("المخزون", PackIconKind.Warehouse, StorySlideKind.Inventory, "#10B981");
+
+        if (canViewReports)
+            AddRing("الربح", PackIconKind.Finance, StorySlideKind.NetProfit, "#22C55E");
+
+        AddRing("الخلاصة", PackIconKind.PartyPopper, StorySlideKind.Closing, "#6366F1");
+    }
+
+    /// <summary>يُستدعى بعد مشاهدة شريحة لإعادة طلاء حدود الحلقات.</summary>
+    public void RefreshStoryRingSeenState() => RebuildStoryRings();
 
     private bool CanQuickAdd(string screenName) =>
         _currentUserService.CanView(screenName)

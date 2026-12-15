@@ -48,6 +48,9 @@ public interface IFeatureFlagService
     /// <summary>يجوز البيع بكميات بالسالب دون تحقق رصيد المخزن — معطّل افتراضياً.</summary>
     bool AllowNegativeStockSales { get; }
 
+    /// <summary>قصة النشاط الشهرية — معطّلة افتراضياً.</summary>
+    bool MonthlyBusinessStory { get; }
+
     /// <summary>أي قالب سوق مفعّل</summary>
     bool AnyMarketTemplateEnabled { get; }
 

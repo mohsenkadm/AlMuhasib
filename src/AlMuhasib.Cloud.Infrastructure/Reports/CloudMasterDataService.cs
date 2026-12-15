@@ -269,33 +269,43 @@ public sealed class CloudMasterDataService : ICloudMasterDataService
             .GroupBy(x => (x.CustomerId, x.Currency))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Remaining));
 
-        var unappliedDebt = await Scoped<CloudVoucher>()
+        var voucherRows = await Scoped<CloudVoucher>()
             .Where(v => v.CustomerId != null && customerIds.Contains(v.CustomerId.Value) &&
-                        v.VoucherType == VoucherType.DebtReceipt &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => new { CustomerId = v.CustomerId!.Value, v.Currency })
-            .Select(g => new { g.Key.CustomerId, g.Key.Currency, Amount = g.Sum(v => v.Amount) })
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment))
+            .Select(v => new
+            {
+                CustomerId = v.CustomerId!.Value,
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.InvoiceId, v.InstallmentId
+            })
             .ToListAsync(ct);
-
-        var receipts = await Scoped<CloudVoucher>()
-            .Where(v => v.CustomerId != null && customerIds.Contains(v.CustomerId.Value) &&
-                        v.VoucherType == VoucherType.Receipt &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => new { CustomerId = v.CustomerId!.Value, v.Currency })
-            .Select(g => new { g.Key.CustomerId, g.Key.Currency, Amount = g.Sum(v => v.Amount) })
-            .ToListAsync(ct);
+        var voucherEffects = voucherRows.Select(v =>
+        {
+            var effect = VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                true, v.SupplierId != null, false),
+                v.InvoiceId.HasValue || v.InstallmentId.HasValue);
+            return (v.CustomerId, effect.Currency, effect.UnappliedCredit, effect.CustomerDebit);
+        }).ToList();
 
         var creditByKey = creditRows.ToDictionary(x => (x.CustomerId, x.Currency), x => x.Remaining);
-        var debtByKey = unappliedDebt.ToDictionary(x => (x.CustomerId, x.Currency), x => x.Amount);
-        var receiptByKey = receipts.ToDictionary(x => (x.CustomerId, x.Currency), x => x.Amount);
+        var unappliedByKey = voucherEffects
+            .GroupBy(x => (x.CustomerId, x.Currency))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.UnappliedCredit));
+        var debitByKey = voucherEffects
+            .GroupBy(x => (x.CustomerId, x.Currency))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.CustomerDebit));
 
         decimal BalanceFor(int customerId, AccountingCurrency currency)
         {
             creditByKey.TryGetValue((customerId, currency), out var credit);
             installmentByCustomerCurrency.TryGetValue((customerId, currency), out var inst);
-            debtByKey.TryGetValue((customerId, currency), out var debt);
-            receiptByKey.TryGetValue((customerId, currency), out var receipt);
-            return CustomerBalanceHelper.ComputeOutstandingBalance(credit, inst, debt, receipt);
+            unappliedByKey.TryGetValue((customerId, currency), out var unapplied);
+            debitByKey.TryGetValue((customerId, currency), out var debit);
+            return CustomerBalanceHelper.ComputeOutstandingBalance(credit, inst, 0, unapplied, debit);
         }
 
         foreach (var customer in customers)

@@ -1,3 +1,4 @@
+using AlMuhasib.Core.Chat;
 using AlMuhasib.UI.Modules;
 using AlMuhasib.UI.ViewModels;
 using AlMuhasib.UI.ViewModels.Car;
@@ -10,12 +11,14 @@ namespace AlMuhasib.UI.Services;
 public static class ScreenPermissionRegistry
 {
     public const string Dashboard = "Dashboard";
+    public const string InterfaceExperience = "InterfaceExperience";
     public const string DeveloperSystem = "DeveloperSystem";
     public const string SystemUpdate = "SystemUpdate";
     public const string Reports = "Reports";
     public const string SupervisoryReports = "SupervisoryReports";
     public const string BalanceSheet = "BalanceSheet";
     public const string NetworkConnection = "NetworkConnection";
+    public const string MonthlyBusinessStory = "MonthlyBusinessStory";
     public const string BarcodePriceCheck = "BarcodePriceCheck";
     public const string BarcodePrinting = "BarcodePrinting";
     public const string CashierPos = "CashierPos";
@@ -29,6 +32,8 @@ public static class ScreenPermissionRegistry
     public const string MaintenanceReport = "MaintenanceReport";
     public const string PriceQuote = "PriceQuote";
     public const string PriceQuotesReport = "PriceQuotesReport";
+    public const string DocumentArchive = "DocumentArchive";
+    public const string CustomerFollowUps = "CustomerFollowUps";
     public const string PackagingStockReport = "PackagingStockReport";
     public const string MinimumQuantityReport = "MinimumQuantityReport";
     public const string AiAssistant = "AiAssistant";
@@ -41,6 +46,7 @@ public static class ScreenPermissionRegistry
     public const string AiCash = "AiCash";
     public const string AiInventory = "AiInventory";
     public const string AiFinancialReports = "AiFinancialReports";
+    public const string InternalChat = InternalChatPolicy.ScreenName;
 
     private static SystemModuleRegistry? _registry;
 
@@ -158,6 +164,7 @@ public static class ScreenPermissionRegistry
     public static IReadOnlyList<(string Name, string Label)> AccountingScreens { get; } =
     [
         (Dashboard, "لوحة التحكم"),
+        (InternalChat, "المحادثات الداخلية"),
         (AiAssistant, "المساعد الذكي"),
         (AiSales, "المساعد: المبيعات"),
         (AiPurchases, "المساعد: المشتريات"),
@@ -177,6 +184,7 @@ public static class ScreenPermissionRegistry
         (BulkProductPriceUpdate, "تعديل أسعار المنتجات"),
         (BarcodePriceCheck, "فحص السعر بالباركود"),
         ("Customers", "العملاء"),
+        (CustomerFollowUps, "متابعات الزبائن"),
         ("Drivers", "السواقين"),
         ("Employees", "الموظفون"),
         ("EmployeeStatement", "كشف حساب موظف"),
@@ -189,6 +197,7 @@ public static class ScreenPermissionRegistry
         ("SalesRepCustomers", "عملاء المندوب"),
         ("Suppliers", "الموردون"),
         ("PersonProfile", "ملف الشخص"),
+        (DocumentArchive, "أرشيف المستندات"),
         ("UserActivityProfile", "ملف المستخدم"),
         ("LoyaltySettings", "إعدادات الولاء"),
         ("LoyaltyAccounts", "حسابات ولاء الزبائن"),
@@ -222,6 +231,7 @@ public static class ScreenPermissionRegistry
         ("StockAdjustment", "تسوية مخزنية"),
         ("Reports", "التقارير"),
         (DailyOperationsReport, "التقرير اليومي"),
+        (MonthlyBusinessStory, "قصة الشهر"),
         (DamageInvoicesReport, "تقرير فواتير التلف"),
         (PackagingStockReport, "كميات المخزون حسب التعبئة"),
         (MinimumQuantityReport, "تقرير كميات الحد الأدنى"),
@@ -241,6 +251,7 @@ public static class ScreenPermissionRegistry
         ("ExchangeRates", "أسعار الصرف"),
         ("CustomFieldSettings", "إعدادات الحقول"),
         ("PrintSettings", "إعدادات الطباعة"),
+        ("InvoiceTemplateDesigner", "تصميم فواتير المبيعات"),
         ("Backup", "النسخ الاحتياطي"),
         ("CloudSync", "المزامنة السحابية"),
         (NetworkConnection, "ربط الحاسبات"),
@@ -304,6 +315,7 @@ public static class ScreenPermissionRegistry
     private static readonly Dictionary<Type, string> ViewModelToScreen = new()
     {
         [typeof(DashboardViewModel)] = Dashboard,
+        [typeof(InternalChatViewModel)] = InternalChat,
         [typeof(ProductsViewModel)] = "Products",
         [typeof(ProductFormViewModel)] = "Products",
         [typeof(BulkProductsEntryViewModel)] = "Products",
@@ -314,6 +326,7 @@ public static class ScreenPermissionRegistry
         [typeof(ProductPricingViewModel)] = "ProductPricing",
         [typeof(BulkProductPriceUpdateViewModel)] = BulkProductPriceUpdate,
         [typeof(CustomersViewModel)] = "Customers",
+        [typeof(CustomerFollowUpsViewModel)] = CustomerFollowUps,
         [typeof(DriversViewModel)] = "Drivers",
         [typeof(EmployeesViewModel)] = "Employees",
         [typeof(EmployeeStatementViewModel)] = "EmployeeStatement",
@@ -326,6 +339,7 @@ public static class ScreenPermissionRegistry
         [typeof(SalesRepCustomersReportViewModel)] = "SalesRepCustomers",
         [typeof(SuppliersViewModel)] = "Suppliers",
         [typeof(PersonProfileViewModel)] = "PersonProfile",
+        [typeof(DocumentArchiveViewModel)] = DocumentArchive,
         [typeof(UserActivityProfileViewModel)] = "UserActivityProfile",
         [typeof(LoyaltySettingsViewModel)] = "LoyaltySettings",
         [typeof(LoyaltyAccountsViewModel)] = "LoyaltyAccounts",
@@ -408,6 +422,7 @@ public static class ScreenPermissionRegistry
         [typeof(SalesByPaymentMethodReportViewModel)] = "Reports",
         [typeof(DailySalesReportViewModel)] = "Reports",
         [typeof(DailyOperationsReportViewModel)] = DailyOperationsReport,
+        [typeof(MonthlyBusinessStoryViewModel)] = MonthlyBusinessStory,
         [typeof(WorkSummaryReportViewModel)] = "Reports",
         [typeof(SalesByWarehouseUserReportViewModel)] = "Reports",
         [typeof(GrossProfitMarginReportViewModel)] = "Reports",
@@ -437,9 +452,11 @@ public static class ScreenPermissionRegistry
         [typeof(PermissionsViewModel)] = "Permissions",
         [typeof(MigrationWizardViewModel)] = "DataImport",
         [typeof(BusinessFeaturesSettingsViewModel)] = "BusinessFeatures",
+        [typeof(InterfaceExperienceSettingsViewModel)] = InterfaceExperience,
         [typeof(ExchangeRatesViewModel)] = "ExchangeRates",
         [typeof(CustomFieldSettingsViewModel)] = "CustomFieldSettings",
         [typeof(PrintLayoutSettingsViewModel)] = "PrintSettings",
+        [typeof(ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel)] = "InvoiceTemplateDesigner",
         [typeof(BackupRestoreViewModel)] = "Backup",
         [typeof(CloudSyncSettingsViewModel)] = "CloudSync",
         [typeof(NetworkConnectionSettingsViewModel)] = NetworkConnection,
@@ -449,6 +466,7 @@ public static class ScreenPermissionRegistry
     private static readonly Dictionary<string, Type> ScreenToDefaultViewModel = new()
     {
         [Dashboard] = typeof(DashboardViewModel),
+        [InternalChat] = typeof(InternalChatViewModel),
         ["Products"] = typeof(ProductsViewModel),
         ["Categories"] = typeof(CategoriesViewModel),
         [BarcodePrinting] = typeof(BarcodePrintingViewModel),
@@ -457,6 +475,7 @@ public static class ScreenPermissionRegistry
         ["ProductPricing"] = typeof(ProductPricingViewModel),
         [BulkProductPriceUpdate] = typeof(BulkProductPriceUpdateViewModel),
         ["Customers"] = typeof(CustomersViewModel),
+        [CustomerFollowUps] = typeof(CustomerFollowUpsViewModel),
         ["Drivers"] = typeof(DriversViewModel),
         ["Employees"] = typeof(EmployeesViewModel),
         ["EmployeeStatement"] = typeof(EmployeeStatementViewModel),
@@ -469,6 +488,7 @@ public static class ScreenPermissionRegistry
         ["SalesRepCustomers"] = typeof(SalesRepCustomersReportViewModel),
         ["Suppliers"] = typeof(SuppliersViewModel),
         ["PersonProfile"] = typeof(PersonProfileViewModel),
+        [DocumentArchive] = typeof(DocumentArchiveViewModel),
         ["UserActivityProfile"] = typeof(UserActivityProfileViewModel),
         ["LoyaltySettings"] = typeof(LoyaltySettingsViewModel),
         ["LoyaltyAccounts"] = typeof(LoyaltyAccountsViewModel),
@@ -503,6 +523,7 @@ public static class ScreenPermissionRegistry
         ["StockAdjustment"] = typeof(StockAdjustmentViewModel),
         ["Reports"] = typeof(SalesReportViewModel),
         [DailyOperationsReport] = typeof(DailyOperationsReportViewModel),
+        [MonthlyBusinessStory] = typeof(MonthlyBusinessStoryViewModel),
         [DamageInvoicesReport] = typeof(DamageInvoicesReportViewModel),
         [PackagingStockReport] = typeof(PackagingStockReportViewModel),
         [MinimumQuantityReport] = typeof(MinimumQuantityReportViewModel),
@@ -518,6 +539,7 @@ public static class ScreenPermissionRegistry
         ["ExchangeRates"] = typeof(ExchangeRatesViewModel),
         ["CustomFieldSettings"] = typeof(CustomFieldSettingsViewModel),
         ["PrintSettings"] = typeof(PrintLayoutSettingsViewModel),
+        ["InvoiceTemplateDesigner"] = typeof(ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel),
         ["Backup"] = typeof(BackupRestoreViewModel),
         ["CloudSync"] = typeof(CloudSyncSettingsViewModel),
         [NetworkConnection] = typeof(NetworkConnectionSettingsViewModel),

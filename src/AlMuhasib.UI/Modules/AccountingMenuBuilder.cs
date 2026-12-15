@@ -16,6 +16,7 @@ public static class AccountingMenuBuilder
             Item("لوحة التحكم", PackIconKind.ViewDashboard, typeof(DashboardViewModel), ScreenPermissionRegistry.Dashboard),
             Item("فاتورة مبيعات", PackIconKind.CashRegister, typeof(SalesInvoiceViewModel), "SaleInvoice"),
             Item("بيع سريع (POS)", PackIconKind.PointOfSale, typeof(PosQuickSaleViewModel), ScreenPermissionRegistry.CashierPos),
+            // قصة الشهر تُفتح من حلقة Stories أعلى لوحة التحكم (ليست عنصر قائمة).
             Item("صيانة الأجهزة", PackIconKind.CellphoneCog, typeof(MaintenanceViewModel), ScreenPermissionRegistry.Maintenance),
 
             // كروبات تفتح نافذة جانبية مثل التقارير
@@ -59,6 +60,7 @@ public static class AccountingMenuBuilder
                 accentLight: "#E1F5FE",
                 [
                     ("العملاء", PackIconKind.AccountGroup, typeof(CustomersViewModel), "Customers"),
+                    ("متابعات الزبائن", PackIconKind.BellRingOutline, typeof(CustomerFollowUpsViewModel), ScreenPermissionRegistry.CustomerFollowUps),
                     ("السواقين", PackIconKind.AccountHardHat, typeof(DriversViewModel), "Drivers"),
                     ("الموظفون", PackIconKind.BadgeAccountHorizontal, typeof(EmployeesViewModel), "Employees"),
                     ("كشف حساب موظف", PackIconKind.FileAccount, typeof(EmployeeStatementViewModel), "EmployeeStatement"),
@@ -66,6 +68,7 @@ public static class AccountingMenuBuilder
                     ("أرصدة العملاء الافتتاحية", PackIconKind.AccountCash, typeof(OpeningCustomerBalanceViewModel), "OpeningCustomerBalances"),
                     ("أرصدة الموردين الافتتاحية", PackIconKind.CashRefund, typeof(OpeningSupplierBalanceViewModel), "OpeningSupplierBalances"),
                     ("ملف الشخص", PackIconKind.AccountDetails, typeof(PersonProfileViewModel), "PersonProfile"),
+                    ("أرشيف المستندات", PackIconKind.ArchiveOutline, typeof(DocumentArchiveViewModel), ScreenPermissionRegistry.DocumentArchive),
                 ]),
             FlyoutGroup(
                 key: "product-offers",
@@ -175,9 +178,11 @@ public static class AccountingMenuBuilder
                 ("الصلاحيات", PackIconKind.ShieldKey, typeof(PermissionsViewModel), "Permissions"),
                 ("معالج النقل", PackIconKind.DatabaseImport, typeof(MigrationWizardViewModel), "DataImport"),
                 ("إعدادات الميزات", PackIconKind.TuneVariant, typeof(BusinessFeaturesSettingsViewModel), "BusinessFeatures"),
+                ("إعدادات الواجهة والميزات", PackIconKind.ViewDashboardVariant, typeof(InterfaceExperienceSettingsViewModel), ScreenPermissionRegistry.InterfaceExperience),
                 ("أسعار الصرف", PackIconKind.CurrencyUsd, typeof(ExchangeRatesViewModel), "ExchangeRates"),
                 ("إعدادات الحقول", PackIconKind.FormSelect, typeof(CustomFieldSettingsViewModel), "CustomFieldSettings"),
                 ("إعدادات الطباعة", PackIconKind.PrinterSettings, typeof(PrintLayoutSettingsViewModel), "PrintSettings"),
+                ("تصميم فواتير المبيعات", PackIconKind.FileDocumentEditOutline, typeof(ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel), "InvoiceTemplateDesigner"),
                 ("النسخ الاحتياطي", PackIconKind.DatabaseCog, typeof(BackupRestoreViewModel), "Backup"),
                 ("ربط الحاسبات", PackIconKind.LanConnect, typeof(NetworkConnectionSettingsViewModel), ScreenPermissionRegistry.NetworkConnection),
                 ("المزامنة السحابية", PackIconKind.CloudSync, typeof(CloudSyncSettingsViewModel), "CloudSync"),

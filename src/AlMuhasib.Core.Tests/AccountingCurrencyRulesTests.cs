@@ -96,4 +96,20 @@ public class AccountingCurrencyRulesTests
         Assert.Throws<InvalidOperationException>(() =>
             AccountingCurrencyRules.ApplyFeatureGate(true, AccountingCurrency.USD, 0m, "اختبار"));
     }
+
+    [Fact]
+    public void KeepSettlementFxRate_PreservesRateWhenIqdCashSettlesUsd()
+    {
+        var rate = AccountingCurrencyRules.KeepSettlementFxRate(
+            AccountingCurrency.IQD, AccountingCurrency.USD, gatedFxRate: 1m, enteredFxRate: 1500m);
+        Assert.Equal(1500m, rate);
+    }
+
+    [Fact]
+    public void KeepSettlementFxRate_LeavesIqdDocumentAtOneWhenSameCurrency()
+    {
+        var rate = AccountingCurrencyRules.KeepSettlementFxRate(
+            AccountingCurrency.IQD, AccountingCurrency.IQD, gatedFxRate: 1m, enteredFxRate: 1500m);
+        Assert.Equal(1m, rate);
+    }
 }

@@ -19,6 +19,18 @@ public interface IProductService
         bool? hasBarcode = null,
         bool matchProductId = false);
 
+    /// <summary>
+    /// لقطة تصدير إكسل: المنتجات المفلترة وأعمدة المخازن والأرصدة وأنواع التسعير والأسعار، دون عدّ وبدون تحميل الكيان كاملاً.
+    /// </summary>
+    Task<ProductExcelExportSnapshot> GetExcelExportSnapshotAsync(
+        int? categoryId = null,
+        string? searchTerm = null,
+        string? sizeName = null,
+        string? colorName = null,
+        bool? hasBatches = null,
+        IProgress<int>? progress = null,
+        CancellationToken ct = default);
+
     /// <summary>إحصاءات سريعة لشاشة طباعة الباركود دون تحميل كل المنتجات.</summary>
     Task<(int Total, int WithBarcode, int WithoutBarcode)> GetBarcodePrintingStatsAsync(
         int? categoryId = null,
@@ -56,6 +68,11 @@ public interface IProductService
 
     /// <summary>منتجات ظاهرة في الفرع الحالي للجلسة.</summary>
     Task<IReadOnlyList<Product>> GetVisibleInCurrentBranchAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// كتالوج الكاشير: أعمدة البيع والبحث فقط، بدون تتبّع وبدون تحميل الصنف أو المخزون.
+    /// </summary>
+    Task<IReadOnlyList<Product>> GetPosCatalogAsync(CancellationToken ct = default);
 
     /// <summary>
     /// صفحة خفيفة من أسماء المنتجات الظاهرة في الفرع الحالي (للتسوية المخزنية والقوائم الكبيرة).

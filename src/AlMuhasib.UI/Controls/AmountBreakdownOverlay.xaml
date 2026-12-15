@@ -146,12 +146,12 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <Border Background="{DynamicResource NotepadPaperBrush}" CornerRadius="12" Padding="14,12" Margin="0,8,0,0"
+                        <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="12" Padding="14,12" Margin="0,8,0,0"
                                 BorderBrush="#FFE082" BorderThickness="1"
                                 Visibility="{Binding Note, Converter={StaticResource NullToCollapsed}}">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="InformationOutline" Width="20" Height="20"
-                                                         Foreground="#F9A825" VerticalAlignment="Top" Margin="0,0,10,0"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Top" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="13" Foreground="#5D4037"/>
                             </StackPanel>
                         </Border>

@@ -31,6 +31,8 @@ public sealed class PriceLabelDesign
     public PriceLabelSymbology Symbology { get; set; } = PriceLabelSymbology.Ean13;
     public double ProductNameFontSize { get; set; } = 12;
     public double PriceFontSize { get; set; } = 16;
+    /// <summary>اسم عائلة الخط داخل الملصق. فارغ يعني Cairo.</summary>
+    public string? FontFamilyName { get; set; }
     public double BarcodeHeightMm { get; set; } = 12;
     public double TaxPercent { get; set; }
 
@@ -56,6 +58,7 @@ public sealed class PriceLabelDesign
         Symbology = Symbology,
         ProductNameFontSize = ProductNameFontSize,
         PriceFontSize = PriceFontSize,
+        FontFamilyName = FontFamilyName,
         BarcodeHeightMm = BarcodeHeightMm,
         TaxPercent = TaxPercent
     };
@@ -73,6 +76,9 @@ public sealed class PriceLabelDesign
         ColumnSpacingMm = Clamp(ColumnSpacingMm, 0, 20);
         ProductNameFontSize = Clamp(ProductNameFontSize, 8, 28);
         PriceFontSize = Clamp(PriceFontSize, 10, 36);
+        FontFamilyName = string.IsNullOrWhiteSpace(FontFamilyName) ? null : FontFamilyName.Trim();
+        if (FontFamilyName is { Length: > 80 })
+            FontFamilyName = FontFamilyName[..80];
         var maxBarcodeMm = Math.Min(25, Math.Max(6, LabelHeightMm - 2));
         BarcodeHeightMm = Clamp(BarcodeHeightMm, 6, maxBarcodeMm);
         TaxPercent = Clamp(TaxPercent, 0, 100);

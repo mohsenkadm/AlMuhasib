@@ -1,0 +1,37 @@
+<Window x:Class="AlMuhasib.UI.Views.CameraCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="تصوير مستند"
+        Height="640" Width="860"
+        MinHeight="480" MinWidth="680"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="RightToLeft"
+        Background="{DynamicResource BackgroundBrush}"
+        FontFamily="{DynamicResource AppFont}"
+        ResizeMode="CanResize">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <ComboBox x:Name="DeviceBox" Width="280" DockPanel.Dock="Left" Margin="0,0,12,0"
+                      DisplayMemberPath="Name" SelectionChanged="DeviceBox_SelectionChanged"/>
+            <TextBlock Text="اختر كاميرا الحاسوب أو كاميرا الهاتف إن ظهرت كجهاز تصوير"
+                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+        <Border Grid.Row="1" Background="{DynamicResource CardBrush}" CornerRadius="16" ClipToBounds="True"
+                BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
+            <Grid>
+                <Image x:Name="PreviewImage" Stretch="Uniform"/>
+                <TextBlock x:Name="EmptyText" Text="لا توجد صورة بعد" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,12,0,0">
+            <Button Content="التقاط" Click="Capture_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Padding="18,8"/>
+            <Button Content="إلغاء" Click="Cancel_Click" Style="{StaticResource FlatButton}" Padding="18,8"/>
+        </StackPanel>
+    </Grid>
+</Window>

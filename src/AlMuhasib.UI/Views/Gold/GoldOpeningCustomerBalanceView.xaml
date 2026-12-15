@@ -73,8 +73,7 @@
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button Command="{Binding OpenAddDialogCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="20,8" Margin="0,0,8,0"
+                            Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0"
                             IsEnabled="{Binding CanSaveBalance}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="Plus" VerticalAlignment="Center" Margin="0,0,6,0"/>

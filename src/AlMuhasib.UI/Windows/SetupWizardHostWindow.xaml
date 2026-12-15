@@ -154,8 +154,8 @@
                             BorderBrush="{DynamicResource SubtleBorderBrush}" Background="{DynamicResource BackgroundBrush}" Cursor="Hand"
                             MouseLeftButtonUp="OnCarTradeSelected">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
-                            <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,0,14">
-                                <md:PackIcon Kind="SwapHorizontal" Width="40" Height="40" Foreground="#E65100" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,0,14">
+                                <md:PackIcon Kind="SwapHorizontal" Width="40" Height="40" Foreground="{DynamicResource DashboardKpiBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="بيع وشراء السيارات" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             <TextBlock Text="إدارة عمليات الشراء والبيع مع التسديد" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0" MaxWidth="240"/>
@@ -256,8 +256,8 @@
                             BorderBrush="{DynamicResource SubtleBorderBrush}" Background="{DynamicResource BackgroundBrush}" Cursor="Hand"
                             MouseLeftButtonUp="OnStandaloneSelected">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
-                            <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,0,12">
-                                <md:PackIcon Kind="DesktopClassic" Width="36" Height="36" Foreground="#E65100" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,0,12">
+                                <md:PackIcon Kind="DesktopClassic" Width="36" Height="36" Foreground="{DynamicResource DashboardKpiBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="حاسبة مستقلة" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             <TextBlock Text="قاعدة بيانات محلية على هذا الجهاز فقط (الوضع التقليدي)"
@@ -348,10 +348,10 @@
             <!-- Step 3: Standalone SQL Server Selection -->
             <ScrollViewer x:Name="Step3StandalonePanel" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel MaxWidth="760" HorizontalAlignment="Center">
-                    <Border Background="{DynamicResource DashboardKpiOrangeLightBrush}" CornerRadius="12" Padding="16" Margin="0,0,0,16">
+                    <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="12" Padding="16" Margin="0,0,0,16">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <md:PackIcon Kind="Database" Width="24" Height="24" Foreground="#E65100" VerticalAlignment="Center"/>
+                                <md:PackIcon Kind="Database" Width="24" Height="24" Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Text="اختيار سيرفر قاعدة البيانات" FontSize="18" FontWeight="Bold" Foreground="#E65100" Margin="10,0,0,0"/>
                             </StackPanel>
                             <TextBlock Text="اختر مثيل SQL Server المتوفر على هذا الجهاز. سيتم حفظه في إعدادات التطبيق واستخدامه دائماً للاتصال والترحيل."

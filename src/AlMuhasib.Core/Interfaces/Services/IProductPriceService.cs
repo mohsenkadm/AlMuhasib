@@ -17,7 +17,8 @@ public interface IProductPriceService
         decimal? minSalePrice = null,
         decimal? maxSalePrice = null,
         decimal? minPurchasePrice = null,
-        decimal? maxPurchasePrice = null);
+        decimal? maxPurchasePrice = null,
+        bool pricesInUsd = false);
     Task DeleteAsync(int id);
     Task<IReadOnlyList<ProductPrice>> GetByProductIdAsync(int productId);
     Task<IReadOnlyList<ProductPrice>> GetByProductIdsAsync(IEnumerable<int> productIds);

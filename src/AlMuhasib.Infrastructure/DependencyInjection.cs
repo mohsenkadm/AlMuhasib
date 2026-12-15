@@ -96,6 +96,7 @@ public static class DependencyInjection
         services.AddScoped<IPackagingTypeService, PackagingTypeService>();
         services.AddScoped<IProductPriceService, ProductPriceService>();
         services.AddScoped<IBusinessSettingsService, BusinessSettingsService>();
+        services.AddSingleton<ISharedFeatureSettingsService, SharedFeatureSettingsService>();
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
         services.AddScoped<IAccountingPeriodLockService, AccountingPeriodLockService>();
         services.AddScoped<ICustomFieldSettingsService, CustomFieldSettingsService>();
@@ -105,6 +106,7 @@ public static class DependencyInjection
         services.AddScoped<SalesRepService>();
         services.AddScoped<ISalesRepService>(sp => sp.GetRequiredService<SalesRepService>());
         services.AddScoped<IInvoiceService, InvoiceService>();
+        services.AddScoped<IDocumentArchiveService, DocumentArchiveService>();
         services.AddScoped<IInstallmentService, InstallmentService>();
         services.AddScoped<IOpeningPartyBalanceService, OpeningPartyBalanceService>();
         services.AddScoped<ICashBankService, CashBankService>();
@@ -114,6 +116,7 @@ public static class DependencyInjection
         services.AddScoped<IMaintenanceService, MaintenanceService>();
         services.AddScoped<IInvestorService, InvestorService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddSingleton<IMonthlyBusinessStoryService, MonthlyBusinessStoryService>();
         services.AddScoped<IProductAnalyticsService, ProductAnalyticsService>();
         services.AddScoped<ISupervisoryReportService, SupervisoryReportService>();
         services.AddScoped<IPersonProfileService, PersonProfileService>();
@@ -144,6 +147,9 @@ public static class DependencyInjection
         services.AddScoped<IDemoDataService, DemoDataService>();
         services.AddScoped<IUserTaskService, UserTaskService>();
         services.AddScoped<IUserNoteService, UserNoteService>();
+        services.AddSingleton<IInternalChatService, InternalChatService>();
+        services.AddSingleton<IInternalChatRealtime, InternalChatRealtimeService>();
+        services.AddScoped<ICustomerFollowUpService, CustomerFollowUpService>();
         services.AddScoped<ICloudSyncSettingsService, CloudSyncSettingsService<AppDbContext>>();
         services.AddScoped<SyncApiClient>();
         services.AddSingleton<ISyncService, SyncService>();
@@ -179,6 +185,7 @@ public static class DependencyInjection
         services.AddScoped<ISmartAlertService, NoOpSmartAlertService>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, NoOpPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();
@@ -231,6 +238,7 @@ public static class DependencyInjection
         services.AddScoped<ISmartAlertService, HotelSmartAlertBridge>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, NoOpPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();
@@ -264,6 +272,7 @@ public static class DependencyInjection
         services.AddScoped<ISmartAlertService, NoOpSmartAlertService>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, NoOpPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();
@@ -299,6 +308,7 @@ public static class DependencyInjection
         services.AddScoped<ISmartAlertService, NoOpSmartAlertService>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, NoOpPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();
@@ -351,6 +361,7 @@ public static class DependencyInjection
         services.AddScoped<IUserLoginLogService, NoOpUserLoginLogService>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, GoldPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();
@@ -392,6 +403,7 @@ public static class DependencyInjection
         services.AddScoped<ISmartAlertService, NoOpSmartAlertService>();
         services.AddScoped<IUserTaskService, NoOpUserTaskService>();
         services.AddScoped<IUserNoteService, NoOpUserNoteService>();
+        services.AddScoped<ICustomerFollowUpService, NoOpCustomerFollowUpService>();
         services.AddScoped<ICustomerStatementQuickService, NoOpCustomerStatementQuickService>();
         services.AddScoped<IPartyQuickDetailService, NoOpPartyQuickDetailService>();
         services.AddScoped<IProductQuickDetailService, NoOpProductQuickDetailService>();

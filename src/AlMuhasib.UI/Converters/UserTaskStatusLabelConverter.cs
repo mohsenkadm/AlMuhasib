@@ -11,12 +11,7 @@ public class UserTaskStatusLabelConverter : IValueConverter
         if (value is not UserTaskStatus status)
             return string.Empty;
 
-        return status switch
-        {
-            UserTaskStatus.InProgress => "قيد التنفيذ",
-            UserTaskStatus.Completed => "مكتملة",
-            _ => "قيد الانتظار"
-        };
+        return UserTaskText.Status(status);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

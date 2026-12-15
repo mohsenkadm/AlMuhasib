@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using AlMuhasib.Core;
 using AlMuhasib.Core.Entities;
+using AlMuhasib.Core.Enums;
+using AlMuhasib.Core.Helpers;
 using AlMuhasib.UI.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -24,6 +26,11 @@ public partial class PosCartLine : ObservableObject
     [ObservableProperty] private decimal _unitPrice;
     [ObservableProperty] private decimal _discountAmount;
     [ObservableProperty] private decimal _lineTotal;
+    [ObservableProperty] private AccountingCurrency _documentCurrency = AccountingCurrency.IQD;
+
+    public string UnitPriceText => AccountingCurrencyHelper.FormatNumber(UnitPrice, DocumentCurrency);
+    public string LineTotalText => AccountingCurrencyHelper.FormatNumber(LineTotal, DocumentCurrency);
+    public string DiscountAmountText => AccountingCurrencyHelper.FormatNumber(DiscountAmount, DocumentCurrency);
 
     public bool ProductDiscountFeatureEnabled { get; set; }
 
@@ -123,9 +130,14 @@ public partial class PosCartLine : ObservableObject
 
         RefreshProductDiscount();
         Recalc();
+        OnPropertyChanged(nameof(UnitPriceText));
     }
 
-    partial void OnDiscountAmountChanged(decimal value) => Recalc();
+    partial void OnDiscountAmountChanged(decimal value)
+    {
+        Recalc();
+        OnPropertyChanged(nameof(DiscountAmountText));
+    }
 
     partial void OnSelectedColorChanged(ProductColor? value)
     {
@@ -153,6 +165,15 @@ public partial class PosCartLine : ObservableObject
             ExpiryDate = value.ExpiryDate;
         }
         OnPropertyChanged(nameof(DisplayName));
+    }
+
+    partial void OnLineTotalChanged(decimal value) => OnPropertyChanged(nameof(LineTotalText));
+
+    partial void OnDocumentCurrencyChanged(AccountingCurrency value)
+    {
+        OnPropertyChanged(nameof(UnitPriceText));
+        OnPropertyChanged(nameof(LineTotalText));
+        OnPropertyChanged(nameof(DiscountAmountText));
     }
 
     partial void OnSelectedPricingOptionChanged(ProductPricingOption? value)

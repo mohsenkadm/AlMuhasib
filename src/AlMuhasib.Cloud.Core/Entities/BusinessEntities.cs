@@ -289,6 +289,10 @@ public class CloudVoucher : CloudBaseEntity
     public decimal FxRate { get; set; } = 1m;
     public decimal Amount { get; set; }
     public decimal BankFees { get; set; }
+    public AccountingCurrency? SettlementCurrency { get; set; }
+    public decimal? SettlementAmount { get; set; }
+    public decimal? AppliedAmount { get; set; }
+    public string? AllocationJson { get; set; }
     public int? CustomerId { get; set; }
     public int? SupplierId { get; set; }
     public int? InvestorId { get; set; }

@@ -648,6 +648,8 @@
                             <controls:ListTableHeaderBar.ExtraContent>
                                 <Button Command="{Binding OpenAddExpenseDialogCommand}"
                                         Style="{StaticResource CustomsToolbarPrimaryButton}"
+                                        Height="44" MinHeight="44" Padding="20,0"
+                                        VerticalContentAlignment="Center"
                                         Background="White"
                                         Foreground="{DynamicResource PrimaryHueMidBrush}"
                                         BorderBrush="{DynamicResource PrimaryHueMidBrush}"
@@ -725,8 +727,8 @@
                                                            ValueForeground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,8,0"/>
                                 <controls:AnimatedStatCard Title="مصاريف نفس العملة"
                                                            TextValue="{Binding ExpensesSameCurrencySum, StringFormat=N0}"
-                                                           Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                                                           IconForeground="#EF6C00" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
+                                                           Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                                           IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
                                 <controls:AnimatedStatCard Title="الربح الداخلي"
                                                            TextValue="{Binding InternalProfit, StringFormat=N0}"
                                                            Icon="ChartLine" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"

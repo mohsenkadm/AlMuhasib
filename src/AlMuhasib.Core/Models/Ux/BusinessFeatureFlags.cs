@@ -1,6 +1,10 @@
 namespace AlMuhasib.Core.Models.Ux;
 
-/// <summary>تفعيل/إلغاء الميزات المحاسبية وقوالب السوق — يُخزَّن في user-preferences.json</summary>
+/// <summary>
+/// تفعيل/إلغاء الميزات المحاسبية وقوالب السوق.
+/// المصدر الأساسي: جدول SharedFeatureSettings في قاعدة البيانات (مشترك بين الحاسبات).
+/// ملف user-preferences.json يبقى مرآة Cache محلية فقط.
+/// </summary>
 public class BusinessFeatureFlags
 {
     /// <summary>نظام الأقساط (فواتير، تحصيل، تقارير، إجراءات سريعة) — مفعّل افتراضياً.</summary>
@@ -86,4 +90,7 @@ public class BusinessFeatureFlags
     /// معطّل افتراضياً. عند التفعيل قد تصبح كمية المخزن سالبة.
     /// </summary>
     public bool AllowNegativeStockSales { get; set; }
+
+    /// <summary>قصة النشاط الشهرية — معطّلة افتراضياً.</summary>
+    public bool MonthlyBusinessStory { get; set; }
 }

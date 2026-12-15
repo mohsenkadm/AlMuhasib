@@ -1,0 +1,59 @@
+<Window x:Class="AlMuhasib.UI.Views.InvoiceDesign.TemplateManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="إدارة قوالب الفواتير"
+        Height="560" Width="780"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="RightToLeft"
+        FontFamily="{DynamicResource AppFont}"
+        Background="{DynamicResource BackgroundBrush}"
+        TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,12">
+            <TextBlock Text="إدارة قوالب فواتير المبيعات" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" DockPanel.Dock="Left">
+                <Button Content="قالب جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="New_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <ListView x:Name="TemplatesList" Grid.Row="1"
+                  BorderThickness="1"
+                  BorderBrush="{DynamicResource DividerBrush}"
+                  Background="{DynamicResource CardBrush}"
+                  MouseDoubleClick="TemplatesList_MouseDoubleClick">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="الاسم" Width="220" DisplayMemberBinding="{Binding Name}"/>
+                    <GridViewColumn Header="الوصف" Width="220" DisplayMemberBinding="{Binding Description}"/>
+                    <GridViewColumn Header="العناصر" Width="80" DisplayMemberBinding="{Binding ElementCount}"/>
+                    <GridViewColumn Header="افتراضي" Width="80">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <materialDesign:PackIcon Kind="Star" Width="18" Height="18"
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}"
+                                                         Visibility="{Binding IsDefault, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="آخر تعديل" Width="140" DisplayMemberBinding="{Binding ModifiedAt, StringFormat={}{0:yyyy/MM/dd HH:mm}}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+            <Button Content="فتح" Style="{StaticResource PrimaryButton}" Width="100" Margin="0,0,8,0" Click="Open_Click"/>
+            <Button Content="إعادة تسمية" Style="{StaticResource OutlinedButton}" Width="110" Margin="0,0,8,0" Click="Rename_Click"/>
+            <Button Content="نسخ" Style="{StaticResource OutlinedButton}" Width="90" Margin="0,0,8,0" Click="Duplicate_Click"/>
+            <Button Content="تعيين كافتراضي" Style="{StaticResource OutlinedButton}" Width="130" Margin="0,0,8,0" Click="SetDefault_Click"/>
+            <Button Content="حذف" Style="{StaticResource DangerButton}" Width="90" Margin="0,0,8,0" Click="Delete_Click"/>
+            <Button Content="إغلاق" Style="{StaticResource FlatButton}" Width="90" HorizontalAlignment="Left" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

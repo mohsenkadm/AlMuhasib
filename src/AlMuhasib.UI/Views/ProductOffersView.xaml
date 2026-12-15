@@ -29,6 +29,117 @@
             </MenuItem>
         </ContextMenu>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <Style x:Key="OfferProductComboItem" TargetType="ComboBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row"
+                                Margin="6,3"
+                                Padding="10,8"
+                                CornerRadius="12"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemSelectedBrush}"/>
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource DashboardKpiBlueBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="OfferProductItemTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="36" Height="36" CornerRadius="18" VerticalAlignment="Center"
+                        Background="{DynamicResource DashboardKpiBlueLightBrush}">
+                    <md:PackIcon Kind="PackageVariant" Width="18" Height="18"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Barcode}" FontSize="11.5" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="OfferGiftItemTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="36" Height="36" CornerRadius="18" VerticalAlignment="Center"
+                        Background="{DynamicResource DashboardKpiGreenLightBrush}">
+                    <md:PackIcon Kind="Gift" Width="18" Height="18"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource DashboardKpiGreenBrush}"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Barcode}" FontSize="11.5" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid Margin="24" behaviors:PageContextMenuBehavior.Menu="{StaticResource PageActionsMenu}">
@@ -39,39 +150,28 @@
         </Grid.RowDefinitions>
 
         <!-- Hero -->
-        <Border x:Name="HeroHeader" Grid.Row="0" CornerRadius="18" Margin="0,0,0,16" Padding="24,20" Opacity="0">
+        <Border x:Name="HeroHeader" Grid.Row="0" Style="{StaticResource ModernPageHero}" Opacity="0">
             <Border.RenderTransform>
                 <TranslateTransform Y="16"/>
             </Border.RenderTransform>
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#E65100" Offset="0"/>
-                    <GradientStop Color="#F9A825" Offset="0.55"/>
-                    <GradientStop Color="#FFB300" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="22" ShadowDepth="3" Opacity="0.28" Color="#E65100"/>
-            </Border.Effect>
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <md:PackIcon Kind="Sale" Width="28" Height="28" Foreground="White"/>
-                        <TextBlock Text="عروض المنتجات" FontSize="24" FontWeight="Bold"
-                                   Foreground="White" Margin="10,0,0,0"/>
-                    </StackPanel>
+                <Border Style="{StaticResource ModernIconTile}">
+                    <md:PackIcon Kind="Sale" Style="{StaticResource ModernHeroIcon}"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="عروض المنتجات" Style="{StaticResource ModernHeroTitle}"/>
                     <TextBlock Text="اشترِ كمية معيّنة واحصل على منتج هدية مجاناً — تُطبَّق تلقائياً في فاتورة البيع"
-                               FontSize="13" Foreground="#FFF8E1" TextWrapping="Wrap" MaxWidth="560"/>
+                               Style="{StaticResource ModernHeroSubtitle}" MaxWidth="560"/>
                 </StackPanel>
-                <Border Grid.Column="1" Background="#33FFFFFF" CornerRadius="14" Padding="16,10" VerticalAlignment="Center">
+                <Border Grid.Column="2" Style="{StaticResource ModernStatChip}">
                     <StackPanel>
-                        <TextBlock Text="{Binding ActiveOffersCount}" FontSize="26" FontWeight="Bold"
-                                   Foreground="White" HorizontalAlignment="Center"/>
-                        <TextBlock Text="عروض في الصفحة" FontSize="11" Foreground="#FFFDE7" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding ActiveOffersCount}" Style="{StaticResource ModernStatValue}"/>
+                        <TextBlock Text="عروض في الصفحة" Style="{StaticResource ModernStatCaption}"/>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -87,8 +187,7 @@
                            Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
                 <StackPanel Orientation="Horizontal">
                     <Button Command="{Binding OpenAddDialogCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,0"
+                            Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0"
                             IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="Plus" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -211,21 +310,49 @@
                         <TextBox md:HintAssist.Hint="اسم العرض"
                                  Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>
-                        <ComboBox ItemsSource="{Binding Products}"
+                        <ComboBox ItemsSource="{Binding TriggerProductOptions}"
                                   SelectedItem="{Binding EditTriggerProduct}"
-                                  DisplayMemberPath="Name"
+                                  Text="{Binding TriggerProductQuery, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEditable="True"
+                                  IsTextSearchEnabled="False"
+                                  TextSearch.TextPath="Name"
+                                  md:ComboBoxAssist.ShowSelectedItem="False"
+                                  StaysOpenOnEdit="True"
+                                  MaxDropDownHeight="320"
+                                  ScrollViewer.CanContentScroll="True"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  ItemContainerStyle="{StaticResource OfferProductComboItem}"
+                                  ItemTemplate="{StaticResource OfferProductItemTemplate}"
                                   Style="{StaticResource FilledComboBox}"
                                   md:HintAssist.Hint="المنتج المشترى (المشغّل)"
-                                  Margin="0,0,0,12"/>
+                                  md:HintAssist.IsFloating="True"
+                                  Margin="0,0,0,4"/>
+                        <TextBlock Text="أول 50 منتجاً — اكتب الاسم أو الباركود للبحث في الباقي"
+                                   FontSize="11" Margin="4,0,0,10"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <TextBox md:HintAssist.Hint="كمية التفعيل (مثال: 4)"
                                  Text="{Binding EditTriggerQuantity, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>
-                        <ComboBox ItemsSource="{Binding Products}"
+                        <ComboBox ItemsSource="{Binding GiftProductOptions}"
                                   SelectedItem="{Binding EditGiftProduct}"
-                                  DisplayMemberPath="Name"
+                                  Text="{Binding GiftProductQuery, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEditable="True"
+                                  IsTextSearchEnabled="False"
+                                  TextSearch.TextPath="Name"
+                                  md:ComboBoxAssist.ShowSelectedItem="False"
+                                  StaysOpenOnEdit="True"
+                                  MaxDropDownHeight="320"
+                                  ScrollViewer.CanContentScroll="True"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  ItemContainerStyle="{StaticResource OfferProductComboItem}"
+                                  ItemTemplate="{StaticResource OfferGiftItemTemplate}"
                                   Style="{StaticResource FilledComboBox}"
                                   md:HintAssist.Hint="منتج الهدية"
-                                  Margin="0,0,0,12"/>
+                                  md:HintAssist.IsFloating="True"
+                                  Margin="0,0,0,4"/>
+                        <TextBlock Text="أول 50 منتجاً — اكتب الاسم أو الباركود للبحث في الباقي"
+                                   FontSize="11" Margin="4,0,0,10"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <TextBox md:HintAssist.Hint="كمية الهدية (مثال: 1)"
                                  Text="{Binding EditGiftQuantity, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>

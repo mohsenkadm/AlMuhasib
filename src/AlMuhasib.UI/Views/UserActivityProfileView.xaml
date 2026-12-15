@@ -89,7 +89,7 @@
                                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#0D47A1"/>
             <controls:AnimatedStatCard Title="تعديلات الفواتير" Value="{Binding ModificationsCount}"
                                        Icon="FileEditOutline" Margin="0,0,10,0"
-                                       IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#E65100"/>
+                                       IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
             <controls:AnimatedStatCard Title="سجلات محذوفة" Value="{Binding DeletedCount}"
                                        Icon="DeleteSweep" Margin="0,0,10,0"
                                        IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#B71C1C"/>
@@ -158,30 +158,14 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="1" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                BorderThickness="0,1,0,0" Padding="12,8">
-                            <Grid>
-                                <TextBlock Text="{Binding ModPaginationInfo}" VerticalAlignment="Center" Foreground="#607D8B" FontSize="12.5"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <Button Command="{Binding ModFirstPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" ToolTip="الأولى">
-                                        <md:PackIcon Kind="PageFirst"/>
-                                    </Button>
-                                    <Button Command="{Binding ModPreviousPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding ModCanGoPrevious}">
-                                        <md:PackIcon Kind="ChevronRight"/>
-                                    </Button>
-                                    <TextBlock VerticalAlignment="Center" Margin="8,0" FontSize="12"
-                                               Text="{Binding ModCurrentPage, StringFormat={}{0}}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="/" Margin="0,0,4,0"/>
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding ModTotalPages}"/>
-                                    <Button Command="{Binding ModNextPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding ModCanGoNext}">
-                                        <md:PackIcon Kind="ChevronLeft"/>
-                                    </Button>
-                                    <Button Command="{Binding ModLastPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32">
-                                        <md:PackIcon Kind="PageLast"/>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                        <controls:PaginationBar Grid.Row="1"
+                                               PaginationText="{Binding ModPaginationInfo}"
+                                               CurrentPage="{Binding ModCurrentPage}"
+                                               TotalPages="{Binding ModTotalPages}"
+                                               FirstPageCommand="{Binding ModFirstPageCommand}"
+                                               PreviousPageCommand="{Binding ModPreviousPageCommand}"
+                                               NextPageCommand="{Binding ModNextPageCommand}"
+                                               LastPageCommand="{Binding ModLastPageCommand}"/>
                     </Grid>
                 </TabItem>
 
@@ -218,29 +202,14 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="1" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                BorderThickness="0,1,0,0" Padding="12,8">
-                            <Grid>
-                                <TextBlock Text="{Binding DelPaginationInfo}" VerticalAlignment="Center" Foreground="#607D8B" FontSize="12.5"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <Button Command="{Binding DelFirstPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32">
-                                        <md:PackIcon Kind="PageFirst"/>
-                                    </Button>
-                                    <Button Command="{Binding DelPreviousPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding DelCanGoPrevious}">
-                                        <md:PackIcon Kind="ChevronRight"/>
-                                    </Button>
-                                    <TextBlock VerticalAlignment="Center" Margin="8,0" FontSize="12" Text="{Binding DelCurrentPage}"/>
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="/" Margin="0,0,4,0"/>
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding DelTotalPages}"/>
-                                    <Button Command="{Binding DelNextPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding DelCanGoNext}">
-                                        <md:PackIcon Kind="ChevronLeft"/>
-                                    </Button>
-                                    <Button Command="{Binding DelLastPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32">
-                                        <md:PackIcon Kind="PageLast"/>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                        <controls:PaginationBar Grid.Row="1"
+                                               PaginationText="{Binding DelPaginationInfo}"
+                                               CurrentPage="{Binding DelCurrentPage}"
+                                               TotalPages="{Binding DelTotalPages}"
+                                               FirstPageCommand="{Binding DelFirstPageCommand}"
+                                               PreviousPageCommand="{Binding DelPreviousPageCommand}"
+                                               NextPageCommand="{Binding DelNextPageCommand}"
+                                               LastPageCommand="{Binding DelLastPageCommand}"/>
                     </Grid>
                 </TabItem>
 
@@ -258,7 +227,7 @@
                             <controls:AnimatedStatCard Title="إضافات" Value="{Binding PerfAddCount}" Icon="PlusCircle"
                                                        IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32" Margin="0,0,8,0"/>
                             <controls:AnimatedStatCard Title="تعديلات" Value="{Binding PerfEditCount}" Icon="Pencil"
-                                                       IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
+                                                       IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
                             <controls:AnimatedStatCard Title="حذف" Value="{Binding PerfDeleteCount}" Icon="Delete"
                                                        IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828" Margin="0,0,8,0"/>
                             <controls:AnimatedStatCard Title="إجمالي العمليات" Value="{Binding PerfTotalOps}" Icon="ChartBar"
@@ -322,29 +291,14 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <Border Grid.Row="3" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                BorderThickness="0,1,0,0" Padding="12,8">
-                            <Grid>
-                                <TextBlock Text="{Binding PerfPaginationInfo}" VerticalAlignment="Center" Foreground="#607D8B" FontSize="12.5"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <Button Command="{Binding PerfFirstPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32">
-                                        <md:PackIcon Kind="PageFirst"/>
-                                    </Button>
-                                    <Button Command="{Binding PerfPreviousPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding PerfCanGoPrevious}">
-                                        <md:PackIcon Kind="ChevronRight"/>
-                                    </Button>
-                                    <TextBlock VerticalAlignment="Center" Margin="8,0" FontSize="12" Text="{Binding PerfCurrentPage}"/>
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="/" Margin="0,0,4,0"/>
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding PerfTotalPages}"/>
-                                    <Button Command="{Binding PerfNextPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32" IsEnabled="{Binding PerfCanGoNext}">
-                                        <md:PackIcon Kind="ChevronLeft"/>
-                                    </Button>
-                                    <Button Command="{Binding PerfLastPageCommand}" Style="{StaticResource IconButton}" Width="32" Height="32">
-                                        <md:PackIcon Kind="PageLast"/>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                        <controls:PaginationBar Grid.Row="3"
+                                               PaginationText="{Binding PerfPaginationInfo}"
+                                               CurrentPage="{Binding PerfCurrentPage}"
+                                               TotalPages="{Binding PerfTotalPages}"
+                                               FirstPageCommand="{Binding PerfFirstPageCommand}"
+                                               PreviousPageCommand="{Binding PerfPreviousPageCommand}"
+                                               NextPageCommand="{Binding PerfNextPageCommand}"
+                                               LastPageCommand="{Binding PerfLastPageCommand}"/>
                     </Grid>
                 </TabItem>
             </TabControl>

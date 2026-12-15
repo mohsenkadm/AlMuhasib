@@ -64,6 +64,11 @@
             <!-- Arabic Font — overridden at startup by AppFontBootstrap (bundled Cairo). -->
             <FontFamily x:Key="ArabicFont">pack://siteoforigin:,,,/Assets/Fonts/#Cairo, Segoe UI, Tahoma, Arial</FontFamily>
 
+            <!-- Local FontFamily on a window still wins over this setter. -->
+            <Style TargetType="Window">
+                <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
+            </Style>
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>

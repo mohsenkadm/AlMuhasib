@@ -23,6 +23,12 @@ public static class SupplierBalanceHelper
         decimal unappliedPayments = 0)
         => Math.Max(0, Math.Max(0, creditInvoiceRemaining) - Math.Max(0, unappliedPayments));
 
+    /// <summary>رصيد موقّع: السالب دفعة مقدمة للمورد.</summary>
+    public static decimal ComputeSignedPayables(
+        decimal creditInvoiceRemaining,
+        decimal unappliedPayments = 0)
+        => creditInvoiceRemaining - Math.Max(0, unappliedPayments);
+
     /// <summary>
     /// توزيع FIFO لمبلغ سند صرف على فواتير مشتريات آجلة بنفس العملة فقط.
     /// </summary>

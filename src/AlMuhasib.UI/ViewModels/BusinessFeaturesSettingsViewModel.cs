@@ -1,5 +1,6 @@
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.Core.Models.MonthlyBusinessStory;
 using AlMuhasib.Core.Models.Ux;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Services;
@@ -13,11 +14,15 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
 {
     private readonly IUserPreferencesService _preferences;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly ISharedFeatureSettingsService _sharedFeatures;
     private readonly IBackupService _backupService;
     private readonly IBusinessSettingsService _businessSettingsService;
     private readonly IPricingTypeService _pricingTypeService;
     private readonly IPackagingTypeService _packagingTypeService;
     private readonly IServiceProvider _services;
+    private readonly ICurrentUserService _currentUser;
+    private readonly InterfaceExperienceController _interfaceExperience;
+    private bool _suppressInterfaceMode;
 
     [ObservableProperty] private bool _installmentRemindersEnabled = true;
     [ObservableProperty] private bool _reminderPlaySound = true;
@@ -79,6 +84,16 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     /// <summary>يجوز البيع بكميات بالسالب — معطّل افتراضياً.</summary>
     [ObservableProperty] private bool _allowNegativeStockSales;
 
+    [ObservableProperty] private bool _monthlyBusinessStory;
+    [ObservableProperty] private bool _storyAutoPlay = true;
+    [ObservableProperty] private bool _storyReduceMotion;
+    [ObservableProperty] private int _storySlideDurationSeconds = 5;
+    [ObservableProperty] private bool _storyAllowExport = true;
+    [ObservableProperty] private bool _storyAutoShowOnMonthStart;
+
+    /// <summary>الواجهة البسيطة. عند الإيقاف تبقى الواجهة المتقدمة الحالية.</summary>
+    [ObservableProperty] private bool _isSimpleInterface;
+
     [ObservableProperty] private int _idleLockMinutes;
     [ObservableProperty] private decimal _posMinInstallmentAmount = 50_000m;
 
@@ -87,6 +102,10 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
 
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private bool _saveSuccessPulse;
+
+    [ObservableProperty] private string _selectedUiFontFamily = AppFontBootstrap.DefaultFamilyName;
+
+    public IReadOnlyList<UiFontChoice> AvailableFonts { get; private set; } = [];
 
     public int EnabledFeaturesCount =>
         CountEnabled(InstallmentRemindersEnabled, ReminderPlaySound, ReminderShowBanner,
@@ -97,6 +116,7 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
             AllocatePurchaseExpensesToProducts, WhatsAppApiMessaging,
             ProductDiscountEnabled, LoyaltySystem, ProductOffers, SalesRepresentatives,
             DamageInvoices, PriceQuotes, AllowNegativeStockSales,
+            MonthlyBusinessStory,
             TemplateMobileShop, TemplateClothing,
             TemplateConstruction, TemplatePharmacy, CarShowroom, SettleCreditInvoicesInReports,
             InvestorProfitEligibility15Days);
@@ -104,22 +124,28 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     public BusinessFeaturesSettingsViewModel(
         IUserPreferencesService preferences,
         IFeatureFlagService featureFlags,
+        ISharedFeatureSettingsService sharedFeatures,
         IBackupService backupService,
         ICurrentUserService currentUserService,
         IBusinessSettingsService businessSettingsService,
         IPricingTypeService pricingTypeService,
         IPackagingTypeService packagingTypeService,
-        IServiceProvider services)
+        IServiceProvider services,
+        InterfaceExperienceController interfaceExperience)
     {
         _preferences = preferences;
         _featureFlags = featureFlags;
+        _sharedFeatures = sharedFeatures;
         _backupService = backupService;
+        _currentUser = currentUserService;
+        _interfaceExperience = interfaceExperience;
         _businessSettingsService = businessSettingsService;
         _pricingTypeService = pricingTypeService;
         _packagingTypeService = packagingTypeService;
         _services = services;
         PageTitle = "إعدادات الميزات";
         LoadPermissions(currentUserService, "BusinessFeatures");
+        EnsureFontCatalog();
     }
 
     private void RefreshFeatureUi()
@@ -131,34 +157,54 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
 
     public override async Task InitializeAsync()
     {
-        LoadFromPreferences();
+        // إعدادات الجهاز المحلية (نسخ احتياطي، صوت، قفل خمول، خط، واجهة)
+        LoadLocalOnlyFromPreferences();
+
         try
         {
-            var settings = await _businessSettingsService.GetOrCreateAsync();
-            ProductPricingEnabled = settings.ProductPricingEnabled || ProductPricingEnabled;
-            UpdateProductPriceOnPurchase = settings.UpdateProductPriceOnPurchase || UpdateProductPriceOnPurchase;
-            // BusinessSettings مصدر الحقيقة لتعدد العملات — لا OR مع التفضيلات المحلية
-            // حتى لا تبقى الميزة "عالقة" ON بعد إطفائها في قاعدة البيانات.
-            MultiCurrency = settings.MultiCurrencyEnabled;
-            if (_preferences.Current.FeatureFlags.MultiCurrency != MultiCurrency)
+            if (!_sharedFeatures.IsReady)
             {
-                _preferences.Update(p => p.FeatureFlags.MultiCurrency = MultiCurrency);
-                _featureFlags.NotifyFlagsChanged();
+                var seed = SharedFeatureSettingsPayload.FromLocal(
+                    _preferences.Current.FeatureFlags,
+                    _preferences.Current.PosMinInstallmentAmount,
+                    _preferences.Current.Reminders.InstallmentRemindersEnabled,
+                    _preferences.Current.WhatsAppApi);
+                await _sharedFeatures.EnsureLoadedAsync(seed);
             }
+
+            ApplySharedPayload(_sharedFeatures.Current);
+
+            var settings = await _businessSettingsService.GetOrCreateAsync();
+            // قفل الفترة يبقى في BusinessSettings
             PeriodLockEnabled = settings.PeriodLockEnabled;
             LockedThroughDate = settings.LockedThroughDate;
+
+            // مواءمة الحقول المتداخلة مع BusinessSettings (مصدر قديم متوافق)
+            if (settings.MultiCurrencyEnabled != MultiCurrency ||
+                settings.ProductPricingEnabled != ProductPricingEnabled ||
+                settings.UpdateProductPriceOnPurchase != UpdateProductPriceOnPurchase)
+            {
+                MultiCurrency = settings.MultiCurrencyEnabled;
+                ProductPricingEnabled = settings.ProductPricingEnabled || ProductPricingEnabled;
+                UpdateProductPriceOnPurchase = settings.UpdateProductPriceOnPurchase || UpdateProductPriceOnPurchase;
+            }
+
             NotifyFeaturesCount();
         }
         catch
         {
-            // قاعدة البيانات قد لا تكون جاهزة بعد؛ نبقى على التفضيلات المحلية
+            // قاعدة البيانات قد لا تكون جاهزة بعد؛ نبقى على التفضيلات المحلية كـ fallback
+            ApplySharedPayload(SharedFeatureSettingsPayload.FromLocal(
+                _preferences.Current.FeatureFlags,
+                _preferences.Current.PosMinInstallmentAmount,
+                _preferences.Current.Reminders.InstallmentRemindersEnabled,
+                _preferences.Current.WhatsAppApi));
         }
     }
 
-    private void LoadFromPreferences()
+    private void LoadLocalOnlyFromPreferences()
     {
         var p = _preferences.Current;
-        InstallmentRemindersEnabled = p.Reminders.InstallmentRemindersEnabled;
         ReminderPlaySound = p.Reminders.PlaySound;
         ReminderShowBanner = p.Reminders.ShowInAppBanner;
 
@@ -166,49 +212,108 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
         BackupSchedule = p.Backup.Schedule;
         BackupFolderPath = p.Backup.BackupFolderPath ?? _backupService.GetDefaultBackupDirectory();
         BackupRetainCount = p.Backup.RetainCount;
-
-        Installments = p.FeatureFlags.Installments;
-        PurchaseReturns = p.FeatureFlags.PurchaseReturns;
-        SalesReturns = p.FeatureFlags.SalesReturns;
-        WarehouseTransfers = p.FeatureFlags.WarehouseTransfers;
-        UnitsOfMeasure = p.FeatureFlags.UnitsOfMeasure;
-        TransportFees = p.FeatureFlags.TransportFees;
-        MultiCurrency = p.FeatureFlags.MultiCurrency;
-        WarehouseInvoiceAndDriver = p.FeatureFlags.WarehouseInvoiceAndDriver;
-        MenuWeight = p.FeatureFlags.MenuWeight;
-        ExpiryTracking = p.FeatureFlags.ExpiryTracking;
-        SerialNumbers = p.FeatureFlags.SerialNumbers;
-        ProductPricingEnabled = p.FeatureFlags.ProductPricingEnabled;
-        UpdateProductPriceOnPurchase = p.FeatureFlags.UpdateProductPriceOnPurchase;
-        UpdateSalePriceOnPurchase = p.FeatureFlags.UpdateSalePriceOnPurchase;
-        AddMissingProductsOnPurchase = p.FeatureFlags.AddMissingProductsOnPurchase;
-        PurchaseExpenses = p.FeatureFlags.PurchaseExpenses;
-        AllocatePurchaseExpensesToProducts = p.FeatureFlags.AllocatePurchaseExpensesToProducts && PurchaseExpenses;
-        WhatsAppApiMessaging = p.FeatureFlags.WhatsAppApiMessaging;
-        WhatsAppApiProvider = p.WhatsAppApi.Provider;
-        WhatsAppApiBaseUrl = p.WhatsAppApi.BaseUrl ?? string.Empty;
-        WhatsAppApiKey = p.WhatsAppApi.ApiKey ?? string.Empty;
-        WhatsAppApiInstanceId = p.WhatsAppApi.InstanceId ?? string.Empty;
-        WhatsAppApiSenderId = p.WhatsAppApi.SenderId ?? string.Empty;
-        ProductDiscountEnabled = p.FeatureFlags.ProductDiscountEnabled;
-        LoyaltySystem = p.FeatureFlags.LoyaltySystem;
-        ProductOffers = p.FeatureFlags.ProductOffers;
-        SalesRepresentatives = p.FeatureFlags.SalesRepresentatives;
-        DamageInvoices = p.FeatureFlags.DamageInvoices;
-        PriceQuotes = p.FeatureFlags.PriceQuotes;
-
-        TemplateMobileShop = p.FeatureFlags.TemplateMobileShop;
-        TemplateClothing = p.FeatureFlags.TemplateClothing;
-        TemplateConstruction = p.FeatureFlags.TemplateConstruction;
-        TemplatePharmacy = p.FeatureFlags.TemplatePharmacy;
-        CarShowroom = p.FeatureFlags.CarShowroom;
-        SettleCreditInvoicesInReports = p.FeatureFlags.SettleCreditInvoicesInReports;
-        InvestorProfitEligibility15Days = p.FeatureFlags.InvestorProfitEligibility15Days;
-        AllowNegativeStockSales = p.FeatureFlags.AllowNegativeStockSales;
-
         IdleLockMinutes = p.IdleLockMinutes;
-        PosMinInstallmentAmount = p.PosMinInstallmentAmount;
+
+        EnsureFontCatalog();
+        var savedFont = string.IsNullOrWhiteSpace(p.UiFontFamily)
+            ? AppFontBootstrap.DefaultFamilyName
+            : p.UiFontFamily.Trim();
+        SelectedUiFontFamily = AvailableFonts.Any(f => string.Equals(f.Name, savedFont, StringComparison.OrdinalIgnoreCase))
+            ? savedFont
+            : AppFontBootstrap.DefaultFamilyName;
+
+        _suppressInterfaceMode = true;
+        var interfaceProfile = _interfaceExperience.ProfileFor(_currentUser.UserId ?? 0);
+        IsSimpleInterface = interfaceProfile is { HasChosenInterfaceMode: true, Mode: InterfaceExperienceMode.Simple };
+        _suppressInterfaceMode = false;
+    }
+
+    private void ApplySharedPayload(SharedFeatureSettingsPayload shared)
+    {
+        var f = shared.Flags;
+        InstallmentRemindersEnabled = shared.InstallmentRemindersEnabled;
+        Installments = f.Installments;
+        PurchaseReturns = f.PurchaseReturns;
+        SalesReturns = f.SalesReturns;
+        WarehouseTransfers = f.WarehouseTransfers;
+        UnitsOfMeasure = f.UnitsOfMeasure;
+        TransportFees = f.TransportFees;
+        MultiCurrency = f.MultiCurrency;
+        WarehouseInvoiceAndDriver = f.WarehouseInvoiceAndDriver;
+        MenuWeight = f.MenuWeight;
+        ExpiryTracking = f.ExpiryTracking;
+        SerialNumbers = f.SerialNumbers;
+        ProductPricingEnabled = f.ProductPricingEnabled;
+        UpdateProductPriceOnPurchase = f.UpdateProductPriceOnPurchase;
+        UpdateSalePriceOnPurchase = f.UpdateSalePriceOnPurchase;
+        AddMissingProductsOnPurchase = f.AddMissingProductsOnPurchase;
+        PurchaseExpenses = f.PurchaseExpenses;
+        AllocatePurchaseExpensesToProducts = f.AllocatePurchaseExpensesToProducts && PurchaseExpenses;
+        WhatsAppApiMessaging = f.WhatsAppApiMessaging;
+        WhatsAppApiProvider = shared.WhatsAppApi.Provider;
+        WhatsAppApiBaseUrl = shared.WhatsAppApi.BaseUrl ?? string.Empty;
+        WhatsAppApiKey = shared.WhatsAppApi.ApiKey ?? string.Empty;
+        WhatsAppApiInstanceId = shared.WhatsAppApi.InstanceId ?? string.Empty;
+        WhatsAppApiSenderId = shared.WhatsAppApi.SenderId ?? string.Empty;
+        ProductDiscountEnabled = f.ProductDiscountEnabled;
+        LoyaltySystem = f.LoyaltySystem;
+        ProductOffers = f.ProductOffers;
+        SalesRepresentatives = f.SalesRepresentatives;
+        DamageInvoices = f.DamageInvoices;
+        PriceQuotes = f.PriceQuotes;
+
+        TemplateMobileShop = f.TemplateMobileShop;
+        TemplateClothing = f.TemplateClothing;
+        TemplateConstruction = f.TemplateConstruction;
+        TemplatePharmacy = f.TemplatePharmacy;
+        CarShowroom = f.CarShowroom;
+        SettleCreditInvoicesInReports = f.SettleCreditInvoicesInReports;
+        InvestorProfitEligibility15Days = f.InvestorProfitEligibility15Days;
+        AllowNegativeStockSales = f.AllowNegativeStockSales;
+        MonthlyBusinessStory = f.MonthlyBusinessStory;
+        var story = shared.Story ?? new MonthlyBusinessStoryOptions();
+        StoryAutoPlay = story.AutoPlay;
+        StoryReduceMotion = story.ReduceMotion;
+        StorySlideDurationSeconds = story.SlideDurationSeconds;
+        StoryAllowExport = story.AllowExport;
+        StoryAutoShowOnMonthStart = story.AutoShowOnMonthStart;
+        PosMinInstallmentAmount = shared.PosMinInstallmentAmount;
+    }
+
+    private void LoadFromPreferences()
+    {
+        LoadLocalOnlyFromPreferences();
+        ApplySharedPayload(SharedFeatureSettingsPayload.FromLocal(
+            _preferences.Current.FeatureFlags,
+            _preferences.Current.PosMinInstallmentAmount,
+            _preferences.Current.Reminders.InstallmentRemindersEnabled,
+            _preferences.Current.WhatsAppApi));
         NotifyFeaturesCount();
+    }
+
+    partial void OnIsSimpleInterfaceChanged(bool value)
+    {
+        if (_suppressInterfaceMode)
+            return;
+
+        _interfaceExperience.SetMode(
+            _currentUser.UserId ?? 0,
+            value ? InterfaceExperienceMode.Simple : InterfaceExperienceMode.Advanced);
+    }
+
+    [RelayCommand]
+    private async Task OpenInterfaceTilesAsync()
+    {
+        if (_services.GetService(typeof(MainWindowViewModel)) is MainWindowViewModel main)
+            await main.OpenInterfaceExperienceSettingsCommand.ExecuteAsync(null);
+    }
+
+    private void EnsureFontCatalog()
+    {
+        if (AvailableFonts.Count > 0)
+            return;
+
+        AvailableFonts = AppFontBootstrap.ListInstalledFonts();
     }
 
     private static int CountEnabled(params bool[] flags) => flags.Count(f => f);
@@ -256,6 +361,13 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     partial void OnSettleCreditInvoicesInReportsChanged(bool value) => NotifyFeaturesCount();
     partial void OnInvestorProfitEligibility15DaysChanged(bool value) => NotifyFeaturesCount();
     partial void OnAllowNegativeStockSalesChanged(bool value) => NotifyFeaturesCount();
+    partial void OnMonthlyBusinessStoryChanged(bool value) => NotifyFeaturesCount();
+    partial void OnStorySlideDurationSecondsChanged(int value)
+    {
+        var clamped = Math.Clamp(value, 3, 12);
+        if (value != clamped)
+            StorySlideDurationSeconds = clamped;
+    }
 
     [RelayCommand]
     private void BrowseBackupFolder()
@@ -272,62 +384,114 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task SaveAsync()
     {
+        // 1) إعدادات الجهاز تبقى محلية فقط
         _preferences.Update(p =>
         {
-            p.Reminders.InstallmentRemindersEnabled = InstallmentRemindersEnabled;
             p.Reminders.PlaySound = ReminderPlaySound;
             p.Reminders.ShowInAppBanner = ReminderShowBanner;
-
             p.Backup.AutoBackupEnabled = AutoBackupEnabled;
             p.Backup.Schedule = BackupSchedule;
             p.Backup.BackupFolderPath = BackupFolderPath;
             p.Backup.RetainCount = Math.Max(1, BackupRetainCount);
-
-            p.FeatureFlags.Installments = Installments;
-            p.FeatureFlags.PurchaseReturns = PurchaseReturns;
-            p.FeatureFlags.SalesReturns = SalesReturns;
-            p.FeatureFlags.WarehouseTransfers = WarehouseTransfers;
-            p.FeatureFlags.UnitsOfMeasure = UnitsOfMeasure;
-            p.FeatureFlags.TransportFees = TransportFees;
-            p.FeatureFlags.MultiCurrency = MultiCurrency;
-            p.FeatureFlags.WarehouseInvoiceAndDriver = WarehouseInvoiceAndDriver;
-            p.FeatureFlags.MenuWeight = MenuWeight;
-            p.FeatureFlags.ExpiryTracking = ExpiryTracking;
-            p.FeatureFlags.SerialNumbers = SerialNumbers;
-            p.FeatureFlags.ProductPricingEnabled = ProductPricingEnabled;
-            p.FeatureFlags.UpdateProductPriceOnPurchase = UpdateProductPriceOnPurchase;
-            p.FeatureFlags.UpdateSalePriceOnPurchase = UpdateSalePriceOnPurchase;
-            p.FeatureFlags.AddMissingProductsOnPurchase = AddMissingProductsOnPurchase;
-            p.FeatureFlags.PurchaseExpenses = PurchaseExpenses;
-            p.FeatureFlags.AllocatePurchaseExpensesToProducts = PurchaseExpenses && AllocatePurchaseExpensesToProducts;
-            p.FeatureFlags.WhatsAppApiMessaging = WhatsAppApiMessaging;
-            p.WhatsAppApi.Provider = WhatsAppApiProvider;
-            p.WhatsAppApi.BaseUrl = string.IsNullOrWhiteSpace(WhatsAppApiBaseUrl) ? null : WhatsAppApiBaseUrl.Trim();
-            p.WhatsAppApi.ApiKey = string.IsNullOrWhiteSpace(WhatsAppApiKey) ? null : WhatsAppApiKey.Trim();
-            p.WhatsAppApi.InstanceId = string.IsNullOrWhiteSpace(WhatsAppApiInstanceId) ? null : WhatsAppApiInstanceId.Trim();
-            p.WhatsAppApi.SenderId = string.IsNullOrWhiteSpace(WhatsAppApiSenderId) ? null : WhatsAppApiSenderId.Trim();
-            p.FeatureFlags.ProductDiscountEnabled = ProductDiscountEnabled;
-            p.FeatureFlags.LoyaltySystem = LoyaltySystem;
-            p.FeatureFlags.ProductOffers = ProductOffers;
-            p.FeatureFlags.SalesRepresentatives = SalesRepresentatives;
-            p.FeatureFlags.DamageInvoices = DamageInvoices;
-            p.FeatureFlags.PriceQuotes = PriceQuotes;
-
-            p.FeatureFlags.TemplateMobileShop = TemplateMobileShop;
-            p.FeatureFlags.TemplateClothing = TemplateClothing;
-            p.FeatureFlags.TemplateConstruction = TemplateConstruction;
-            p.FeatureFlags.TemplatePharmacy = TemplatePharmacy;
-            p.FeatureFlags.CarShowroom = CarShowroom;
-            p.FeatureFlags.SettleCreditInvoicesInReports = SettleCreditInvoicesInReports;
-            p.FeatureFlags.InvestorProfitEligibility15Days = InvestorProfitEligibility15Days;
-            p.FeatureFlags.AllowNegativeStockSales = AllowNegativeStockSales;
-
             p.IdleLockMinutes = Math.Max(0, IdleLockMinutes);
-            p.PosMinInstallmentAmount = Math.Max(0, PosMinInstallmentAmount);
+            InterfaceExperienceLogic.Choose(
+                p,
+                _currentUser.UserId ?? 0,
+                IsSimpleInterface ? InterfaceExperienceMode.Simple : InterfaceExperienceMode.Advanced);
+            p.UiFontFamily = AppFontBootstrap.NormalizeStored(SelectedUiFontFamily);
         });
+
+        AppFontBootstrap.ApplyUiFont(_preferences.Current.UiFontFamily);
+
+        // 2) إعدادات الميزات المشتركة → قاعدة البيانات المركزية
+        var flags = new BusinessFeatureFlags
+        {
+            Installments = Installments,
+            PurchaseReturns = PurchaseReturns,
+            SalesReturns = SalesReturns,
+            WarehouseTransfers = WarehouseTransfers,
+            UnitsOfMeasure = UnitsOfMeasure,
+            TransportFees = TransportFees,
+            MultiCurrency = MultiCurrency,
+            WarehouseInvoiceAndDriver = WarehouseInvoiceAndDriver,
+            MenuWeight = MenuWeight,
+            ExpiryTracking = ExpiryTracking,
+            SerialNumbers = SerialNumbers,
+            ProductPricingEnabled = ProductPricingEnabled,
+            UpdateProductPriceOnPurchase = UpdateProductPriceOnPurchase,
+            UpdateSalePriceOnPurchase = UpdateSalePriceOnPurchase,
+            AddMissingProductsOnPurchase = AddMissingProductsOnPurchase,
+            PurchaseExpenses = PurchaseExpenses,
+            AllocatePurchaseExpensesToProducts = PurchaseExpenses && AllocatePurchaseExpensesToProducts,
+            WhatsAppApiMessaging = WhatsAppApiMessaging,
+            ProductDiscountEnabled = ProductDiscountEnabled,
+            LoyaltySystem = LoyaltySystem,
+            ProductOffers = ProductOffers,
+            SalesRepresentatives = SalesRepresentatives,
+            DamageInvoices = DamageInvoices,
+            PriceQuotes = PriceQuotes,
+            TemplateMobileShop = TemplateMobileShop,
+            TemplateClothing = TemplateClothing,
+            TemplateConstruction = TemplateConstruction,
+            TemplatePharmacy = TemplatePharmacy,
+            CarShowroom = CarShowroom,
+            SettleCreditInvoicesInReports = SettleCreditInvoicesInReports,
+            InvestorProfitEligibility15Days = InvestorProfitEligibility15Days,
+            AllowNegativeStockSales = AllowNegativeStockSales,
+            MonthlyBusinessStory = MonthlyBusinessStory
+        };
+
+        var whatsApp = new WhatsAppApiSettings
+        {
+            Provider = WhatsAppApiProvider,
+            BaseUrl = string.IsNullOrWhiteSpace(WhatsAppApiBaseUrl) ? null : WhatsAppApiBaseUrl.Trim(),
+            ApiKey = string.IsNullOrWhiteSpace(WhatsAppApiKey) ? null : WhatsAppApiKey.Trim(),
+            InstanceId = string.IsNullOrWhiteSpace(WhatsAppApiInstanceId) ? null : WhatsAppApiInstanceId.Trim(),
+            SenderId = string.IsNullOrWhiteSpace(WhatsAppApiSenderId) ? null : WhatsAppApiSenderId.Trim()
+        };
+
+        var payload = SharedFeatureSettingsPayload.FromLocal(
+            flags,
+            Math.Max(0, PosMinInstallmentAmount),
+            InstallmentRemindersEnabled,
+            whatsApp,
+            new MonthlyBusinessStoryOptions
+            {
+                AutoPlay = StoryAutoPlay,
+                ReduceMotion = StoryReduceMotion,
+                SlideDurationSeconds = StorySlideDurationSeconds,
+                AllowExport = StoryAllowExport,
+                AutoShowOnMonthStart = StoryAutoShowOnMonthStart
+            });
 
         try
         {
+            var saveResult = await _sharedFeatures.SaveAsync(payload);
+            if (!saveResult.Succeeded)
+            {
+                if (saveResult.HadConflict)
+                {
+                    ApplySharedPayload(_sharedFeatures.Current);
+                    NotifyFeaturesCount();
+                    BeautifulMessageDialog.ShowWarning(saveResult.Message ?? "تعارض تعديل متزامن — أُعيد تحميل أحدث الإعدادات.");
+                }
+                else
+                {
+                    BeautifulMessageDialog.ShowError(saveResult.Message ?? "تعذر حفظ إعدادات الميزات المشتركة.");
+                }
+
+                return;
+            }
+
+            // مرآة Cache محلية فقط (ليست المصدر)
+            _preferences.Update(p =>
+            {
+                p.FeatureFlags = flags;
+                p.PosMinInstallmentAmount = payload.PosMinInstallmentAmount;
+                p.Reminders.InstallmentRemindersEnabled = InstallmentRemindersEnabled;
+                p.WhatsAppApi = whatsApp;
+            });
+
             await _businessSettingsService.SaveAsync(
                 ProductPricingEnabled,
                 UpdateProductPriceOnPurchase,
@@ -342,8 +506,8 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
         catch (Exception ex)
         {
             RefreshFeatureUi();
-            StatusMessage = $"حُفظت محلياً مع تحذير مزامنة الإعدادات: {ex.Message}";
-            BeautifulMessageDialog.ShowWarning($"تم الحفظ محلياً لكن تعذّر تحديث قاعدة البيانات: {ex.Message}");
+            StatusMessage = $"تعذّر حفظ الإعدادات المشتركة: {ex.Message}";
+            BeautifulMessageDialog.ShowError($"تعذر تحديث قاعدة البيانات: {ex.Message}");
             SaveSuccessPulse = true;
             await Task.Delay(1200);
             SaveSuccessPulse = false;
@@ -351,9 +515,9 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
         }
 
         RefreshFeatureUi();
-        StatusMessage = "تم تفعيل/إلغاء الميزات؛ القوائم والحقول المرتبطة تحدّثت";
+        StatusMessage = "تم حفظ إعدادات الميزات ومزامنتها مع قاعدة البيانات المشتركة";
         SaveSuccessPulse = true;
-        BeautifulMessageDialog.ShowSuccess("تم حفظ إعدادات الميزات — القوائم والحقول المرتبطة تحدّثت");
+        BeautifulMessageDialog.ShowSuccess("تم حفظ إعدادات الميزات — ستظهر على جميع الحاسبات المتصلة بنفس قاعدة البيانات");
         await Task.Delay(1200);
         SaveSuccessPulse = false;
     }

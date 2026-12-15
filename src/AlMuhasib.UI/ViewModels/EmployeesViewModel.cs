@@ -154,16 +154,18 @@ public partial class EmployeesViewModel : ViewModelBase
             await RefreshAdvanceTotalsAsync();
     }
 
-    private static readonly List<(AccountingCurrency Currency, VoucherType Type, decimal Amount)> EmptyVoucherRows = [];
+    private static readonly List<EmployeeVoucherAmount> EmptyVoucherRows = [];
 
-    private static Dictionary<int, List<(AccountingCurrency Currency, VoucherType Type, decimal Amount)>> GroupVouchersByEmployee(
+    private static Dictionary<int, List<EmployeeVoucherAmount>> GroupVouchersByEmployee(
         IEnumerable<Voucher> vouchers) =>
         vouchers
             .Where(v => v.EmployeeId is not null)
             .GroupBy(v => v.EmployeeId!.Value)
             .ToDictionary(
                 g => g.Key,
-                g => g.Select(v => (v.Currency, v.VoucherType, v.Amount)).ToList());
+                g => g.Select(v => new EmployeeVoucherAmount(
+                    v.Currency, v.VoucherType, v.Amount,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount)).ToList());
 
     private async Task RefreshAdvanceTotalsAsync()
     {
@@ -216,7 +218,9 @@ public partial class EmployeesViewModel : ViewModelBase
     private async Task<DualCurrencyBalance> ComputeBalanceForEmployeeAsync(Employee emp)
     {
         var vouchers = (await _unitOfWork.Vouchers.FindAsync(v => v.EmployeeId == emp.Id)).ToList();
-        var rows = vouchers.Select(v => (v.Currency, v.VoucherType, v.Amount));
+        var rows = vouchers.Select(v => new EmployeeVoucherAmount(
+            v.Currency, v.VoucherType, v.Amount,
+            v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount));
         return EmployeeBalanceHelper.ComputeAdvanceBalances(
             emp.OpeningBalance, emp.OpeningBalanceCurrency, rows);
     }

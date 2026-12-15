@@ -33,11 +33,11 @@
                        Foreground="#607D8B">
                 <TextBlock.Text>
                     <MultiBinding Converter="{StaticResource PaginationStatsConverter}">
-                        <Binding Path="PaginationText"/>
-                        <Binding Path="TotalCount"/>
-                        <Binding Path="TotalRecords"/>
-                        <Binding Path="CurrentPage"/>
-                        <Binding Path="PageSize"/>
+                        <Binding Path="PaginationText" ElementName="Root"/>
+                        <Binding Path="TotalCount" ElementName="Root"/>
+                        <Binding Path="TotalRecords" ElementName="Root"/>
+                        <Binding Path="CurrentPage" ElementName="Root"/>
+                        <Binding Path="PageSize" ElementName="Root"/>
                     </MultiBinding>
                 </TextBlock.Text>
             </TextBlock>
@@ -49,14 +49,14 @@
                     CornerRadius="10"
                     Padding="4,3">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Command="{Binding FirstPageCommand}"
+                    <Button Command="{Binding FirstPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="الصفحة الأولى"
                             Visibility="{Binding ShowFirstLastButtons, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <md:PackIcon Kind="PageFirst" Width="16" Height="16"/>
                     </Button>
 
-                    <Button Command="{Binding PreviousPageCommand}"
+                    <Button Command="{Binding PreviousPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="السابقة">
                         <md:PackIcon Kind="ChevronRight" Width="18" Height="18"/>
@@ -69,19 +69,19 @@
                             VerticalAlignment="Center">
                         <TextBlock FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}">
                             <Run Text="صفحة" />
-                            <Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1565C0"/>
+                            <Run Text="{Binding CurrentPage, ElementName=Root, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1565C0"/>
                             <Run Text="من" />
-                            <Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1565C0"/>
+                            <Run Text="{Binding TotalPages, ElementName=Root, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1565C0"/>
                         </TextBlock>
                     </Border>
 
-                    <Button Command="{Binding NextPageCommand}"
+                    <Button Command="{Binding NextPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="التالية">
                         <md:PackIcon Kind="ChevronLeft" Width="18" Height="18"/>
                     </Button>
 
-                    <Button Command="{Binding LastPageCommand}"
+                    <Button Command="{Binding LastPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="الصفحة الأخيرة"
                             Visibility="{Binding ShowFirstLastButtons, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}">

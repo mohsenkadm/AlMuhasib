@@ -62,8 +62,8 @@
                         Title="مساوٍ للحد"
                         TextValue="{Binding AtMinimumCount}"
                         Icon="Equal"
-                        IconBackground="{DynamicResource NotepadPaperBrush}"
-                        IconForeground="#F9A825"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#F9A825"/>
                     <controls:AnimatedStatCard
                         Title="فوق الحد"

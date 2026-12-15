@@ -62,8 +62,8 @@
                         Title="عدد العملاء"
                         TextValue="{Binding CustomerCount}"
                         Icon="AccountAlert"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"/>
                     <controls:AnimatedStatCard
                         Title="عدد البنود"

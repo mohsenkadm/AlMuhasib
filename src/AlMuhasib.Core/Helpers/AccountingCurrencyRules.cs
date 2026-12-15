@@ -49,6 +49,24 @@ public static class AccountingCurrencyRules
         return (AccountingCurrency.IQD, 1m);
     }
 
+    /// <summary>
+    /// سند الدينار يُخزَّن عادة بسعر 1. إذا كان يسدد ذمة بعملة أخرى يُحفظ سعر التحويل الذي أدخله المستخدم،
+    /// لأن تصفير السعر إلى 1 ينقل مبلغ الدفع كما هو إلى العملة الأخرى.
+    /// </summary>
+    public static decimal KeepSettlementFxRate(
+        AccountingCurrency cashCurrency,
+        AccountingCurrency? settlementCurrency,
+        decimal gatedFxRate,
+        decimal enteredFxRate)
+    {
+        if (settlementCurrency is AccountingCurrency settle
+            && settle != cashCurrency
+            && enteredFxRate > 1)
+            return enteredFxRate;
+
+        return gatedFxRate;
+    }
+
     public static void EnsureSameCurrency(
         AccountingCurrency left,
         AccountingCurrency right,

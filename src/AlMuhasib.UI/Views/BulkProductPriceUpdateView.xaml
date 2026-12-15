@@ -61,7 +61,7 @@
                                        Icon="SwapHorizontal" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"
                                        IconForeground="{DynamicResource DashboardKpiGreenBrush}" ValueForeground="{DynamicResource DashboardKpiGreenBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="متوسط التغير" TextValue="{Binding AverageChangePercentText}"
-                                       Icon="Percent" IconBackground="{DynamicResource NotepadPaperBrush}"
+                                       Icon="Percent" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
                                        IconForeground="{DynamicResource DashboardKpiOrangeBrush}" ValueForeground="{DynamicResource DashboardKpiOrangeBrush}" Margin="0,0,8,0"/>
             <controls:AnimatedStatCard Title="أكبر فرق" TextValue="{Binding MaxChangeText}"
                                        Icon="ChartTimelineVariant" IconBackground="{DynamicResource PrimaryHueLightBrush}"

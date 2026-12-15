@@ -9,6 +9,7 @@ using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Core.Models;
 using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
+using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -34,6 +35,7 @@ public partial class PriceLabelPrintEditor : ObservableObject
     public ObservableCollection<BarcodePriceOption> PriceOptions { get; } = [];
 
     public IReadOnlyList<BarcodeLabelSizeOption> LabelSizeOptions { get; } = BarcodeLabelSizeOption.CreateAll();
+    public IReadOnlyList<UiFontChoice> LabelFonts { get; } = AppFontBootstrap.ListInstalledFonts();
     public IReadOnlyList<PriceLabelSymbologyOption> SymbologyOptions { get; } = PriceLabelSymbologyOption.CreateAll();
 
     [ObservableProperty] private bool _isOpen;
@@ -71,6 +73,7 @@ public partial class PriceLabelPrintEditor : ObservableObject
     [ObservableProperty] private bool _showBorder = true;
     [ObservableProperty] private double _productNameFontSize = 12;
     [ObservableProperty] private double _priceFontSize = 16;
+    [ObservableProperty] private string _labelFontFamily = AppFontBootstrap.DefaultFamilyName;
     [ObservableProperty] private double _barcodeHeightMm = 12;
     [ObservableProperty] private double _taxPercent;
     [ObservableProperty] private string? _barcodeValidationMessage;
@@ -324,6 +327,7 @@ public partial class PriceLabelPrintEditor : ObservableObject
     partial void OnShowBorderChanged(bool value) => RequestPreview();
     partial void OnProductNameFontSizeChanged(double value) => RequestPreview();
     partial void OnPriceFontSizeChanged(double value) => RequestPreview();
+    partial void OnLabelFontFamilyChanged(string value) => RequestPreview();
     partial void OnBarcodeHeightMmChanged(double value) => RequestPreview();
     partial void OnTaxPercentChanged(double value) => RequestPreview();
 
@@ -453,6 +457,10 @@ public partial class PriceLabelPrintEditor : ObservableObject
         ShowBorder = design.ShowBorder;
         ProductNameFontSize = design.ProductNameFontSize;
         PriceFontSize = design.PriceFontSize;
+        var savedFont = design.FontFamilyName?.Trim();
+        LabelFontFamily = LabelFonts.Any(f => string.Equals(f.Name, savedFont, StringComparison.OrdinalIgnoreCase))
+            ? savedFont!
+            : AppFontBootstrap.DefaultFamilyName;
         BarcodeHeightMm = design.BarcodeHeightMm;
         FitBarcodeToLabel(CustomHeightMm);
         TaxPercent = design.TaxPercent;
@@ -483,6 +491,7 @@ public partial class PriceLabelPrintEditor : ObservableObject
             ShowBorder = ShowBorder,
             ProductNameFontSize = ProductNameFontSize,
             PriceFontSize = PriceFontSize,
+            FontFamilyName = string.IsNullOrWhiteSpace(LabelFontFamily) ? null : LabelFontFamily.Trim(),
             BarcodeHeightMm = BarcodeHeightMm,
             TaxPercent = 0
         };

@@ -8,6 +8,7 @@ public enum SyncEntityType
     PricingType,
     ProductPrice,
     BusinessSettings,
+    SharedFeatureSettings,
     ExchangeRate,
     Warehouse,
     Customer,

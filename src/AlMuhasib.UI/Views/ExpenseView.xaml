@@ -79,7 +79,7 @@
                                 Command="{Binding AddExpenseTypeCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 Content="إضافة"
-                                md:ButtonAssist.CornerRadius="8"/>
+                                md:ButtonAssist.CornerRadius="8" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     </Grid>
 
                     <!-- Type list -->
@@ -100,13 +100,14 @@
                         <!-- Normal mode -->
                         <StackPanel Orientation="Horizontal"
                                     Visibility="{Binding IsEditingType, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                            <Button Content="تعديل" Margin="0,0,8,0"
+                            <Button Content="تعديل" Margin="4,0"
                                     Command="{Binding StartEditTypeCommand}"
-                                    Style="{StaticResource FlatButton}"/>
-                            <Button Content="حذف"
+                                    Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"/>
+                            <Button Content="حذف" Margin="4,0"
                                     Command="{Binding DeleteExpenseTypeCommand}"
-                                    Foreground="Red"
-                                    Style="{StaticResource FlatButton}"/>
+                                    Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                    BorderBrush="{StaticResource DangerBrush}"
+                                    Foreground="{StaticResource DangerBrush}"/>
                         </StackPanel>
 
                         <!-- Edit mode -->
@@ -116,13 +117,12 @@
                                      Style="{StaticResource FilledTextBox}"
                                      Margin="0,0,0,8"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="حفظ" Margin="0,0,8,0"
+                                <Button Content="حفظ" Margin="4,0"
                                         Command="{Binding SaveEditTypeCommand}"
-                                        Style="{StaticResource PrimaryButton}"
-                                        md:ButtonAssist.CornerRadius="8"/>
-                                <Button Content="إلغاء"
+                                        Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0"/>
+                                <Button Content="إلغاء" Margin="4,0"
                                         Command="{Binding CancelEditTypeCommand}"
-                                        Style="{StaticResource FlatButton}"/>
+                                        Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"/>
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
@@ -279,11 +279,14 @@
                     <!-- Row 3: Add button -->
                     <Button Grid.Row="4"
                             HorizontalAlignment="Left"
-                            Content="حفظ المصروف"
                             Command="{Binding AddExpenseCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8"
-                            Padding="24,8"/>
+                            Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ContentSave" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="حفظ المصروف" Margin="6,0,0,0"
+                                       VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </md:Card>
         </Grid>
@@ -341,16 +344,21 @@
                 <Button Grid.Column="10"
                         Command="{Binding SearchCommand}"
                         ToolTip="بحث"
-                        Style="{StaticResource PrimaryButton}"
-                        md:ButtonAssist.CornerRadius="8">
-                    <md:PackIcon Kind="Magnify"/>
+                        Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0">
+                    <StackPanel Orientation="Horizontal">
+                        <md:PackIcon Kind="Magnify" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="بحث" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                    </StackPanel>
                 </Button>
 
                 <Button Grid.Column="12"
                         Command="{Binding ClearFiltersCommand}"
                         ToolTip="مسح الفلاتر"
-                        Style="{StaticResource FlatButton}">
-                    <md:PackIcon Kind="FilterRemoveOutline"/>
+                        Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <md:PackIcon Kind="FilterRemoveOutline" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="مسح" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                    </StackPanel>
                 </Button>
             </Grid>
         </md:Card>

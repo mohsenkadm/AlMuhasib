@@ -74,6 +74,12 @@ public static class AccountingCurrencyHelper
         return $"{amount.ToString(decimals)} {GetLabel(currency)}";
     }
 
+    public static string FormatNumber(decimal amount, AccountingCurrency currency)
+    {
+        var decimals = currency == AccountingCurrency.USD ? "N2" : "N0";
+        return amount.ToString(decimals);
+    }
+
     /// <summary>تحويل مبلغ إلى الدينار (العملة الأساسية) باستخدام سعر محفوظ على المستند.</summary>
     public static decimal ToBaseIqd(decimal amount, AccountingCurrency currency, decimal fxRate)
     {

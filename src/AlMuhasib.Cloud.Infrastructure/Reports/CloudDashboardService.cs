@@ -96,22 +96,38 @@ public sealed class CloudDashboardService : ICloudDashboardService
                         i.Currency == AccountingCurrency.IQD &&
                         i.RemainingAmount > 0)
             .SumAsync(i => (decimal?)i.RemainingAmount, ct) ?? 0;
-        var unappliedDebt = await _db.Vouchers.ForTenant(tenantId)
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt &&
-                        v.Currency == AccountingCurrency.IQD &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount, ct) ?? 0;
-        var unappliedReceipts = await _db.Vouchers.ForTenant(tenantId)
-            .Where(v => v.VoucherType == VoucherType.Receipt &&
-                        v.Currency == AccountingCurrency.IQD &&
-                        !v.InvoiceId.HasValue &&
-                        !v.InstallmentId.HasValue &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount, ct) ?? 0;
+        var dashboardVoucherRows = await _db.Vouchers.ForTenant(tenantId)
+            .Where(v => v.CustomerId != null &&
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment))
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync(ct);
+        var dashboardEffects = dashboardVoucherRows.Select(v => (
+            v.VoucherType,
+            Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                true, v.SupplierId != null, false),
+                v.InvoiceId.HasValue || v.InstallmentId.HasValue))).ToList();
+        var unappliedDebt = dashboardEffects
+            .Where(x => x.VoucherType == VoucherType.DebtReceipt && x.Effect.Currency == AccountingCurrency.IQD)
+            .Sum(x => x.Effect.UnappliedCredit);
+        var unappliedReceipts = dashboardEffects
+            .Where(x => x.VoucherType == VoucherType.Receipt && x.Effect.Currency == AccountingCurrency.IQD)
+            .Sum(x => x.Effect.UnappliedCredit);
+        var customerPaymentDebits = dashboardEffects
+            .Where(x => x.Effect.Currency == AccountingCurrency.IQD)
+            .Sum(x => x.Effect.CustomerDebit);
         data.CustomerCreditInvoiceRemaining = creditRemaining;
         data.CustomerCreditUnappliedDebt = unappliedDebt;
         data.CustomerCreditUnappliedReceipts = unappliedReceipts + returnCreditNotes;
-        data.CustomerCreditBalance = Math.Max(0, creditRemaining - unappliedDebt - unappliedReceipts - returnCreditNotes);
+        data.CustomerCreditBalance = Math.Max(0,
+            creditRemaining + customerPaymentDebits - unappliedDebt - unappliedReceipts - returnCreditNotes);
 
         var supplierRemaining = await _db.Invoices.ForTenant(tenantId)
             .Where(i => i.InvoiceType == InvoiceType.Purchase &&
@@ -124,13 +140,23 @@ public sealed class CloudDashboardService : ICloudDashboardService
                         i.Currency == AccountingCurrency.IQD &&
                         i.RemainingAmount > 0)
             .SumAsync(i => (decimal?)i.RemainingAmount, ct) ?? 0;
-        var unappliedPayments = await _db.Vouchers.ForTenant(tenantId)
-            .Where(v => v.VoucherType == VoucherType.Payment &&
-                        v.SupplierId != null &&
-                        v.Currency == AccountingCurrency.IQD &&
-                        !v.InvoiceId.HasValue &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount, ct) ?? 0;
+        var supplierVoucherRows = await _db.Vouchers.ForTenant(tenantId)
+            .Where(v => v.VoucherType == VoucherType.Payment && v.SupplierId != null)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.InvoiceId
+            })
+            .ToListAsync(ct);
+        var unappliedPayments = supplierVoucherRows
+            .Select(v => VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId != null, true, false),
+                v.InvoiceId.HasValue))
+            .Where(e => e.Currency == AccountingCurrency.IQD)
+            .Sum(e => e.UnappliedCredit);
         data.SupplierCreditInvoiceRemaining = supplierRemaining;
         data.SupplierCreditUnappliedPayments = unappliedPayments + supplierReturnCredits;
         data.SupplierCreditBalance = Math.Max(0, supplierRemaining - unappliedPayments - supplierReturnCredits);

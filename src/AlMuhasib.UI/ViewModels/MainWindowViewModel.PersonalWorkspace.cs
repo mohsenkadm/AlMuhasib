@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces.Services;
+using AlMuhasib.UI.Controls;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,7 +15,9 @@ public enum TaskFilterMode
     All,
     Pending,
     InProgress,
-    Completed
+    Completed,
+    Overdue,
+    Cancelled
 }
 
 public partial class MainWindowViewModel
@@ -66,6 +69,7 @@ public partial class MainWindowViewModel
         if (value)
         {
             IsTaskAddFormOpen = false;
+            IsTaskEditorOpen = false;
             _ = RefreshTasksAsync();
         }
     }
@@ -117,33 +121,13 @@ public partial class MainWindowViewModel
         IsTasksLoading = true;
         try
         {
+            EnsureTaskFilterDefaults();
             await LoadTaskAssigneesAsync();
 
             var items = await _userTaskService.GetAllAsync();
-            var currentUserId = _currentUserService.UserId;
             Tasks.Clear();
-            foreach (var t in items)
-            {
-                var assignedByOther = currentUserId.HasValue
-                    && t.UserId == currentUserId.Value
-                    && t.AssignedByUserId != currentUserId.Value;
-
-                Tasks.Add(new UserTaskItem
-                {
-                    Id = t.Id,
-                    Title = t.Title,
-                    Details = t.Details,
-                    DueDate = t.DueDate,
-                    Status = t.Status,
-                    CreatedAt = t.CreatedAt,
-                    IsAssignedByOther = assignedByOther,
-                    AssignedByDisplayName = assignedByOther
-                        ? (string.IsNullOrWhiteSpace(t.AssignedByUser?.FullName)
-                            ? t.AssignedByUser?.Username
-                            : t.AssignedByUser.FullName)
-                        : null
-                });
-            }
+            foreach (var task in items)
+                Tasks.Add(MapUserTask(task));
 
             PendingTaskCount = await _userTaskService.GetPendingCountAsync();
             ApplyTaskFilter();
@@ -169,6 +153,8 @@ public partial class MainWindowViewModel
 
         if (SelectedTaskAssignee is null && _currentUserService.UserId is int currentId)
             SelectedTaskAssignee = TaskAssignees.FirstOrDefault(a => a.Id == currentId) ?? TaskAssignees.FirstOrDefault();
+
+        RebuildFilterAssignees();
     }
 
     [RelayCommand]
@@ -191,25 +177,7 @@ public partial class MainWindowViewModel
             SelectedTaskAssignee = TaskAssignees.FirstOrDefault(a => a.Id == currentId);
     }
 
-    private void ApplyTaskFilter()
-    {
-        FilteredTasks.Clear();
-        foreach (var task in Tasks)
-        {
-            var include = SelectedTaskFilter switch
-            {
-                TaskFilterMode.Pending => task.Status == UserTaskStatus.Pending,
-                TaskFilterMode.InProgress => task.Status == UserTaskStatus.InProgress,
-                TaskFilterMode.Completed => task.Status == UserTaskStatus.Completed,
-                _ => true
-            };
-
-            if (include)
-                FilteredTasks.Add(task);
-        }
-
-        HasFilteredTasks = FilteredTasks.Count > 0;
-    }
+    private void ApplyTaskFilter() => RebuildTaskViews();
 
     [RelayCommand]
     private void SetTaskFilter(TaskFilterMode filter) => SelectedTaskFilter = filter;
@@ -285,6 +253,8 @@ public partial class MainWindowViewModel
     private async Task DeleteTaskAsync(UserTaskItem? task)
     {
         if (task is null) return;
+        if (!BeautifulMessageDialog.ShowConfirm($"حذف المهمة «{task.Title}»؟", "حذف مهمة"))
+            return;
 
         try
         {
@@ -505,6 +475,7 @@ public partial class MainWindowViewModel
         try
         {
             PendingTaskCount = await _userTaskService.GetPendingCountAsync();
+            StartTaskNoticePoller();
         }
         catch
         {
@@ -514,12 +485,22 @@ public partial class MainWindowViewModel
 
     public void ResetPersonalWorkspaceSession()
     {
+        StopTaskNoticePoller();
         IsTasksPanelOpen = false;
         IsNotesPanelOpen = false;
         IsTaskAddFormOpen = false;
+        IsTaskEditorOpen = false;
         Tasks.Clear();
         TaskAssignees.Clear();
+        TaskFilterAssignees.Clear();
         FilteredTasks.Clear();
+        KanbanNew.Clear();
+        KanbanInProgress.Clear();
+        KanbanOverdue.Clear();
+        KanbanCompleted.Clear();
+        KanbanCancelled.Clear();
+        TaskTimeline.Clear();
+        TaskAttachments.Clear();
         Notes.Clear();
         SelectedNote = null;
         PendingTaskCount = 0;

@@ -26,17 +26,23 @@ public sealed class TrackingExportService : IExportService
         _recentExcel.RecordExport(filePath, sheetName);
     }
 
-    public void ExportToExcel(string filePath, string sheetName, string[] columns, IList<object[]> rows)
+    public void ExportToExcel(
+        string filePath,
+        string sheetName,
+        string[] columns,
+        IList<object[]> rows,
+        bool adjustToContents = true)
     {
-        _inner.ExportToExcel(filePath, sheetName, columns, rows);
+        _inner.ExportToExcel(filePath, sheetName, columns, rows, adjustToContents);
         _recentExcel.RecordExport(filePath, sheetName);
     }
 
     public void ExportToExcel(
         string filePath,
-        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets)
+        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets,
+        bool adjustToContents = true)
     {
-        _inner.ExportToExcel(filePath, sheets);
+        _inner.ExportToExcel(filePath, sheets, adjustToContents);
         var label = sheets.Count > 0 ? sheets[0].SheetName : "Excel";
         _recentExcel.RecordExport(filePath, label);
     }

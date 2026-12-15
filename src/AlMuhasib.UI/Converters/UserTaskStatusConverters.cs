@@ -16,6 +16,7 @@ public class UserTaskStatusToBrushConverter : IValueConverter
         {
             UserTaskStatus.InProgress => "#1565C0",
             UserTaskStatus.Completed => "#2E7D32",
+            UserTaskStatus.Cancelled => "#546E7A",
             _ => "#F9A825"
         };
 
@@ -37,6 +38,7 @@ public class UserTaskStatusToBackgroundConverter : IValueConverter
         {
             UserTaskStatus.InProgress => "#E3F2FD",
             UserTaskStatus.Completed => "#E8F5E9",
+            UserTaskStatus.Cancelled => "#ECEFF1",
             _ => "#FFF8E1"
         };
 

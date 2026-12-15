@@ -16,11 +16,19 @@ public class Voucher : BranchScopedEntity
     public decimal FxRate { get; set; } = 1m;
 
     /// <summary>
-    /// عملة الذمة المراد تسديدها عند الدفع بعملة مختلفة (غير محفوظة — تُرمَّز في Notes كـ [FX-SETTLE:...]).
-    /// إن كانت null تُستخدم عملة السند.
+    /// عملة الذمة. إن كانت null مع AppliedAmount فارغاً فالسند قديم ويُفسَّر من Notes.
+    /// تُرمَّز أيضاً في Notes كـ [FX-SETTLE:...] عند اختلافها عن عملة الصندوق.
     /// </summary>
-    [NotMapped]
     public AccountingCurrency? SettlementCurrency { get; set; }
+
+    /// <summary>مبلغ التسديد بعملة الذمة بعد التحويل. null يعني سنداً قديماً.</summary>
+    public decimal? SettlementAmount { get; set; }
+
+    /// <summary>ما خُصم فعلياً من الفواتير أو الأقساط بعملة التسديد. null يعني سنداً قديماً.</summary>
+    public decimal? AppliedAmount { get; set; }
+
+    /// <summary>شرائح التوزيع I:id:amount أو N:id:amount. تُستخدم عند الحذف فقط.</summary>
+    public string? AllocationJson { get; set; }
 
     public decimal Amount { get; set; }
     public decimal BankFees { get; set; }

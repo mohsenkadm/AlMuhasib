@@ -10,9 +10,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <NoWarn>NU1701</NoWarn>
-     <Version>1.14.56</Version>
-    <AssemblyVersion>1.14.56.0</AssemblyVersion>
-    <FileVersion>1.14.56.0</FileVersion>
+     <Version>1.14.57</Version>
+    <AssemblyVersion>1.14.57.0</AssemblyVersion>
+    <FileVersion>1.14.57.0</FileVersion>
     <ApplicationIcon>Assets\Brand\qayd-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -22,6 +22,8 @@
     <PackageReference Include="MaterialDesignThemes" Version="5.*" />
     <PackageReference Include="MaterialDesignColors" Version="5.*" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.*" />
+    <PackageReference Include="AForge.Video" Version="2.2.5" />
+    <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.*" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.*" />
@@ -33,6 +35,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="QuestPDF" Version="2026.7.2" />
     <PackageReference Include="System.Speech" Version="10.0.10" />
     <PackageReference Include="Vosk" Version="0.3.38" />
     <PackageReference Include="NAudio" Version="2.3.0" />
@@ -102,9 +105,7 @@
       <_StaleUpdaterFiles Include="$(PublishDir)AlMuhasib.Updater.*" />
     </ItemGroup>
     <Delete Files="@(_StaleUpdaterFiles)" Condition="'@(_StaleUpdaterFiles)' != ''" />
-    <MSBuild Projects="..\AlMuhasib.Updater\AlMuhasib.Updater.csproj"
-             Targets="Publish"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;EnableCompressionInSingleFile=true;PublishDir=$(UpdaterPublishOut)" />
+    <MSBuild Projects="..\AlMuhasib.Updater\AlMuhasib.Updater.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;EnableCompressionInSingleFile=true;PublishDir=$(UpdaterPublishOut)" />
     <Error Condition="!Exists('$(UpdaterPublishOut)AlMuhasib.Updater.exe')" Text="Self-contained AlMuhasib.Updater.exe was not produced." />
     <Copy SourceFiles="$(UpdaterPublishOut)AlMuhasib.Updater.exe" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="false" />
   </Target>

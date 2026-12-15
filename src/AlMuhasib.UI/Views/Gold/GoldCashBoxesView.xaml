@@ -50,8 +50,7 @@
 
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <Button Command="{Binding OpenAddDialogCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,0"
+                            Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0"
                             IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="Safe" VerticalAlignment="Center" Margin="0,0,6,0"/>

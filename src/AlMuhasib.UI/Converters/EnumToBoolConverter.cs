@@ -17,8 +17,16 @@ public class EnumToBoolConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is true && parameter is string paramStr)
-            return Enum.Parse(targetType, paramStr);
-        return Binding.DoNothing;
+        if (value is not true || parameter is not string paramStr)
+            return Binding.DoNothing;
+
+        var enumType = targetType.IsEnum
+            ? targetType
+            : Nullable.GetUnderlyingType(targetType);
+
+        if (enumType is null || !enumType.IsEnum)
+            return Binding.DoNothing;
+
+        return Enum.Parse(enumType, paramStr);
     }
 }

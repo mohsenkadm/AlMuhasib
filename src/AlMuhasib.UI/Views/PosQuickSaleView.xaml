@@ -65,12 +65,78 @@
         <converters:EnumToBoolConverter x:Key="EnumToBool"/>
         <converters:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
         <!-- Touch-first POS chrome: readable, 40px+ targets, no microscopic UI -->
+        <Style x:Key="PosDropDownItem" TargetType="ComboBoxItem">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10"
+                                Margin="6,2"
+                                MinHeight="44"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemSelectedBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="PosCompactCombo" TargetType="ComboBox" BasedOn="{StaticResource FilledComboBox}">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="MinHeight" Value="40"/>
             <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="MaxDropDownHeight" Value="380"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource PosDropDownItem}"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="ScrollViewer.PanningMode" Value="VerticalOnly"/>
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
             <Setter Property="materialDesign:HintAssist.IsFloating" Value="True"/>
+        </Style>
+        <Style x:Key="PosCustomerCombo" TargetType="ComboBox" BasedOn="{StaticResource CustomerSearchableComboBox}">
+            <Setter Property="MaxDropDownHeight" Value="380"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource PosDropDownItem}"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="ScrollViewer.PanningMode" Value="VerticalOnly"/>
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
+        </Style>
+        <Style x:Key="PosGridCombo" TargetType="ComboBox" BasedOn="{StaticResource MaterialDesignComboBox}">
+            <Setter Property="MaxDropDownHeight" Value="320"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource PosDropDownItem}"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="ScrollViewer.PanningMode" Value="VerticalOnly"/>
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
         </Style>
         <Style x:Key="PosToolbarIconButton" TargetType="Button" BasedOn="{StaticResource OutlinedButton}">
             <Setter Property="Height" Value="40"/>
@@ -164,10 +230,20 @@
                               materialDesign:HintAssist.Hint="المخزن"
                               ToolTip="المخزن"
                               Margin="0,0,8,0"/>
-                    <ComboBox Width="150"
+                    <ComboBox Width="120"
+                              ItemsSource="{Binding PosCurrencyOptions}"
+                              SelectedValue="{Binding SelectedPosCurrency}"
+                              SelectedValuePath="Currency"
+                              DisplayMemberPath="DisplayName"
+                              Style="{StaticResource PosCompactCombo}"
+                              materialDesign:HintAssist.Hint="العملة"
+                              ToolTip="عملة البيع"
+                              Visibility="{Binding ShowMultiCurrency, Converter={StaticResource BoolVis}}"
+                              Margin="0,0,8,0"/>
+                    <ComboBox Width="180"
                               ItemsSource="{Binding FilteredCashBoxes}"
                               SelectedItem="{Binding SelectedCashBox}"
-                              DisplayMemberPath="Name"
+                              DisplayMemberPath="DisplayNameWithCurrency"
                               Style="{StaticResource PosCompactCombo}"
                               materialDesign:HintAssist.Hint="القاصة"
                               ToolTip="القاصة / الصندوق"
@@ -459,7 +535,7 @@
                                                    FontWeight="Bold" FontSize="18" Foreground="{DynamicResource PosAccentBrush}"
                                                    VerticalAlignment="Center" HorizontalAlignment="Left"
                                                    FontFamily="{DynamicResource AppFont}">
-                                            <Run Text="{Binding Price, StringFormat=N0, Mode=OneWay}"/>
+                                            <Run Text="{Binding PriceText, Mode=OneWay}"/>
                                             <Run Text=" "/>
                                             <Run Text="{Binding DataContext.CurrencyAmountSuffix, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"/>
                                         </TextBlock>
@@ -525,7 +601,7 @@
                         <ComboBox ItemsSource="{Binding PosCustomers}"
                                   SelectedItem="{Binding SelectedPosCustomer}"
                                   materialDesign:HintAssist.Hint="العميل"
-                                  Style="{StaticResource CustomerSearchableComboBox}"
+                                  Style="{StaticResource PosCustomerCombo}"
                                   FontSize="12" Height="32" MinHeight="32" MaxHeight="32"
                                   Padding="8,2"/>
                         <Button Grid.Column="1"
@@ -620,6 +696,7 @@
                                                   SelectedItem="{Binding SelectedColor, UpdateSourceTrigger=PropertyChanged}"
                                                   DisplayMemberPath="ColorName"
                                                   IsEditable="False"
+                                                  Style="{StaticResource PosGridCombo}"
                                                   FontSize="11"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -651,6 +728,7 @@
                                     <DataTemplate>
                                         <ComboBox ItemsSource="{Binding AvailableBatches}"
                                                   SelectedItem="{Binding SelectedBatch, UpdateSourceTrigger=PropertyChanged}"
+                                                  Style="{StaticResource PosGridCombo}"
                                                   FontSize="11">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -671,6 +749,7 @@
                                         <ComboBox ItemsSource="{Binding AvailableSerials}"
                                                   Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}"
                                                   IsEditable="True"
+                                                  Style="{StaticResource PosGridCombo}"
                                                   FontSize="11"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -715,7 +794,7 @@
                                                 Command="{Binding DataContext.EditLinePriceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="اضغط لإدخال السعر">
-                                            <TextBlock Text="{Binding UnitPrice, StringFormat=N0}" FontWeight="Bold" FontSize="14"
+                                            <TextBlock Text="{Binding UnitPriceText}" FontWeight="Bold" FontSize="14"
                                                        FontFamily="{DynamicResource AppFont}" TextAlignment="Center"
                                                        Foreground="{DynamicResource PosAccentBrush}"/>
                                         </Button>
@@ -731,7 +810,7 @@
                                                 Command="{Binding DataContext.EditLineDiscountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="اضغط لإدخال الخصم">
-                                            <TextBlock Text="{Binding DiscountAmount, StringFormat=N0}" FontWeight="Bold" FontSize="14"
+                                            <TextBlock Text="{Binding DiscountAmountText}" FontWeight="Bold" FontSize="14"
                                                        FontFamily="{DynamicResource AppFont}" TextAlignment="Center"/>
                                         </Button>
                                     </DataTemplate>
@@ -740,7 +819,7 @@
                             <DataGridTemplateColumn Header="المجموع" Width="96" MinWidth="84" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding LineTotal, StringFormat=N0}"
+                                        <TextBlock Text="{Binding LineTotalText}"
                                                    FontWeight="Bold" FontSize="15" VerticalAlignment="Center"
                                                    HorizontalAlignment="Center" Margin="4,0"
                                                    Foreground="{DynamicResource PosAccentDarkBrush}"
@@ -764,7 +843,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                     <TextBlock Text="فرعي" FontSize="11" Foreground="{DynamicResource PosMutedTextBrush}" VerticalAlignment="Center"/>
                                     <TextBlock FontWeight="SemiBold" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center">
-                                        <Run Text="{Binding SubTotal, StringFormat=N0, Mode=OneWay}"/>
+                                        <Run Text="{Binding SubTotalText, Mode=OneWay}"/>
                                         <Run Text=" "/>
                                         <Run Text="{Binding CurrencyAmountSuffix, Mode=OneWay}"/>
                                     </TextBlock>
@@ -781,7 +860,7 @@
                                               DisplayMemberPath="Label"
                                               FontSize="11" Height="28" MinHeight="28" Width="110"
                                               materialDesign:HintAssist.Hint="خصم"
-                                              Style="{StaticResource MaterialDesignComboBox}"
+                                              Style="{StaticResource PosGridCombo}"
                                               Margin="0,0,6,0"/>
                                     <Button Grid.Column="1" Style="{StaticResource PosTouchValueButton}"
                                             HorizontalAlignment="Stretch" Height="28" MinHeight="28"
@@ -794,7 +873,7 @@
                                     <TextBlock Grid.Column="2" Margin="6,0,0,0"
                                                FontWeight="SemiBold" Foreground="{DynamicResource PosSuccessBrush}" FontSize="11"
                                                VerticalAlignment="Center">
-                                        <Run Text="{Binding InvoiceDiscountAmount, StringFormat=N0, Mode=OneWay}"/>
+                                        <Run Text="{Binding InvoiceDiscountAmountText, Mode=OneWay}"/>
                                     </TextBlock>
                                 </Grid>
 
@@ -809,7 +888,7 @@
                                                Foreground="{DynamicResource PosAccentBrush}" HorizontalAlignment="Right"/>
                                     <TextBlock FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PosAccentDarkBrush}"
                                                FontFamily="{DynamicResource AppFont}" TextAlignment="Right" Margin="0,2,0,0">
-                                        <Run Text="{Binding GrandTotal, StringFormat=N0, Mode=OneWay}"/>
+                                        <Run Text="{Binding GrandTotalText, Mode=OneWay}"/>
                                         <Run Text=" "/>
                                         <Run Text="{Binding CurrencyAmountSuffix, Mode=OneWay}"/>
                                     </TextBlock>
@@ -919,7 +998,7 @@
                                 <TextBlock Text="المبلغ الكامل" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14"/>
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right">
                                     <TextBlock FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PosAccentBrush}" TextAlignment="Right">
-                                        <Run Text="{Binding GrandTotal, StringFormat=N0, Mode=OneWay}"/>
+                                        <Run Text="{Binding GrandTotalText, Mode=OneWay}"/>
                                         <Run Text=" "/>
                                         <Run Text="{Binding CurrencyAmountSuffix, Mode=OneWay}"/>
                                     </TextBlock>
@@ -941,7 +1020,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Content="{Binding Name}"
+                                    <Button Content="{Binding DisplayNameWithCurrency}"
                                             Command="{Binding DataContext.SelectCashBoxCommand, ElementName=Root}"
                                             CommandParameter="{Binding}">
                                         <Button.Style>
@@ -971,7 +1050,7 @@
                             <TextBlock FontSize="18" FontWeight="SemiBold" FontFamily="{DynamicResource AppFont}">
                                 <Run Text="{Binding PaidAmountHint, Mode=OneWay}"/>
                                 <Run Text=": "/>
-                                <Run Text="{Binding PaidAmount, StringFormat=N0, Mode=OneWay}"/>
+                                <Run Text="{Binding PaidAmountText, Mode=OneWay}"/>
                             </TextBlock>
                         </Button>
 
@@ -997,7 +1076,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="الباقي للزبون" VerticalAlignment="Center" Foreground="{DynamicResource PosSuccessBrush}" FontWeight="SemiBold"/>
                                 <TextBlock Grid.Column="1" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource PosSuccessDarkBrush}">
-                                    <Run Text="{Binding ChangeAmount, StringFormat=N0, Mode=OneWay}"/>
+                                    <Run Text="{Binding ChangeAmountText, Mode=OneWay}"/>
                                     <Run Text=" "/>
                                     <Run Text="{Binding CurrencyAmountSuffix, Mode=OneWay}"/>
                                 </TextBlock>
@@ -1014,7 +1093,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="المتبقي آجل" VerticalAlignment="Center" Foreground="{DynamicResource PosWarningBrush}" FontWeight="SemiBold"/>
                                     <TextBlock Grid.Column="1" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource PosWarningDarkBrush}">
-                                        <Run Text="{Binding CreditRemainingAmount, StringFormat=N0, Mode=OneWay}"/>
+                                        <Run Text="{Binding CreditRemainingText, Mode=OneWay}"/>
                                         <Run Text=" "/>
                                         <Run Text="{Binding CurrencyAmountSuffix, Mode=OneWay}"/>
                                     </TextBlock>
@@ -1035,7 +1114,7 @@
                                   SelectedItem="{Binding SelectedPosCustomer}"
                                   materialDesign:HintAssist.Hint="العميل (ابحث بالاسم أو رقم العميل)"
                                   materialDesign:HintAssist.IsFloating="True"
-                                  Style="{StaticResource CustomerSearchableComboBox}"
+                                  Style="{StaticResource PosCustomerCombo}"
                                   Margin="0,4,0,16"
                                   Visibility="{Binding ShowCreditRemaining, Converter={StaticResource BoolVis}}"/>
 

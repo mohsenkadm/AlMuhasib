@@ -171,8 +171,8 @@
             <StackPanel>
                 <TextBlock Text="إدارة العمليات" FontSize="16" FontWeight="Bold" Foreground="#E65100" Margin="0,0,0,12"/>
                 <WrapPanel>
-                    <Button Command="{Binding OpenNewTransactionCommand}" Style="{StaticResource MaterialDesignRaisedButton}"
-                            Background="#E65100" md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8" IsEnabled="{Binding CanAdd}">
+                    <Button Command="{Binding OpenNewTransactionCommand}" Style="{StaticResource ToolbarAddButton}"
+                            Background="#E65100" Margin="0,0,8,8" IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="CarArrowRight" Margin="0,0,6,0"/>
                             <TextBlock Text="شراء سيارة"/>

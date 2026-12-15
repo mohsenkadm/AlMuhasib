@@ -94,7 +94,7 @@
 
                 <UniformGrid Columns="4" Margin="0,0,0,12">
                     <controls:AnimatedStatCard Title="إجمالي السجلات" TextValue="{Binding TotalCount}" Icon="ClipboardList" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0"/>
-                    <controls:AnimatedStatCard Title="إجمالي التكاليف" TextValue="{Binding TotalCostAmount}" Icon="Cash" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                    <controls:AnimatedStatCard Title="إجمالي التكاليف" TextValue="{Binding TotalCostAmount}" Icon="Cash" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                     <controls:AnimatedStatCard Title="أرباح الصيانة" TextValue="{Binding TotalProfit}" Icon="ChartLine" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
                     <controls:AnimatedStatCard Title="تم التسليم" TextValue="{Binding DeliveredCount}" Icon="CheckCircle" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C" ValueForeground="#00695C"/>
                 </UniformGrid>

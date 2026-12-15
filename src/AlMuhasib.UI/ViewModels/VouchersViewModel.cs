@@ -5,6 +5,7 @@ using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
+using AlMuhasib.Core.Models;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -247,6 +248,12 @@ public partial class VouchersViewModel : PagedViewModelBase, IInvestorLookupHost
 
     // ── Voucher list (all types) ───────────────────────────
     public ObservableCollection<Voucher> Vouchers { get; } = [];
+
+    [ObservableProperty] private string _voucherCountText = "0";
+    [ObservableProperty] private string _receiptIqdText = "0";
+    [ObservableProperty] private string _receiptUsdText = "0";
+    [ObservableProperty] private string _paymentIqdText = "0";
+    [ObservableProperty] private string _paymentUsdText = "0";
 
     [ObservableProperty]
     private VoucherType? _filterType;
@@ -917,14 +924,23 @@ public partial class VouchersViewModel : PagedViewModelBase, IInvestorLookupHost
             var fxRate = 1m;
             if (needsFx)
             {
-                fxRate = FxRate > 0
-                    ? FxRate
-                    : await _exchangeRateService.GetUsdToIqdForDateOrLatestAsync(VoucherDate);
-                if (fxRate <= 0)
+                if (settlementCurrency != currency && FxRate <= 1)
                 {
-                    BeautifulMessageDialog.ShowWarning("سعر الصرف مطلوب للمستندات بالدولار أو للتسديد عبر عملتين. سجّل سعر الصرف اليومي أولاً.");
+                    var dailyRate = await _exchangeRateService.GetUsdToIqdForDateOrLatestAsync(VoucherDate);
+                    if (dailyRate > 1)
+                        FxRate = dailyRate;
+                }
+
+                if (FxRate <= 0 || (settlementCurrency != currency && FxRate <= 1))
+                {
+                    BeautifulMessageDialog.ShowWarning(
+                        settlementCurrency != currency
+                            ? "سعر الصرف يجب أن يكون عدد الدنانير مقابل دولار واحد. السعر 1 ينقل مبلغ الدفع كما هو إلى عملة التسديد."
+                            : "سعر الصرف مطلوب للمستندات بالدولار، ولا يُقبل الصفر.");
                     return;
                 }
+
+                fxRate = FxRate;
             }
 
             var voucher = new Voucher
@@ -994,17 +1010,32 @@ public partial class VouchersViewModel : PagedViewModelBase, IInvestorLookupHost
     [RelayCommand]
     private async Task LoadVouchersAsync()
     {
-        var (items, totalCount) = await _cashBankService.GetPagedVouchersAsync(
+        var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
+        var pageTask = _cashBankService.GetPagedVouchersAsync(
             CurrentPage, PageSize, FilterType,
             fromDate: DateFrom,
             toDate: DateTo,
-            searchTerm: string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim());
+            searchTerm: search);
+        var statsTask = _cashBankService.GetVoucherListStatsAsync(
+            FilterType, DateFrom, DateTo, search);
+        await Task.WhenAll(pageTask, statsTask);
 
+        var (items, totalCount) = await pageTask;
         Vouchers.Clear();
         foreach (var v in items)
             Vouchers.Add(v);
 
         ApplyPaginationStats(totalCount);
+        ApplyVoucherStats(await statsTask);
+    }
+
+    private void ApplyVoucherStats(VoucherListStats stats)
+    {
+        VoucherCountText = stats.Count.ToString("N0");
+        ReceiptIqdText = AccountingCurrencyHelper.Format(stats.ReceiptIqd, AccountingCurrency.IQD);
+        ReceiptUsdText = AccountingCurrencyHelper.Format(stats.ReceiptUsd, AccountingCurrency.USD);
+        PaymentIqdText = AccountingCurrencyHelper.Format(stats.PaymentIqd, AccountingCurrency.IQD);
+        PaymentUsdText = AccountingCurrencyHelper.Format(stats.PaymentUsd, AccountingCurrency.USD);
     }
 
     protected override Task OnPageChangedAsync() => LoadVouchersAsync();

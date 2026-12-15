@@ -802,7 +802,7 @@
                         <materialDesign:PackIcon Kind="AlertCircleOutline"
                                                  Width="48" Height="48"
                                                  HorizontalAlignment="Center"
-                                                 Foreground="#EF6C00"
+                                                 Foreground="{DynamicResource DashboardKpiBlueBrush}"
                                                  Margin="0,0,0,16" />
 
                         <!-- Title -->
@@ -1105,7 +1105,7 @@
                                                      materialDesign:HintAssist.Hint="اسم القياس"
                                                      Style="{StaticResource FilledTextBox}" Margin="0,0,8,0"/>
                                             <Button Grid.Column="1" Content="إضافة" Style="{StaticResource PrimaryButton}"
-                                                    Command="{Binding AddProductSizeCommand}" Padding="12,0"/>
+                                                    Command="{Binding AddProductSizeCommand}" Padding="12,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -1134,7 +1134,7 @@
                                                      materialDesign:HintAssist.Hint="اسم اللون"
                                                      Style="{StaticResource FilledTextBox}" Margin="0,0,8,0"/>
                                             <Button Grid.Column="1" Content="إضافة" Style="{StaticResource PrimaryButton}"
-                                                    Command="{Binding AddProductColorCommand}" Padding="12,0"/>
+                                                    Command="{Binding AddProductColorCommand}" Padding="12,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -1291,7 +1291,7 @@
                                              materialDesign:HintAssist.Hint="كمية التعبئة"
                                              Style="{StaticResource FilledTextBox}" Margin="0,0,8,0"/>
                                     <Button Grid.Column="2" Content="إضافة" Style="{StaticResource PrimaryButton}"
-                                            Command="{Binding AddProductUnitCommand}" Padding="14,0"/>
+                                            Command="{Binding AddProductUnitCommand}" Padding="14,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
@@ -1313,7 +1313,13 @@
                              IsIndeterminate="True"
                              Width="40" Height="40"
                              Value="0" />
-                <TextBlock Text="جاري التحميل..."
+                <ProgressBar Width="240" Height="6" Margin="0,16,0,0"
+                             Minimum="0" Maximum="100"
+                             Value="{Binding ExportProgress}"
+                             Foreground="{DynamicResource PrimaryHueMidBrush}"
+                             Background="{DynamicResource SubtleBorderBrush}"
+                             Visibility="{Binding IsExporting, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding BusyMessage}"
                            FontSize="13"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"

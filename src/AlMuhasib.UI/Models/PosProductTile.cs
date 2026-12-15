@@ -11,6 +11,7 @@ public partial class PosProductTile : ObservableObject
     public bool HasScientificName => !string.IsNullOrWhiteSpace(ScientificName);
     public string? Barcode => Product.Barcode;
     public decimal Price { get; init; }
+    public string PriceText { get; init; } = string.Empty;
 
     [ObservableProperty]
     private decimal _availableQuantity;

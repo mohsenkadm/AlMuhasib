@@ -52,7 +52,7 @@
         <Border Grid.Row="2" Style="{StaticResource FilterBar}" Margin="0,0,0,16">
             <WrapPanel>
                 <Button Content="بند جديد" Command="{Binding OpenNewCommand}" Style="{StaticResource PrimaryButton}"
-                        IsEnabled="{Binding CanAdd}" Margin="0,0,8,8"/>
+                        IsEnabled="{Binding CanAdd}" Margin="0,0,8,8" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                 <Button Content="تحديث" Command="{Binding LoadCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8"/>
                 <TextBox Width="260" md:HintAssist.Hint="بحث داخل البنود..."
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"

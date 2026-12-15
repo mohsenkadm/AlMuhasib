@@ -4,13 +4,26 @@ using AlMuhasib.UI.Helpers;
 
 namespace AlMuhasib.UI.Services;
 
+/// <summary>
+/// بوابة قراءة الميزات. بعد تحميل SharedFeatureSettings تصبح قاعدة البيانات المصدر الأساسي؛
+/// التفضيلات المحلية تُستخدم كـ fallback قبل الجاهزية وكـ Cache مرآة فقط.
+/// </summary>
 public sealed class FeatureFlagService : IFeatureFlagService
 {
     private readonly IUserPreferencesService _preferences;
+    private readonly ISharedFeatureSettingsService _shared;
 
-    public FeatureFlagService(IUserPreferencesService preferences) => _preferences = preferences;
+    public FeatureFlagService(
+        IUserPreferencesService preferences,
+        ISharedFeatureSettingsService shared)
+    {
+        _preferences = preferences;
+        _shared = shared;
+        _shared.Changed += (_, _) => NotifyFlagsChanged();
+    }
 
-    public BusinessFeatureFlags Current => _preferences.Current.FeatureFlags;
+    public BusinessFeatureFlags Current =>
+        _shared.IsReady ? _shared.Flags : _preferences.Current.FeatureFlags;
 
     public bool Installments => Current.Installments;
     public bool PurchaseReturns => Current.PurchaseReturns;
@@ -44,6 +57,7 @@ public sealed class FeatureFlagService : IFeatureFlagService
     public bool SettleCreditInvoicesInReports => Current.SettleCreditInvoicesInReports;
     public bool InvestorProfitEligibility15Days => Current.InvestorProfitEligibility15Days;
     public bool AllowNegativeStockSales => Current.AllowNegativeStockSales;
+    public bool MonthlyBusinessStory => Current.MonthlyBusinessStory;
 
     public bool AnyMarketTemplateEnabled =>
         TemplateMobileShop || TemplateClothing || TemplateConstruction || TemplatePharmacy || CarShowroom;

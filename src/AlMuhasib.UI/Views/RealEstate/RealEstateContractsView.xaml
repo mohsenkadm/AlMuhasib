@@ -47,7 +47,7 @@
             <controls:AnimatedStatCard Title="المحصّل" TextValue="{Binding StatReceivedText}"
                                         Icon="CashCheck" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C" ValueForeground="#00695C"/>
             <controls:AnimatedStatCard Title="المتبقي" TextValue="{Binding StatRemainingText}"
-                                        Icon="CashClock" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                                        Icon="CashClock" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
             <controls:AnimatedStatCard Title="غير مسددة" TextValue="{Binding StatUnpaidText}"
                                         Icon="AlertCircleOutline" IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828"/>
         </UniformGrid>
@@ -55,7 +55,7 @@
         <Border Grid.Row="2" Style="{StaticResource FilterBar}" Margin="0,0,0,16">
             <WrapPanel>
                 <Button Content="عقد جديد" Command="{Binding OpenNewContractCommand}" Style="{StaticResource PrimaryButton}"
-                        IsEnabled="{Binding CanAdd}" Margin="0,0,8,8"/>
+                        IsEnabled="{Binding CanAdd}" Margin="0,0,8,8" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                 <Button Content="تحديث" Command="{Binding LoadContractsCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8"/>
                 <TextBox Width="200" md:HintAssist.Hint="بحث في العقود..."
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"

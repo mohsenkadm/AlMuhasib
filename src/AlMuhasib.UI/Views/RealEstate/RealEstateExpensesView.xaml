@@ -66,7 +66,7 @@
                 </DockPanel>
                 <WrapPanel Grid.Row="1">
                     <Button Command="{Binding OpenNewExpenseCommand}" Style="{StaticResource PrimaryButton}"
-                            IsEnabled="{Binding CanAdd}" Margin="0,0,8,8">
+                            IsEnabled="{Binding CanAdd}" Margin="0,0,8,8" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="CashMinus" Margin="0,0,6,0"/>
                             <TextBlock Text="مصروف جديد"/>

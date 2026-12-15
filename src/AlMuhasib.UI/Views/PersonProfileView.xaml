@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:vm="clr-namespace:AlMuhasib.UI.ViewModels"
+             xmlns:parties="clr-namespace:AlMuhasib.Core.Interfaces.Services;assembly=AlMuhasib.Core"
              xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
              xmlns:converters="clr-namespace:AlMuhasib.UI.Converters"
              xmlns:behaviors="clr-namespace:AlMuhasib.UI.Behaviors"
@@ -60,6 +61,43 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource AccentLightBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PersonLookupComboItem" TargetType="ComboBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row"
+                                Margin="6,3"
+                                Padding="10,8"
+                                CornerRadius="12"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HelpListItemSelectedBrush}"/>
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource DashboardKpiBlueBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -187,30 +225,97 @@
                             </Grid.ColumnDefinitions>
 
                             <ComboBox Grid.Column="0"
-                                      MinWidth="280"
+                                      MinWidth="320"
                                       Margin="0,0,12,0"
                                       ItemsSource="{Binding FilteredPeople}"
                                       SelectedItem="{Binding SelectedPerson, UpdateSourceTrigger=PropertyChanged}"
                                       Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                       IsEditable="True"
+                                      IsTextSearchEnabled="False"
+                                      TextSearch.TextPath="DisplayText"
                                       StaysOpenOnEdit="True"
-                                      materialDesign:ComboBoxAssist.ShowSelectedItem="True"
+                                      MaxDropDownHeight="380"
+                                      ScrollViewer.CanContentScroll="True"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      ItemContainerStyle="{StaticResource PersonLookupComboItem}"
+                                      materialDesign:ComboBoxAssist.ShowSelectedItem="False"
                                       Style="{StaticResource FilledComboBox}"
                                       materialDesign:HintAssist.Hint="ابحث بالاسم أو الهاتف...">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                                            <Border CornerRadius="10" Padding="8,2" Margin="0,0,10,0"
-                                                    Background="{DynamicResource PrimaryHueLightBrush}" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding TypeLabel}" FontSize="11"
-                                                           Foreground="{DynamicResource HighlightBrush}" FontWeight="SemiBold"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border x:Name="TypeGlyph"
+                                                    Width="36" Height="36" CornerRadius="18"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource DashboardKpiBlueLightBrush}">
+                                                <materialDesign:PackIcon x:Name="TypeIcon"
+                                                                         Kind="Account"
+                                                                         Width="18" Height="18"
+                                                                         HorizontalAlignment="Center"
+                                                                         VerticalAlignment="Center"
+                                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                             </Border>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Phone}" FontSize="11"
-                                                           Foreground="{DynamicResource HintForegroundBrush}"/>
+
+                                            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="13.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Phone}"
+                                                           FontSize="11.5" Margin="0,2,0,0"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Style.Triggers>
+                                                                <Trigger Property="Text" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </Trigger>
+                                                                <Trigger Property="Text" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </Trigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </StackPanel>
-                                        </StackPanel>
+
+                                            <Border x:Name="TypeChip"
+                                                    Grid.Column="2"
+                                                    CornerRadius="10"
+                                                    Padding="8,3"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource DashboardKpiBlueLightBrush}">
+                                                <TextBlock x:Name="TypeChipText"
+                                                           Text="{Binding TypeLabel}"
+                                                           FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding PartyType}" Value="{x:Static parties:PersonPartyType.Supplier}">
+                                                <Setter TargetName="TypeGlyph" Property="Background" Value="{DynamicResource DashboardKpiOrangeLightBrush}"/>
+                                                <Setter TargetName="TypeIcon" Property="Kind" Value="Factory"/>
+                                                <Setter TargetName="TypeIcon" Property="Foreground" Value="{DynamicResource DashboardKpiOrangeBrush}"/>
+                                                <Setter TargetName="TypeChip" Property="Background" Value="{DynamicResource DashboardKpiOrangeLightBrush}"/>
+                                                <Setter TargetName="TypeChipText" Property="Foreground" Value="{DynamicResource DashboardKpiOrangeBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding PartyType}" Value="{x:Static parties:PersonPartyType.Investor}">
+                                                <Setter TargetName="TypeGlyph" Property="Background" Value="{DynamicResource DashboardKpiGreenLightBrush}"/>
+                                                <Setter TargetName="TypeIcon" Property="Kind" Value="TrendingUp"/>
+                                                <Setter TargetName="TypeIcon" Property="Foreground" Value="{DynamicResource DashboardKpiGreenBrush}"/>
+                                                <Setter TargetName="TypeChip" Property="Background" Value="{DynamicResource DashboardKpiGreenLightBrush}"/>
+                                                <Setter TargetName="TypeChipText" Property="Foreground" Value="{DynamicResource DashboardKpiGreenBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -351,6 +456,10 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button Content="سجل المتابعات" Style="{StaticResource OutlinedButton}"
+                                        Command="{Binding OpenFollowUpsCommand}" Margin="0,0,8,0"
+                                        Visibility="{Binding ShowCustomerExtras, Converter={StaticResource BoolToVis}}"
+                                        ToolTip="{Binding OpenFollowUpText}"/>
                                 <Button Content="طباعة" Style="{StaticResource OutlinedButton}"
                                         Command="{Binding PrintCommand}" Margin="0,0,8,0"
                                         Visibility="{Binding CanPrint, Converter={StaticResource BoolToVis}}"/>
@@ -524,7 +633,7 @@
                                             <controls:AnimatedStatCard Title="المبيعات د.ع" TextValue="{Binding ProfitSales}" Icon="CashRegister"
                                                                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="التكلفة د.ع" TextValue="{Binding ProfitCost}" Icon="PackageVariant"
-                                                                       IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
+                                                                       IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="صافي الربح د.ع" TextValue="{Binding ProfitNet}" Icon="ChartLine"
                                                                        IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="هامش الربح" TextValue="{Binding ProfitMargin}" Icon="Percent"
@@ -535,7 +644,7 @@
                                             <controls:AnimatedStatCard Title="المبيعات $" TextValue="{Binding ProfitSalesUsd}" Icon="CurrencyUsd"
                                                                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="التكلفة $" TextValue="{Binding ProfitCostUsd}" Icon="CurrencyUsd"
-                                                                       IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
+                                                                       IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="صافي الربح $" TextValue="{Binding ProfitNetUsd}" Icon="CurrencyUsd"
                                                                        IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32" Margin="0,0,8,0"/>
                                             <controls:AnimatedStatCard Title="هامش $" TextValue="{Binding ProfitMarginUsd}" Icon="Percent"

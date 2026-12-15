@@ -178,9 +178,11 @@ public static class CustomerBalanceHelper
         decimal creditInvoiceRemaining,
         decimal unpaidInstallmentRemaining,
         decimal unappliedDebtReceipts = 0,
-        decimal receiptAdvances = 0)
+        decimal receiptAdvances = 0,
+        decimal customerPaymentDebits = 0)
         => Math.Max(0, creditInvoiceRemaining)
            + Math.Max(0, unpaidInstallmentRemaining)
+           + Math.Max(0, customerPaymentDebits)
            - Math.Max(0, unappliedDebtReceipts)
            - Math.Max(0, receiptAdvances);
 
@@ -189,22 +191,26 @@ public static class CustomerBalanceHelper
         IEnumerable<(AccountingCurrency Currency, decimal Amount)> creditInvoiceRemainings,
         IEnumerable<(AccountingCurrency Currency, decimal Amount)> unpaidInstallmentRemainings,
         IEnumerable<(AccountingCurrency Currency, decimal Amount)> unappliedDebtReceipts,
-        IEnumerable<(AccountingCurrency Currency, decimal Amount)> receiptAdvances)
+        IEnumerable<(AccountingCurrency Currency, decimal Amount)> receiptAdvances,
+        IEnumerable<(AccountingCurrency Currency, decimal Amount)>? customerPaymentDebits = null)
     {
         decimal SumFor(AccountingCurrency c, IEnumerable<(AccountingCurrency Currency, decimal Amount)> rows)
             => rows.Where(r => r.Currency == c).Sum(r => Math.Max(0, r.Amount));
 
+        var debits = customerPaymentDebits ?? [];
         var iqd = ComputeOutstandingBalance(
             SumFor(AccountingCurrency.IQD, creditInvoiceRemainings),
             SumFor(AccountingCurrency.IQD, unpaidInstallmentRemainings),
             SumFor(AccountingCurrency.IQD, unappliedDebtReceipts),
-            SumFor(AccountingCurrency.IQD, receiptAdvances));
+            SumFor(AccountingCurrency.IQD, receiptAdvances),
+            SumFor(AccountingCurrency.IQD, debits));
 
         var usd = ComputeOutstandingBalance(
             SumFor(AccountingCurrency.USD, creditInvoiceRemainings),
             SumFor(AccountingCurrency.USD, unpaidInstallmentRemainings),
             SumFor(AccountingCurrency.USD, unappliedDebtReceipts),
-            SumFor(AccountingCurrency.USD, receiptAdvances));
+            SumFor(AccountingCurrency.USD, receiptAdvances),
+            SumFor(AccountingCurrency.USD, debits));
 
         return new DualCurrencyBalance(iqd, usd);
     }
@@ -274,36 +280,39 @@ public static class CustomerBalanceHelper
             });
         }
 
-        foreach (var v in voucherList
-                     .Where(v => v.VoucherType == VoucherType.Receipt && !IsDebtReceiptApplied(v.Notes))
-                     .OrderBy(v => v.Date)
-                     .ThenBy(v => v.Id))
+        foreach (var v in voucherList.OrderBy(v => v.Date).ThenBy(v => v.Id))
         {
-            rows.Add(new CustomerBalanceLedgerRow
-            {
-                Date = v.Date,
-                Description = $"سند قبض {v.VoucherNumber}",
-                Credit = v.Amount,
-                Currency = currency,
-                SourceKind = "Voucher",
-                DocumentId = v.Id
-            });
-        }
+            var effect = VoucherSettlementMath.Describe(v.ToBalanceInput());
+            if (effect.Currency != currency)
+                continue;
 
-        foreach (var v in voucherList
-                     .Where(v => v.VoucherType == VoucherType.DebtReceipt && !IsDebtReceiptApplied(v.Notes))
-                     .OrderBy(v => v.Date)
-                     .ThenBy(v => v.Id))
-        {
-            rows.Add(new CustomerBalanceLedgerRow
+            if (effect.UnappliedCredit > 0)
             {
-                Date = v.Date,
-                Description = $"سند تسديد دين {v.VoucherNumber}",
-                Credit = v.Amount,
-                Currency = currency,
-                SourceKind = "Voucher",
-                DocumentId = v.Id
-            });
+                rows.Add(new CustomerBalanceLedgerRow
+                {
+                    Date = v.Date,
+                    Description = v.VoucherType == VoucherType.DebtReceipt
+                        ? $"سند تسديد دين {v.VoucherNumber}"
+                        : $"سند قبض {v.VoucherNumber}",
+                    Credit = effect.UnappliedCredit,
+                    Currency = currency,
+                    SourceKind = "Voucher",
+                    DocumentId = v.Id
+                });
+            }
+
+            if (effect.CustomerDebit > 0)
+            {
+                rows.Add(new CustomerBalanceLedgerRow
+                {
+                    Date = v.Date,
+                    Description = $"سند صرف {v.VoucherNumber}",
+                    Debit = effect.CustomerDebit,
+                    Currency = currency,
+                    SourceKind = "Voucher",
+                    DocumentId = v.Id
+                });
+            }
         }
 
         foreach (var p in paymentList.OrderBy(p => p.Date).ThenBy(p => p.Id))
@@ -337,19 +346,19 @@ public static class CustomerBalanceHelper
                         i.PaymentMethod == PaymentMethod.Credit)
             .Sum(i => Math.Max(0, i.RemainingAmount));
 
-        var unappliedDebtReceipts = voucherList
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt && !IsDebtReceiptApplied(v.Notes))
-            .Sum(v => v.Amount);
-
-        var receiptAdvances = voucherList
-            .Where(v => v.VoucherType == VoucherType.Receipt && !IsDebtReceiptApplied(v.Notes))
-            .Sum(v => v.Amount);
+        var effects = voucherList
+            .Select(v => VoucherSettlementMath.Describe(v.ToBalanceInput()))
+            .Where(e => e.Currency == currency)
+            .ToList();
+        var unappliedCredits = effects.Sum(e => e.UnappliedCredit);
+        var customerDebits = effects.Sum(e => e.CustomerDebit);
 
         var balance = ComputeOutstandingBalance(
             creditRemaining,
             unpaidInstallmentRemaining,
-            unappliedDebtReceipts,
-            receiptAdvances + returnCreditNotes);
+            0,
+            unappliedCredits + returnCreditNotes,
+            customerDebits);
 
         if (rows.Count > 0 && Math.Abs(rows[^1].RunningBalance - balance) >= 0.01m)
             rows[^1].RunningBalance = balance;
@@ -400,6 +409,24 @@ public sealed class CustomerBalanceVoucherRow
     public decimal Amount { get; init; }
     public string? Notes { get; init; }
     public AccountingCurrency Currency { get; init; } = AccountingCurrency.IQD;
+    public AccountingCurrency? SettlementCurrency { get; init; }
+    public decimal? SettlementAmount { get; init; }
+    public decimal? AppliedAmount { get; init; }
+    public bool HasCustomer { get; init; } = true;
+    public bool HasSupplier { get; init; }
+    public bool HasEmployee { get; init; }
+
+    public VoucherBalanceInput ToBalanceInput() => new(
+        VoucherType,
+        Currency,
+        Amount,
+        Notes,
+        SettlementCurrency,
+        SettlementAmount,
+        AppliedAmount,
+        HasCustomer,
+        HasSupplier,
+        HasEmployee);
 }
 
 public sealed class CustomerBalanceInstallmentPaymentRow

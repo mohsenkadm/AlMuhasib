@@ -7,8 +7,14 @@ public class UserAppPreferences
     public bool IsDarkTheme { get; set; }
     public double FontScale { get; set; } = 1.0;
 
+    /// <summary>عائلة خط الواجهة. فارغ أو Cairo = الخط الافتراضي المضمّن.</summary>
+    public string? UiFontFamily { get; set; }
+
     /// <summary>زوم منطقة محتوى الشاشة الرئيسية (مثل متصفح كروم)، 1.0 = 100%.</summary>
     public double MainContentZoom { get; set; } = 1.0;
+
+    /// <summary>عرض القائمة الجانبية وهي مفتوحة، بالبكسل. يُقيَّد بين 220 و 480.</summary>
+    public double SidebarExpandedWidth { get; set; } = 280;
     public List<string> HiddenMenuScreens { get; set; } = [];
     public List<string> PinnedMenuScreens { get; set; } = [];
 
@@ -26,6 +32,15 @@ public class UserAppPreferences
 
     /// <summary>هل أكمل المستخدم جولة التعريف بالميزات.</summary>
     public bool HasCompletedFeatureTour { get; set; }
+
+    /// <summary>آخر شهر عُرضت فيه القصة تلقائياً، مثل 2026-03.</summary>
+    public string? LastAutoMonthlyStoryKey { get; set; }
+
+    /// <summary>
+    /// مفاتيح شرائح القصة المشاهَدة محلياً:
+    /// {userId}:{periodKind}:{anchorFrom:yyyy-MM}:{slideKind}
+    /// </summary>
+    public List<string> SeenMonthlyStoryKeys { get; set; } = [];
 
     /// <summary>مخزن افتراضي لشاشة البيع السريع.</summary>
     public int? DefaultPosWarehouseId { get; set; }
@@ -64,4 +79,7 @@ public class UserAppPreferences
 
     /// <summary>آخر تصميم محفوظ لبطاقات الأسعار.</summary>
     public PriceLabelDesign PriceLabelDesign { get; set; } = new();
+
+    /// <summary>نمط الواجهة وتخصيص لوحة التحكم البسيطة لكل مستخدم.</summary>
+    public List<UserInterfaceProfile> InterfaceProfiles { get; set; } = [];
 }

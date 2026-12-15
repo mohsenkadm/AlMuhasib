@@ -21,6 +21,8 @@ public partial class PersonProfileViewModel : ViewModelBase
     private readonly IWhatsAppShareService _whatsAppShare;
     private readonly IUserPreferencesService _preferences;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly ICustomerFollowUpService _followUps;
+    private readonly IServiceProvider _services;
 
     private List<PersonLookupItem> _allPeople = [];
     private PersonProfileResult? _currentProfile;
@@ -66,6 +68,8 @@ public partial class PersonProfileViewModel : ViewModelBase
 
     [ObservableProperty] private string _profileContentKey = "empty";
 
+    [ObservableProperty] private string _openFollowUpText = "";
+
     public ObservableCollection<PersonLookupItem> FilteredPeople { get; } = [];
     public ObservableCollection<PersonTypeFilterItem> TypeFilters { get; } = [];
     public ObservableCollection<PersonTimelineDisplayItem> TimelineItems { get; } = [];
@@ -77,7 +81,9 @@ public partial class PersonProfileViewModel : ViewModelBase
         ICurrentUserService currentUserService,
         IWhatsAppShareService whatsAppShare,
         IUserPreferencesService preferences,
-        IFeatureFlagService featureFlags)
+        IFeatureFlagService featureFlags,
+        ICustomerFollowUpService followUps,
+        IServiceProvider services)
     {
         _personProfileService = personProfileService;
         _exportService = exportService;
@@ -85,6 +91,8 @@ public partial class PersonProfileViewModel : ViewModelBase
         _whatsAppShare = whatsAppShare;
         _preferences = preferences;
         _featureFlags = featureFlags;
+        _followUps = followUps;
+        _services = services;
         PageTitle = "ملف الشخص";
         ShowMultiCurrency = _featureFlags.MultiCurrency;
         _featureFlags.FlagsChanged += (_, _) =>
@@ -198,6 +206,7 @@ public partial class PersonProfileViewModel : ViewModelBase
             }
 
             ApplyProfile(profile);
+            await LoadOpenFollowUpsAsync(profile);
         }
         catch (Exception ex)
         {
@@ -206,6 +215,33 @@ public partial class PersonProfileViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private Task OpenFollowUpsAsync()
+    {
+        if (_currentProfile is null || _currentProfile.PartyType != PersonPartyType.Customer)
+            return Task.CompletedTask;
+
+        return CustomerFollowUpNavigation.OpenAsync(_services, _currentProfile.Id, openComposer: false);
+    }
+
+    private async Task LoadOpenFollowUpsAsync(PersonProfileResult profile)
+    {
+        OpenFollowUpText = "";
+        if (profile.PartyType != PersonPartyType.Customer)
+            return;
+
+        try
+        {
+            var counts = await _followUps.GetOpenCountsAsync([profile.Id]);
+            var count = counts.TryGetValue(profile.Id, out var value) ? value : 0;
+            OpenFollowUpText = count > 0 ? $"{count} متابعة مفتوحة" : "لا متابعات مفتوحة";
+        }
+        catch
+        {
+            OpenFollowUpText = "";
         }
     }
 
@@ -427,6 +463,7 @@ public partial class PersonProfileViewModel : ViewModelBase
         TransactionCount = "0";
         ShowMultiCurrency = _featureFlags.MultiCurrency;
         ShowCustomerExtras = false;
+        OpenFollowUpText = "";
         ShowInvestorExtras = false;
         TimelineItems.Clear();
         Sections.Clear();

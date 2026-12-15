@@ -102,7 +102,7 @@
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <md:PackIcon Kind="SwapHorizontal" Width="22" Height="22"
-                                                 VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#E65100"/>
+                                                 VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                     <TextBlock Text="نظام بيع وشراء السيارات" FontSize="14" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>

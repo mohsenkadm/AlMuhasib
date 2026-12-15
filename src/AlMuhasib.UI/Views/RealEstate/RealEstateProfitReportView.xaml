@@ -54,7 +54,7 @@
                     <controls:AnimatedStatCard Title="إيراد عقود البيع" TextValue="{Binding SaleRevenueText}"
                                                 Icon="HomeExportOutline" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
                     <controls:AnimatedStatCard Title="تكلفة عقود الشراء" TextValue="{Binding PurchaseCostText}"
-                                                Icon="HomeImportOutline" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                                                Icon="HomeImportOutline" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                     <controls:AnimatedStatCard Title="مجمل الربح" TextValue="{Binding GrossProfitText}"
                                                 Icon="TrendingUp" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0"/>
                 </UniformGrid>
@@ -72,7 +72,7 @@
                     <controls:AnimatedStatCard Title="ذمم مدينة (بيع)" TextValue="{Binding ReceivablesText}"
                                                 Icon="AccountArrowLeft" IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828"/>
                     <controls:AnimatedStatCard Title="ذمم دائنة (شراء)" TextValue="{Binding PayablesText}"
-                                                Icon="AccountArrowRight" IconBackground="{DynamicResource NotepadPaperBrush}" IconForeground="#F9A825" ValueForeground="#F9A825"/>
+                                                Icon="AccountArrowRight" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#F9A825"/>
                 </UniformGrid>
 
                 <!-- Charts -->

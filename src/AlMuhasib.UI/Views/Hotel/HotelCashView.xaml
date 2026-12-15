@@ -46,7 +46,7 @@
                 <TextBlock Grid.Row="0" Text="إدارة الصندوق" FontSize="16" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
-                    <Button Command="{Binding OpenAddCashBoxDialogCommand}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanAdd}" Margin="0,0,8,0">
+                    <Button Command="{Binding OpenAddCashBoxDialogCommand}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanAdd}" Margin="0,0,8,0" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="CashRegister" Margin="0,0,6,0"/>
                             <TextBlock Text="صندوق جديد"/>

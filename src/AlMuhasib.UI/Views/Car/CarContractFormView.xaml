@@ -157,7 +157,7 @@
                 <md:Card Style="{StaticResource ElevatedCard}" Padding="24" Margin="0,0,0,16" md:ElevationAssist.Elevation="Dp2">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                            <md:PackIcon Kind="Car" Width="22" Height="22" Foreground="#E65100" VerticalAlignment="Center"/>
+                            <md:PackIcon Kind="Car" Width="22" Height="22" Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="بيانات السيارة" Style="{StaticResource SectionSubHeader}" Margin="8,0,0,0"/>
                         </StackPanel>
                         <UniformGrid Columns="3">

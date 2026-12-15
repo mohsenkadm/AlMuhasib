@@ -62,7 +62,7 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                             <Button Content="إضافة المحدد" Command="{Binding ConfirmCommand}"
-                                    Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Padding="20,8">
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Padding="20,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                                 <Button.Background>
                                     <SolidColorBrush Color="#B8860B"/>
                                 </Button.Background>

@@ -73,7 +73,7 @@
                                       Margin="8,0,0,0"/>
                             <TextBox Grid.Column="2" md:HintAssist.Hint="الرصيد" Text="{Binding NewCashBoxBalance}"
                                      Style="{StaticResource FilledTextBox}" Margin="8,0,0,0"/>
-                            <Button Grid.Column="3" Command="{Binding AddCashBoxCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0">
+                            <Button Grid.Column="3" Command="{Binding AddCashBoxCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                                 <md:PackIcon Kind="Plus"/>
                             </Button>
                         </Grid>
@@ -189,7 +189,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBox md:HintAssist.Hint="نوع مصروف" Text="{Binding NewExpenseTypeName}" Style="{StaticResource FilledTextBox}"/>
-                            <Button Grid.Column="1" Command="{Binding AddExpenseTypeCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0">
+                            <Button Grid.Column="1" Command="{Binding AddExpenseTypeCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                                 <md:PackIcon Kind="Plus"/>
                             </Button>
                         </Grid>

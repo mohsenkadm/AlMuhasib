@@ -29,6 +29,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using AlMuhasib.Core.Models.Updates;
+using AlMuhasib.Core.Models.Ux;
 
 namespace AlMuhasib.UI;
 
@@ -75,14 +76,17 @@ public partial class App : Application
         {
             if (_serviceProvider is not null)
             {
+                var prefs = _serviceProvider.GetRequiredService<IUserPreferencesService>();
                 _serviceProvider.GetRequiredService<ThemeService>().ApplyFromPreferences();
+                AppFontBootstrap.ApplyUiFont(prefs.Current.UiFontFamily);
                 return;
             }
 
             // Pre-DI path (setup wizard / activation windows)
-            var prefs = new UserPreferencesService();
-            var theme = new ThemeService(prefs, _systemProfile);
+            var earlyPrefs = new UserPreferencesService();
+            var theme = new ThemeService(earlyPrefs, _systemProfile);
             theme.ApplyFromPreferences();
+            AppFontBootstrap.ApplyUiFont(earlyPrefs.Current.UiFontFamily);
         }
         catch (Exception ex)
         {
@@ -208,8 +212,11 @@ public partial class App : Application
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IInvestorRefreshService, InvestorRefreshService>();
         services.AddSingleton<IUserPreferencesService, UserPreferencesService>();
+        services.AddSingleton<AppPageCatalog>();
+        services.AddSingleton<InterfaceExperienceController>();
         services.AddSingleton<ISessionActivityService, SessionActivityService>();
         services.AddSingleton<IFeatureFlagService, FeatureFlagService>();
+        services.AddSingleton<AlMuhasib.UI.Services.SharedFeatureSettingsPoller>();
         services.AddSingleton<ISoundService, SoundService>();
         services.AddSingleton<IToastNotificationService, ToastNotificationService>();
         services.AddSingleton<IDeveloperAccessService, DeveloperAccessService>();
@@ -222,6 +229,7 @@ public partial class App : Application
         services.AddSingleton<IRecentExcelExportService, RecentExcelExportService>();
         services.AddSingleton<IFavoriteProductsService, FavoriteProductsService>();
         services.AddSingleton<IOfflineReminderService, OfflineReminderService>();
+        services.AddSingleton<InternalChatNotifier>();
         services.AddSingleton<BackupSchedulerService>();
         services.AddSingleton<IVoiceRecognitionService, QaydVoiceRecognitionService>();
         services.AddSingleton<VoiceCommandCatalog>();
@@ -237,6 +245,8 @@ public partial class App : Application
         services.AddSingleton<IWhatsAppShareService, WhatsAppShareService>();
         services.AddSingleton<IHelpSupportService, HelpSupportService>();
         services.AddSingleton<IPosFullscreenService, PosFullscreenService>();
+        services.AddSingleton<IMonthlyBusinessStoryLauncher, MonthlyBusinessStoryLauncher>();
+        services.AddSingleton<MonthlyBusinessStoryExportService>();
         services.AddSingleton<IModuleDocumentWindowService, ModuleDocumentWindowService>();
         services.AddSingleton<IOpeningInstallmentExcelService, AlMuhasib.Shared.Services.OpeningInstallmentExcelService>();
         services.AddSingleton<IOpeningStockExcelService, AlMuhasib.Shared.Services.OpeningStockExcelService>();
@@ -259,6 +269,8 @@ public partial class App : Application
         services.AddTransient<ProductPricingViewModel>();
         services.AddTransient<BulkProductPriceUpdateViewModel>();
         services.AddTransient<CustomersViewModel>();
+        services.AddTransient<DocumentArchiveViewModel>();
+        services.AddTransient<CustomerFollowUpsViewModel>();
         services.AddTransient<DriversViewModel>();
         services.AddTransient<EmployeesViewModel>();
         services.AddTransient<EmployeeStatementViewModel>();
@@ -367,6 +379,7 @@ public partial class App : Application
         services.AddTransient<StockTakingReportViewModel>();
         services.AddTransient<DamageInvoicesReportViewModel>();
         services.AddTransient<PriceQuotesReportViewModel>();
+        services.AddTransient<MonthlyBusinessStoryViewModel>();
         services.AddTransient<PackagingStockReportViewModel>();
         services.AddTransient<CogsReportViewModel>();
         services.AddTransient<FinancialPositionSummaryReportViewModel>();
@@ -374,6 +387,7 @@ public partial class App : Application
         services.AddTransient<ProfitAndLossReportViewModel>();
         services.AddTransient<StatementOfFinancialPositionReportViewModel>();
         services.AddTransient<UsersViewModel>();
+        services.AddTransient<InternalChatViewModel>();
         services.AddTransient<BranchesViewModel>();
         services.AddTransient<PermissionsViewModel>();
         services.AddTransient<AuditLogViewModel>();
@@ -382,11 +396,17 @@ public partial class App : Application
         services.AddTransient<BackupRestoreViewModel>();
         services.AddTransient<CollectionDashboardViewModel>();
         services.AddTransient<BusinessFeaturesSettingsViewModel>();
+        services.AddTransient<InterfaceExperienceSettingsViewModel>();
         services.AddTransient<ExchangeRatesViewModel>();
         services.AddTransient<CustomFieldSettingsViewModel>();
         services.AddTransient<MigrationWizardViewModel>();
         services.AddTransient<WarehouseTransferViewModel>();
         services.AddTransient<PrintLayoutSettingsViewModel>();
+        services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.IInvoiceDesignTemplateStore, AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignTemplateStore>();
+        services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignExportService>();
+        services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.IInvoiceDesignStudioService, AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignStudioService>();
+        services.AddTransient<AlMuhasib.UI.ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel>();
+        services.AddTransient<AlMuhasib.UI.ViewModels.InvoiceDesign.InvoiceTemplateGalleryViewModel>();
         services.AddTransient<CloudSyncSettingsViewModel>();
         services.AddTransient<NetworkConnectionSettingsViewModel>();
         services.AddTransient<SystemUpdateViewModel>();
@@ -516,6 +536,7 @@ public partial class App : Application
         services.AddTransient<MainWindow>();
         services.AddTransient<HelpVideosWindow>();
         services.AddTransient<PosFullscreenWindow>();
+        services.AddTransient<MonthlyBusinessStoryWindow>();
         services.AddTransient<ModuleDocumentWindow>();
     }
 
@@ -809,6 +830,35 @@ public partial class App : Application
                     // Non-fatal: login must still work if branding seed fails.
                     LogException("PrintBrandingStartup", brandingEx);
                 }
+
+                try
+                {
+                    // إعدادات الميزات المشتركة: قاعدة البيانات هي المصدر؛ الملف المحلي seed لمرة واحدة فقط.
+                    var prefs = scope.ServiceProvider.GetRequiredService<IUserPreferencesService>();
+                    var sharedFeatures = scope.ServiceProvider.GetRequiredService<ISharedFeatureSettingsService>();
+                    var seed = SharedFeatureSettingsPayload.FromLocal(
+                        prefs.Current.FeatureFlags,
+                        prefs.Current.PosMinInstallmentAmount,
+                        prefs.Current.Reminders.InstallmentRemindersEnabled,
+                        prefs.Current.WhatsAppApi);
+                    await sharedFeatures.EnsureLoadedAsync(seed);
+
+                    // حدّث المرآة المحلية من القاعدة بعد التحميل
+                    var loaded = sharedFeatures.Current;
+                    prefs.Update(p =>
+                    {
+                        p.FeatureFlags = loaded.Flags;
+                        p.PosMinInstallmentAmount = loaded.PosMinInstallmentAmount;
+                        p.Reminders.InstallmentRemindersEnabled = loaded.InstallmentRemindersEnabled;
+                        p.WhatsAppApi = loaded.WhatsAppApi;
+                    });
+                    scope.ServiceProvider.GetRequiredService<IFeatureFlagService>().NotifyFlagsChanged();
+                    scope.ServiceProvider.GetRequiredService<SharedFeatureSettingsPoller>().Start();
+                }
+                catch (Exception sharedEx)
+                {
+                    LogException("SharedFeatureSettingsStartup", sharedEx);
+                }
                 finally
                 {
                     // Do not leave a system branch attached before the login flow.
@@ -894,12 +944,14 @@ public partial class App : Application
         }
 
         // Set and show main window immediately so the user sees something
+        var mainVm = _serviceProvider.GetRequiredService<MainWindowViewModel>();
+        mainVm.PrepareInterfaceChooserIfNeeded();
         MainWindow = mainWindow;
+        mainWindow.WindowState = WindowState.Maximized;
         mainWindow.Closed += OnMainWindowClosed;
         mainWindow.Show();
 
         // Now safely load permissions, check setup, and navigate
-        var mainVm = _serviceProvider.GetRequiredService<MainWindowViewModel>();
         var currentUser = _serviceProvider.GetRequiredService<CurrentUserService>();
         mainVm.LoggedInUsername = currentUser.Username;
         mainVm.RefreshLoggedInUserRoleLabel();
@@ -1044,6 +1096,9 @@ public partial class App : Application
 
             _ = mainVm.InitializeNotificationCenterAsync();
             _ = mainVm.InitializePersonalWorkspaceAsync();
+
+            if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting)
+                _ = TryAutoShowMonthlyStoryAsync();
         }
         catch (Exception ex)
         {
@@ -1058,6 +1113,25 @@ public partial class App : Application
                 _ = mainVm.InitializePersonalWorkspaceAsync();
             }
             catch { }
+        }
+    }
+
+    /// <summary>عرض قصة الشهر السابق تلقائياً (إن فُعّلت وللمخوَّل فقط) — لا تعطّل الإقلاع أبداً.</summary>
+    private async Task TryAutoShowMonthlyStoryAsync()
+    {
+        try
+        {
+            // نمنح الواجهة والإعدادات المشتركة لحظة للاستقرار قبل عرض نافذة بملء الشاشة.
+            await Task.Delay(1500);
+            if (_serviceProvider is null || MainWindow is null || _isLoggingOut)
+                return;
+
+            var launcher = _serviceProvider.GetRequiredService<IMonthlyBusinessStoryLauncher>();
+            await Dispatcher.InvokeAsync(() => launcher.TryAutoShowAfterLoginAsync()).Task.Unwrap();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Startup] Monthly story auto-show error: {ex}");
         }
     }
 
@@ -1102,7 +1176,11 @@ public partial class App : Application
         TryStop(() => _serviceProvider.GetService<IOfflineReminderService>()?.Stop());
         TryStop(() => _serviceProvider.GetService<BackupSchedulerService>()?.Stop());
         TryStop(() => _serviceProvider.GetService<IPosFullscreenService>()?.Close());
+        TryStop(() => _serviceProvider.GetService<IMonthlyBusinessStoryLauncher>()?.Close());
         TryStop(() => _serviceProvider.GetService<IModuleDocumentWindowService>()?.ForceCloseAll());
+        TryStop(() => _serviceProvider.GetService<AlMuhasib.UI.Services.InvoiceDesign.IInvoiceDesignStudioService>()?.ForceClose());
+        TryStop(() => (_serviceProvider.GetService<SharedFeatureSettingsPoller>() as IDisposable)?.Dispose());
+        TryStop(() => _serviceProvider.GetService<InternalChatNotifier>()?.Stop());
         TryStop(() => TabWindowManager.Instance.ForceCloseAllDetached());
         TryStop(() => _serviceProvider.GetService<IVoiceRecognitionService>()?.StopListening());
         TryStop(() => _serviceProvider.GetService<ISyncService>()?.StopAutoSync());

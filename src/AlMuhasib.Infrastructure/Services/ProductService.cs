@@ -152,60 +152,16 @@ public class ProductService : IProductService
         bool matchProductId = false)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var query = context.Products
-            .AsNoTracking()
-            .Include(p => p.Category)
-            .AsQueryable();
-
-        // عند فرع تشغيلي محدد: أخفِ المنتجات غير المربوطة بهذا الفرع.
-        if (_branchContext.CurrentBranchId is int currentBranchId && !_branchContext.IsAllBranchesMode)
-            query = ApplyVisibleInBranchFilter(query, context, currentBranchId);
-
-        if (categoryId.HasValue)
-            query = query.Where(p => p.CategoryId == categoryId.Value);
-
-        if (!string.IsNullOrWhiteSpace(searchTerm))
-        {
-            var term = searchTerm.Trim();
-            var plateType = AlMuhasib.Core.Helpers.VehiclePlateTypeHelper.Parse(term);
-            int? productId = matchProductId && int.TryParse(term, out var parsedId) ? parsedId : null;
-            query = query.Where(p =>
-                p.Name.Contains(term) ||
-                (p.Barcode != null && p.Barcode.Contains(term)) ||
-                (p.ScientificName != null && p.ScientificName.Contains(term)) ||
-                (p.Description != null && p.Description.Contains(term)) ||
-                (p.VehicleType != null && p.VehicleType.Contains(term)) ||
-                (p.ChassisNumber != null && p.ChassisNumber.Contains(term)) ||
-                (p.VehicleColor != null && p.VehicleColor.Contains(term)) ||
-                (p.PlateNumber != null && p.PlateNumber.Contains(term)) ||
-                (p.PassengerCount != null && p.PassengerCount.ToString()!.Contains(term)) ||
-                (plateType != AlMuhasib.Core.Enums.VehiclePlateType.None && p.PlateType == plateType) ||
-                (productId != null && p.Id == productId));
-        }
-
-        if (!string.IsNullOrWhiteSpace(sizeName))
-        {
-            var size = sizeName.Trim();
-            query = query.Where(p => context.ProductSizes.Any(s =>
-                s.ProductId == p.Id && s.SizeName == size));
-        }
-
-        if (!string.IsNullOrWhiteSpace(colorName))
-        {
-            var color = colorName.Trim();
-            query = query.Where(p => context.ProductColors.Any(c =>
-                c.ProductId == p.Id && c.ColorName == color));
-        }
-
-        if (hasBatches == true)
-        {
-            query = query.Where(p => context.ProductBatches.Any(b => b.ProductId == p.Id));
-        }
-
-        if (hasBarcode == true)
-            query = query.Where(p => p.Barcode != null && p.Barcode != "");
-        else if (hasBarcode == false)
-            query = query.Where(p => p.Barcode == null || p.Barcode == "");
+        var query = FilterProductList(
+            context,
+            context.Products.AsNoTracking().Include(p => p.Category),
+            categoryId,
+            searchTerm,
+            sizeName,
+            colorName,
+            hasBatches,
+            hasBarcode,
+            matchProductId);
 
         var totalCount = await query.CountAsync();
 
@@ -216,6 +172,126 @@ public class ProductService : IProductService
             .ToListAsync();
 
         return (items, totalCount);
+    }
+
+    public async Task<ProductExcelExportSnapshot> GetExcelExportSnapshotAsync(
+        int? categoryId = null,
+        string? searchTerm = null,
+        string? sizeName = null,
+        string? colorName = null,
+        bool? hasBatches = null,
+        IProgress<int>? progress = null,
+        CancellationToken ct = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var productsQuery = FilterProductList(
+            context,
+            context.Products.AsNoTracking(),
+            categoryId,
+            searchTerm,
+            sizeName,
+            colorName,
+            hasBatches,
+            hasBarcode: null,
+            matchProductId: false);
+
+        var productRows = await productsQuery
+            .OrderByDescending(p => p.CreatedAt)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.ScientificName,
+                p.UsageInstructions,
+                CategoryName = p.Category != null ? p.Category.Name : string.Empty,
+                p.Barcode,
+                p.Description,
+                p.CreatedAt,
+                p.ShowInCashier,
+                p.VehicleType,
+                p.ChassisNumber,
+                p.CarModel,
+                p.VehicleColor,
+                p.PassengerCount,
+                p.PlateNumber,
+                p.PlateType
+            })
+            .ToListAsync(ct);
+        progress?.Report(35);
+
+        var products = productRows.Select(p => new ProductExcelExportProduct
+        {
+            Id = p.Id,
+            Name = p.Name,
+            ScientificName = p.ScientificName,
+            UsageInstructions = p.UsageInstructions,
+            CategoryName = p.CategoryName,
+            Barcode = p.Barcode,
+            Description = p.Description,
+            CreatedAt = p.CreatedAt,
+            ShowInCashier = p.ShowInCashier,
+            VehicleType = p.VehicleType,
+            ChassisNumber = p.ChassisNumber,
+            CarModel = p.CarModel,
+            VehicleColor = p.VehicleColor,
+            PassengerCount = p.PassengerCount,
+            PlateNumber = p.PlateNumber,
+            PlateType = p.PlateType,
+            Category = new ProductExcelExportCategory { Name = p.CategoryName }
+        }).ToList();
+
+        var warehouses = await context.Warehouses
+            .AsNoTracking()
+            .OrderBy(w => w.Name)
+            .Select(w => new ProductExcelExportWarehouse { Id = w.Id, Name = w.Name })
+            .ToListAsync(ct);
+
+        var productIds = productsQuery.Select(p => p.Id);
+        var stocks = await context.WarehouseStocks
+            .AsNoTracking()
+            .Where(s => productIds.Contains(s.ProductId))
+            .Select(s => new ProductExcelExportStock
+            {
+                ProductId = s.ProductId,
+                WarehouseId = s.WarehouseId,
+                Quantity = s.Quantity
+            })
+            .ToListAsync(ct);
+        progress?.Report(60);
+
+        var pricingTypes = await context.PricingTypes
+            .AsNoTracking()
+            .Where(t => t.IsActive)
+            .OrderByDescending(t => t.IsDefault)
+            .ThenBy(t => t.Name)
+            .Select(t => new ProductExcelExportPricingType { Id = t.Id, Name = t.Name })
+            .ToListAsync(ct);
+
+        var prices = await context.ProductPrices
+            .AsNoTracking()
+            .Where(p => productIds.Contains(p.ProductId))
+            .OrderBy(p => p.Id)
+            .Select(p => new ProductExcelExportPrice
+            {
+                Id = p.Id,
+                ProductId = p.ProductId,
+                PricingTypeId = p.PricingTypeId,
+                SalePrice = p.SalePrice,
+                SalePriceUsd = p.SalePriceUsd,
+                PurchasePrice = p.PurchasePrice,
+                PurchasePriceUsd = p.PurchasePriceUsd
+            })
+            .ToListAsync(ct);
+        progress?.Report(85);
+
+        return new ProductExcelExportSnapshot
+        {
+            Products = products,
+            Warehouses = warehouses,
+            Stocks = stocks,
+            PricingTypes = pricingTypes,
+            Prices = prices
+        };
     }
 
     public async Task<(int Total, int WithBarcode, int WithoutBarcode)> GetBarcodePrintingStatsAsync(
@@ -515,6 +591,67 @@ public class ProductService : IProductService
             .ToListAsync(ct);
     }
 
+    private IQueryable<Product> FilterProductList(
+        AppDbContext context,
+        IQueryable<Product> query,
+        int? categoryId,
+        string? searchTerm,
+        string? sizeName,
+        string? colorName,
+        bool? hasBatches,
+        bool? hasBarcode,
+        bool matchProductId)
+    {
+        if (_branchContext.CurrentBranchId is int currentBranchId && !_branchContext.IsAllBranchesMode)
+            query = ApplyVisibleInBranchFilter(query, context, currentBranchId);
+
+        if (categoryId.HasValue)
+            query = query.Where(p => p.CategoryId == categoryId.Value);
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            var plateType = VehiclePlateTypeHelper.Parse(term);
+            int? productId = matchProductId && int.TryParse(term, out var parsedId) ? parsedId : null;
+            query = query.Where(p =>
+                p.Name.Contains(term) ||
+                (p.Barcode != null && p.Barcode.Contains(term)) ||
+                (p.ScientificName != null && p.ScientificName.Contains(term)) ||
+                (p.Description != null && p.Description.Contains(term)) ||
+                (p.VehicleType != null && p.VehicleType.Contains(term)) ||
+                (p.ChassisNumber != null && p.ChassisNumber.Contains(term)) ||
+                (p.VehicleColor != null && p.VehicleColor.Contains(term)) ||
+                (p.PlateNumber != null && p.PlateNumber.Contains(term)) ||
+                (p.PassengerCount != null && p.PassengerCount.ToString()!.Contains(term)) ||
+                (plateType != VehiclePlateType.None && p.PlateType == plateType) ||
+                (productId != null && p.Id == productId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(sizeName))
+        {
+            var size = sizeName.Trim();
+            query = query.Where(p => context.ProductSizes.Any(s =>
+                s.ProductId == p.Id && s.SizeName == size));
+        }
+
+        if (!string.IsNullOrWhiteSpace(colorName))
+        {
+            var color = colorName.Trim();
+            query = query.Where(p => context.ProductColors.Any(c =>
+                c.ProductId == p.Id && c.ColorName == color));
+        }
+
+        if (hasBatches == true)
+            query = query.Where(p => context.ProductBatches.Any(b => b.ProductId == p.Id));
+
+        if (hasBarcode == true)
+            query = query.Where(p => p.Barcode != null && p.Barcode != "");
+        else if (hasBarcode == false)
+            query = query.Where(p => p.Barcode == null || p.Barcode == "");
+
+        return query;
+    }
+
     /// <summary>منتجات مربوطة بالفرع، أو بلا أي ربط (توافق قديم).</summary>
     private static IQueryable<Product> ApplyVisibleInBranchFilter(
         IQueryable<Product> query,
@@ -533,6 +670,40 @@ public class ProductService : IProductService
         return await context.Products
             .Include(p => p.Category)
             .OrderBy(p => p.Name)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Product>> GetPosCatalogAsync(CancellationToken ct = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        IQueryable<Product> query = context.Products.AsNoTracking();
+        if (_branchContext.CurrentBranchId is int branchId)
+            query = ApplyVisibleInBranchFilter(query, context, branchId);
+
+        return await query
+            .OrderBy(p => p.Name)
+            .Select(p => new Product
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Barcode = p.Barcode,
+                ScientificName = p.ScientificName,
+                UsageInstructions = p.UsageInstructions,
+                CategoryId = p.CategoryId,
+                ShowInCashier = p.ShowInCashier,
+                Weight = p.Weight,
+                WeightUnit = p.WeightUnit,
+                DiscountType = p.DiscountType,
+                DiscountValue = p.DiscountValue,
+                DiscountExpiresAt = p.DiscountExpiresAt,
+                VehicleType = p.VehicleType,
+                ChassisNumber = p.ChassisNumber,
+                CarModel = p.CarModel,
+                VehicleColor = p.VehicleColor,
+                PassengerCount = p.PassengerCount,
+                PlateNumber = p.PlateNumber,
+                PlateType = p.PlateType
+            })
             .ToListAsync(ct);
     }
 

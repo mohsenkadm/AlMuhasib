@@ -212,6 +212,16 @@ internal static class InvoicePdfGenerator
                         });
                     }
 
+                    var barcodePng = SalesInvoiceBarcodeVisual.CreatePng(m.SalesBarcode, 432, 100);
+                    if (barcodePng is not null)
+                    {
+                        col.Item().PaddingTop(6).Row(row =>
+                        {
+                            row.RelativeItem();
+                            row.ConstantItem(138f * (float)scale).Image(barcodePng).FitWidth();
+                        });
+                    }
+
                     if (!hideAmounts && m.NumberOfInstallments.HasValue)
                     {
                         col.Item().PaddingTop(10).Text(

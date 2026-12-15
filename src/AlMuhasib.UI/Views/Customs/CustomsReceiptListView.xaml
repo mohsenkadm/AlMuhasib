@@ -44,8 +44,7 @@
                            Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
                 <WrapPanel>
                     <Button Command="{Binding OpenNewReceiptCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,8"
+                            Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,8"
                             IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="CashPlus" VerticalAlignment="Center" Margin="0,0,6,0"/>

@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using AlMuhasib.Core.Entities;
+using AlMuhasib.Core.Enums;
+using AlMuhasib.Core.Helpers;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Shared.Services;
@@ -14,6 +16,12 @@ using ClosedXML.Excel;
 using Microsoft.Win32;
 
 namespace AlMuhasib.UI.ViewModels;
+
+public enum ProductPricingFocus
+{
+    Product,
+    SalePrice
+}
 
 public partial class ProductPricingViewModel : ViewModelBase
 {
@@ -46,6 +54,21 @@ public partial class ProductPricingViewModel : ViewModelBase
     [ObservableProperty] private bool _isDeleteDialogOpen;
     [ObservableProperty] private ProductPriceEditRow? _rowToDelete;
     [ObservableProperty] private bool _showMultiCurrency;
+    [ObservableProperty] private string _selectedCurrencyChoice = CurrencyIqdLabel;
+    [ObservableProperty] private string _quickAddText = string.Empty;
+
+    public const string CurrencyIqdLabel = "دينار";
+    public const string CurrencyUsdLabel = "دولار";
+    public IReadOnlyList<string> CurrencyChoices { get; } = [CurrencyIqdLabel, CurrencyUsdLabel];
+
+    public bool IsUsdPricing => ShowMultiCurrency && SelectedCurrencyChoice == CurrencyUsdLabel;
+    public string MinSaleHint => IsUsdPricing ? "أدنى بيع $" : "أدنى بيع";
+    public string MaxSaleHint => IsUsdPricing ? "أقصى بيع $" : "أقصى بيع";
+    public string MinPurchaseHint => IsUsdPricing ? "أدنى شراء $" : "أدنى شراء";
+    public string MaxPurchaseHint => IsUsdPricing ? "أقصى شراء $" : "أقصى شراء";
+
+    public event Action<ProductPriceEditRow, ProductPricingFocus>? FocusRowRequested;
+    public event Action? FocusQuickAddRequested;
 
     private System.Timers.Timer? _debounceTimer;
     private readonly HashSet<int> _dirtyIds = [];
@@ -147,7 +170,7 @@ public partial class ProductPricingViewModel : ViewModelBase
         foreach (var item in items)
         {
             var row = ProductPriceEditRow.FromEntity(item, PricingTypes, SearchProductsAsync);
-            row.Changed += OnRowChanged;
+            AttachRow(row);
             Rows.Add(row);
         }
     }
@@ -165,11 +188,55 @@ public partial class ProductPricingViewModel : ViewModelBase
             ParseDecimal(MinSalePriceText),
             ParseDecimal(MaxSalePriceText),
             ParseDecimal(MinPurchasePriceText),
-            ParseDecimal(MaxPurchasePriceText));
+            ParseDecimal(MaxPurchasePriceText),
+            pricesInUsd: IsUsdPricing);
     }
 
     private Task<IReadOnlyList<Product>> SearchProductsAsync(string term, CancellationToken ct) =>
         _productService.SearchVisibleLiteAsync(term, ProductSuggestionLimit, ct);
+
+    partial void OnSelectedCurrencyChoiceChanged(string value)
+    {
+        NotifyCurrencyHints();
+        if (!_suppressAutoReload && !HasUnsavedChanges)
+            DebounceReload();
+    }
+
+    partial void OnShowMultiCurrencyChanged(bool value)
+    {
+        if (!value && SelectedCurrencyChoice != CurrencyIqdLabel)
+            SelectedCurrencyChoice = CurrencyIqdLabel;
+        NotifyCurrencyHints();
+    }
+
+    private void NotifyCurrencyHints()
+    {
+        OnPropertyChanged(nameof(IsUsdPricing));
+        OnPropertyChanged(nameof(MinSaleHint));
+        OnPropertyChanged(nameof(MaxSaleHint));
+        OnPropertyChanged(nameof(MinPurchaseHint));
+        OnPropertyChanged(nameof(MaxPurchaseHint));
+    }
+
+    private void AttachRow(ProductPriceEditRow row)
+    {
+        row.Changed += OnRowChanged;
+        row.ProductAccepted += OnProductAccepted;
+    }
+
+    private void DetachRow(ProductPriceEditRow row)
+    {
+        row.Changed -= OnRowChanged;
+        row.ProductAccepted -= OnProductAccepted;
+    }
+
+    private void OnProductAccepted(ProductPriceEditRow row) =>
+        FocusRowRequested?.Invoke(row, ProductPricingFocus.SalePrice);
+
+    private PricingType? ResolvePricingType() =>
+        FilterPricingType
+        ?? PricingTypes.FirstOrDefault(t => t.IsDefault)
+        ?? PricingTypes.FirstOrDefault();
 
     private void OnRowChanged(ProductPriceEditRow row)
     {
@@ -260,18 +327,138 @@ public partial class ProductPricingViewModel : ViewModelBase
     [RelayCommand]
     private void AddRow()
     {
-        var defaultType = PricingTypes.FirstOrDefault(t => t.IsDefault) ?? PricingTypes.FirstOrDefault();
+        var defaultType = ResolvePricingType();
         var row = new ProductPriceEditRow
         {
             AvailablePricingTypes = PricingTypes,
             SelectedPricingType = defaultType,
             SearchProducts = SearchProductsAsync
         };
-        row.Changed += OnRowChanged;
+        AttachRow(row);
         Rows.Insert(0, row);
         _newRows.Add(row);
         HasUnsavedChanges = true;
+        FocusRowRequested?.Invoke(row, ProductPricingFocus.Product);
     }
+
+    [RelayCommand]
+    private async Task QuickAdd()
+    {
+        if (!CanAdd)
+        {
+            StatusMessage = "ليست لديك صلاحية إضافة تسعير";
+            return;
+        }
+
+        try
+        {
+            await QuickAddCore();
+        }
+        catch (Exception ex)
+        {
+            BeautifulMessageDialog.ShowError(ex.Message);
+        }
+    }
+
+    private async Task QuickAddCore()
+    {
+        var term = QuickAddText.Trim();
+        if (term.Length == 0)
+            return;
+
+        var type = ResolvePricingType();
+        if (type is null)
+        {
+            StatusMessage = "أضف نوع تسعير أولاً";
+            return;
+        }
+
+        var product = await ResolveQuickAddProductAsync(term);
+        if (product is null)
+        {
+            var matches = await _productService.SearchVisibleLiteAsync(term, 8);
+            if (matches.Count > 1)
+            {
+                var pending = CreateBlankRow(type);
+                pending.ProductQuery = term;
+                Rows.Insert(0, pending);
+                _newRows.Add(pending);
+                HasUnsavedChanges = true;
+                QuickAddText = string.Empty;
+                StatusMessage = "عدة منتجات — اختر من الصف ثم اكتب السعر";
+                FocusRowRequested?.Invoke(pending, ProductPricingFocus.Product);
+                return;
+            }
+
+            StatusMessage = "لا يوجد منتج بهذا الباركود أو الاسم";
+            FocusQuickAdd();
+            return;
+        }
+
+        var row = await EnsureRowForProductAsync(product, type);
+        QuickAddText = string.Empty;
+        if (row is not null)
+            FocusRowRequested?.Invoke(row, ProductPricingFocus.SalePrice);
+    }
+
+    private async Task<Product?> ResolveQuickAddProductAsync(string term)
+    {
+        var byBarcode = await _productService.GetByBarcodeAsync(term);
+        if (byBarcode is not null)
+            return byBarcode;
+
+        var matches = await _productService.SearchVisibleLiteAsync(term, 8);
+        return matches.FirstOrDefault(p => ProductBarcodeHelper.Matches(p.Barcode, term))
+            ?? matches.FirstOrDefault(p => string.Equals(p.Name, term, StringComparison.OrdinalIgnoreCase))
+            ?? (matches.Count == 1 ? matches[0] : null);
+    }
+
+    private ProductPriceEditRow CreateBlankRow(PricingType type)
+    {
+        var row = new ProductPriceEditRow
+        {
+            AvailablePricingTypes = PricingTypes,
+            SelectedPricingType = type,
+            SearchProducts = SearchProductsAsync
+        };
+        AttachRow(row);
+        return row;
+    }
+
+    private async Task<ProductPriceEditRow?> EnsureRowForProductAsync(Product product, PricingType type)
+    {
+        var onPage = Rows.FirstOrDefault(r =>
+            r.SelectedProduct?.Id == product.Id && r.SelectedPricingType?.Id == type.Id);
+        if (onPage is not null)
+        {
+            StatusMessage = onPage.Id > 0
+                ? $"«{product.Name}» مسعّر كـ {type.Name} — عدّل السعر"
+                : $"«{product.Name}» مضاف في الجدول";
+            return onPage;
+        }
+
+        var existingPrices = await _productPriceService.GetByProductIdAsync(product.Id);
+        var match = existingPrices.FirstOrDefault(p => p.PricingTypeId == type.Id);
+        if (match is not null)
+        {
+            match.Product = product;
+            var existingRow = ProductPriceEditRow.FromEntity(match, PricingTypes, SearchProductsAsync);
+            AttachRow(existingRow);
+            Rows.Insert(0, existingRow);
+            StatusMessage = $"«{product.Name}» مسعّر مسبقاً كـ {type.Name}";
+            return existingRow;
+        }
+
+        var row = CreateBlankRow(type);
+        row.AssignProduct(product);
+        Rows.Insert(0, row);
+        _newRows.Add(row);
+        HasUnsavedChanges = true;
+        StatusMessage = $"أدخل سعر {type.Name} لـ «{product.Name}»";
+        return row;
+    }
+
+    private void FocusQuickAdd() => FocusQuickAddRequested?.Invoke();
 
     [RelayCommand]
     private void ConfirmDelete(ProductPriceEditRow? row)
@@ -290,7 +477,7 @@ public partial class ProductPricingViewModel : ViewModelBase
             if (RowToDelete.Id > 0)
                 await _productPriceService.DeleteAsync(RowToDelete.Id);
 
-            RowToDelete.Changed -= OnRowChanged;
+            DetachRow(RowToDelete);
             Rows.Remove(RowToDelete);
             _newRows.Remove(RowToDelete);
             _dirtyIds.Remove(RowToDelete.Id);

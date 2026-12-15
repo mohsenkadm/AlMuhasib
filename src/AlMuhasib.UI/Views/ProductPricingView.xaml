@@ -89,97 +89,200 @@
     <Grid Margin="24" behaviors:PageContextMenuBehavior.Menu="{StaticResource PageActionsMenu}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="0" Padding="20" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp2"
-                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
-            <StackPanel>
-                <TextBlock Text="تسعير منتجات" FontSize="16" FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
-                <WrapPanel>
-                    <Button Command="{Binding AddRowCommand}" Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="20,8" Margin="0,0,8,8"
-                            IsEnabled="{Binding CanAdd}">
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="Plus" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="صف جديد"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding SaveAllCommand}" Style="{StaticResource PrimaryButton}"
-                            md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8"
-                            IsEnabled="{Binding CanEdit}">
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="ContentSave" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="حفظ التسعير"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding ExportTemplateCommand}" Style="{StaticResource FlatButton}"
-                            md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8" IsEnabled="{Binding CanExport}">
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="FileDownloadOutline" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="استخراج قالب Excel"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding ImportFromExcelCommand}" Style="{StaticResource FlatButton}"
-                            md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8" IsEnabled="{Binding CanAdd}">
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="FileUploadOutline" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="استيراد Excel"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding RefreshCommand}" Style="{StaticResource FlatButton}"
-                            md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8">
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="Refresh" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="تحديث"/>
-                        </StackPanel>
-                    </Button>
-                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="12,0,0,8"
-                               Foreground="{DynamicResource PrimaryHueMidBrush}"/>
-                </WrapPanel>
-            </StackPanel>
-        </md:Card>
+        <Border Grid.Row="0" Style="{StaticResource FilterBar}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="1" Padding="16" Margin="0,0,0,12" md:ElevationAssist.Elevation="Dp1"
-                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
-            <WrapPanel>
-                <TextBox md:HintAssist.Hint="بحث سريع بالاسم أو الباركود"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource FilledTextBox}" MinWidth="200" Margin="0,0,8,8"/>
-                <ComboBox md:HintAssist.Hint="التصنيف"
-                          ItemsSource="{Binding Categories}"
-                          SelectedItem="{Binding FilterCategory}"
-                          DisplayMemberPath="Name"
-                          Style="{StaticResource MaterialDesignFilledComboBox}"
-                          MinWidth="160" Margin="0,0,8,8"/>
-                <ComboBox md:HintAssist.Hint="نوع التسعير"
-                          ItemsSource="{Binding PricingTypes}"
-                          SelectedItem="{Binding FilterPricingType}"
-                          DisplayMemberPath="Name"
-                          Style="{StaticResource MaterialDesignFilledComboBox}"
-                          MinWidth="150" Margin="0,0,8,8"/>
-                <TextBox md:HintAssist.Hint="أدنى بيع"
-                         Text="{Binding MinSalePriceText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource FilledTextBox}" Width="100" Margin="0,0,8,8"/>
-                <TextBox md:HintAssist.Hint="أقصى بيع"
-                         Text="{Binding MaxSalePriceText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource FilledTextBox}" Width="100" Margin="0,0,8,8"/>
-                <TextBox md:HintAssist.Hint="أدنى شراء"
-                         Text="{Binding MinPurchasePriceText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource FilledTextBox}" Width="100" Margin="0,0,8,8"/>
-                <TextBox md:HintAssist.Hint="أقصى شراء"
-                         Text="{Binding MaxPurchasePriceText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource FilledTextBox}" Width="100" Margin="0,0,8,8"/>
-                <Button Content="تطبيق الفلاتر" Command="{Binding ApplyFiltersCommand}"
-                        Style="{StaticResource PrimaryButton}" md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8"/>
-                <Button Content="مسح" Command="{Binding ClearFiltersCommand}"
-                        Style="{StaticResource FlatButton}" md:ButtonAssist.CornerRadius="8" Margin="0,0,8,8"/>
-            </WrapPanel>
-        </md:Card>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="2" Padding="0" md:ElevationAssist.Elevation="Dp2"
+                    <TextBox Grid.Column="0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}"
+                             md:HintAssist.Hint="بحث عن منتج"
+                             md:HintAssist.IsFloating="True"
+                             Margin="0,0,12,0"
+                             MinWidth="180"
+                             VerticalAlignment="Center"/>
+
+                    <ComboBox Grid.Column="1"
+                              md:HintAssist.Hint="عملة التسعير"
+                              md:HintAssist.IsFloating="True"
+                              ItemsSource="{Binding CurrencyChoices}"
+                              SelectedItem="{Binding SelectedCurrencyChoice}"
+                              Style="{StaticResource FilledComboBox}"
+                              MinWidth="140"
+                              Margin="0,0,12,0"
+                              VerticalAlignment="Center"
+                              IsEditable="False"
+                              Visibility="{Binding ShowMultiCurrency, Converter={StaticResource BoolVis}}"/>
+
+                    <ComboBox Grid.Column="2"
+                              md:HintAssist.Hint="التصنيف"
+                              md:HintAssist.IsFloating="True"
+                              ItemsSource="{Binding Categories}"
+                              SelectedItem="{Binding FilterCategory}"
+                              DisplayMemberPath="Name"
+                              Style="{StaticResource FilledComboBox}"
+                              MinWidth="160"
+                              Margin="0,0,12,0"
+                              VerticalAlignment="Center"
+                              IsEditable="False"/>
+
+                    <ComboBox Grid.Column="3"
+                              md:HintAssist.Hint="نوع التسعير"
+                              md:HintAssist.IsFloating="True"
+                              ItemsSource="{Binding PricingTypes}"
+                              SelectedItem="{Binding FilterPricingType}"
+                              DisplayMemberPath="Name"
+                              Style="{StaticResource FilledComboBox}"
+                              MinWidth="160"
+                              Margin="0,0,12,0"
+                              VerticalAlignment="Center"
+                              IsEditable="False"/>
+
+                    <Separator Grid.Column="4"
+                               Width="1"
+                               Margin="8,4"
+                               Background="{DynamicResource SubtleBorderBrush}"/>
+
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Command="{Binding ApplyFiltersCommand}"
+                                Style="{StaticResource OutlinedButton}"
+                                Height="36" Padding="12,0" Margin="4,0"
+                                ToolTip="تطبيق الفلاتر">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FilterVariant" Width="18" Height="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="تطبيق" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ClearFiltersCommand}"
+                                Style="{StaticResource OutlinedButton}"
+                                Height="36" Padding="12,0" Margin="4,0"
+                                ToolTip="مسح الفلاتر">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FilterOffOutline" Width="18" Height="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="مسح" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0"
+                             md:HintAssist.Hint="{Binding MinSaleHint}"
+                             md:HintAssist.IsFloating="True"
+                             Text="{Binding MinSalePriceText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1"
+                             md:HintAssist.Hint="{Binding MaxSaleHint}"
+                             md:HintAssist.IsFloating="True"
+                             Text="{Binding MaxSalePriceText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="2"
+                             md:HintAssist.Hint="{Binding MinPurchaseHint}"
+                             md:HintAssist.IsFloating="True"
+                             Text="{Binding MinPurchasePriceText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="3"
+                             md:HintAssist.Hint="{Binding MaxPurchaseHint}"
+                             md:HintAssist.IsFloating="True"
+                             Text="{Binding MaxPurchasePriceText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}"
+                             Margin="0"
+                             VerticalAlignment="Center"/>
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0" VerticalAlignment="Center">
+                    <Button Command="{Binding SaveAllCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            Height="36" Padding="16,0" Margin="4,0"
+                            IsEnabled="{Binding CanEdit}"
+                            ToolTip="حفظ التسعير">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ContentSave" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="حفظ التسعير" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ExportTemplateCommand}"
+                            Style="{StaticResource OutlinedButton}"
+                            Height="36" Padding="12,0" Margin="4,0"
+                            IsEnabled="{Binding CanExport}"
+                            ToolTip="تنزيل قالب Excel للتسعير">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="FileDownloadOutline" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="قالب Excel" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ImportFromExcelCommand}"
+                            Style="{StaticResource OutlinedButton}"
+                            Height="36" Padding="12,0" Margin="4,0"
+                            IsEnabled="{Binding CanAdd}"
+                            ToolTip="استيراد أسعار من ملف Excel">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="MicrosoftExcel" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="استيراد Excel" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding RefreshCommand}"
+                            Style="{StaticResource IconButton}"
+                            Width="36" Height="36" Margin="4,0"
+                            ToolTip="تحديث">
+                        <md:PackIcon Kind="Refresh" Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
+
+                <TextBlock Grid.Row="3"
+                           Text="{Binding StatusMessage}"
+                           Margin="4,8,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding StatusMessage}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+
+        <md:Card Style="{StaticResource ElevatedCard}" Grid.Row="1" Padding="0" md:ElevationAssist.Elevation="Dp2"
                  Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -195,8 +298,44 @@
                                              ClearFiltersCommand="{Binding ClearColumnFiltersCommand}"
                                              ExportCommand="{Binding ExportToExcelCommand}"
                                              PrintCommand="{Binding PrintTableCommand}"
-                                             ShowCardToggle="False"/>
-                <DataGrid x:Name="PricingGrid" Grid.Row="1"
+                                             ShowCardToggle="False">
+                    <controls:ListTableHeaderBar.ExtraContent>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <md:PackIcon Kind="BarcodeScan" Width="18" Height="18"
+                                         VerticalAlignment="Center" Margin="0,0,6,0"
+                                         Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBox Loaded="QuickAddBox_Loaded"
+                                     Width="180" Height="32" Margin="0,0,10,0"
+                                     Padding="10,0"
+                                     VerticalContentAlignment="Center"
+                                     Background="{DynamicResource CardBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                     BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                     BorderThickness="1"
+                                     Text="{Binding QuickAddText, UpdateSourceTrigger=PropertyChanged}"
+                                     md:HintAssist.Hint="الباركود + Enter"
+                                     md:TextFieldAssist.HasClearButton="True"
+                                     IsEnabled="{Binding CanAdd}"
+                                     PreviewKeyDown="QuickAddBox_PreviewKeyDown"
+                                     ToolTip="امسح الباركود أو اكتب الاسم ثم Enter"/>
+                            <Button Command="{Binding AddRowCommand}"
+                                    Style="{StaticResource FlatButton}"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    Height="32" MinHeight="32" Padding="14,0" Margin="0,0,4,0"
+                                    IsEnabled="{Binding CanAdd}"
+                                    ToolTip="إضافة صف فارغ">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="Plus" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="إضافة صف" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:ListTableHeaderBar.ExtraContent>
+                </controls:ListTableHeaderBar>
+                <DataGrid x:Name="PricingGrid"
+                          PreviewKeyDown="PricingGrid_PreviewKeyDown"
+                          Grid.Row="1"
                           ItemsSource="{Binding Rows}"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False"
@@ -208,6 +347,7 @@
                           EnableRowVirtualization="True"
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"
+                          behaviors:ExcelLikeDataGridBehavior.IsEnabled="True"
                           behaviors:DataGridColumnFilterBehavior.IsEnabled="True"
                           behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen="{Binding IsColumnFilterPanelOpen, Mode=TwoWay}"
                           behaviors:DataGridColumnFilterBehavior.FilterChangedCommand="{Binding ApplyColumnFiltersCommand}">
@@ -221,12 +361,13 @@
                         </Style>
                     </DataGrid.Style>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="المنتج" Width="2*"
+                        <DataGridTemplateColumn x:Name="ColProduct" Header="المنتج" Width="2*"
                                                 behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="ProductName">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Grid>
                                         <TextBox x:Name="ProductQueryBox"
+                                                 Tag="ProductQuery"
                                                  Text="{Binding ProductQuery, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource PricingCellTextBox}"
                                                  ToolTip="اكتب اسم المنتج أو الباركود. تظهر أول 30 نتيجة فقط"/>
@@ -305,11 +446,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="سعر البيع د.ع" Width="110"
+                        <DataGridTemplateColumn x:Name="ColSalePriceIqd" Header="سعر البيع د.ع" Width="110"
                                                 behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="SalePrice">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Text="{Binding SalePrice, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             Tag="SalePrice"
                                              Style="{StaticResource NumericCellTextBox}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -320,15 +462,17 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Text="{Binding SalePriceUsd, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             Tag="SalePriceUsd"
                                              Style="{StaticResource NumericCellTextBox}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="سعر الشراء د.ع" Width="110"
+                        <DataGridTemplateColumn x:Name="ColPurchasePriceIqd" Header="سعر الشراء د.ع" Width="110"
                                                 behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="PurchasePrice">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Text="{Binding PurchasePrice, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             Tag="PurchasePrice"
                                              Style="{StaticResource NumericCellTextBox}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -339,6 +483,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Text="{Binding PurchasePriceUsd, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             Tag="PurchasePriceUsd"
                                              Style="{StaticResource NumericCellTextBox}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -368,7 +513,7 @@
             </Grid>
         </md:Card>
 
-        <md:DialogHost IsOpen="{Binding IsDeleteDialogOpen}" CloseOnClickAway="False" Grid.RowSpan="3">
+        <md:DialogHost IsOpen="{Binding IsDeleteDialogOpen}" CloseOnClickAway="False" Grid.RowSpan="2">
             <md:DialogHost.DialogContent>
                 <Border Background="{DynamicResource CardBrush}"
                         BorderBrush="{DynamicResource SubtleBorderBrush}"

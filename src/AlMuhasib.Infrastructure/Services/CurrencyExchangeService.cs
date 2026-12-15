@@ -189,6 +189,41 @@ public class CurrencyExchangeService : ICurrencyExchangeService
         CancellationToken ct = default)
     {
         await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var query = FilteredQuery(context, fromDate, toDate, cashBoxId, search);
+        var total = await query.CountAsync(ct);
+        var rows = await query
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.Id)
+            .Skip(Math.Max(0, (page - 1) * pageSize))
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (rows.Select(MapItem).ToList(), total);
+    }
+
+    public async Task<IReadOnlyList<CurrencyExchangeListItem>> GetFilteredAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        int? cashBoxId = null,
+        string? search = null,
+        CancellationToken ct = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var rows = await FilteredQuery(context, fromDate, toDate, cashBoxId, search)
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.Id)
+            .ToListAsync(ct);
+
+        return rows.Select(MapItem).ToList();
+    }
+
+    private static IQueryable<CurrencyExchange> FilteredQuery(
+        AppDbContext context,
+        DateTime? fromDate,
+        DateTime? toDate,
+        int? cashBoxId,
+        string? search)
+    {
         var query = context.CurrencyExchanges.AsNoTracking()
             .Include(e => e.FromCashBox)
             .Include(e => e.ToCashBox)
@@ -214,30 +249,26 @@ public class CurrencyExchangeService : ICurrencyExchangeService
                 || e.ToCashBox.Name.Contains(term));
         }
 
-        var total = await query.CountAsync(ct);
-        var rows = await query
-            .OrderByDescending(e => e.Date)
-            .ThenByDescending(e => e.Id)
-            .Skip(Math.Max(0, (page - 1) * pageSize))
-            .Take(pageSize)
-            .ToListAsync(ct);
-
-        var items = rows.Select(e => new CurrencyExchangeListItem
-        {
-            Id = e.Id,
-            Date = e.Date,
-            FromCashBoxName = e.FromCashBox.Name,
-            ToCashBoxName = e.ToCashBox.Name,
-            FromCurrencyLabel = AccountingCurrencyHelper.GetDisplayName(e.FromCurrency),
-            ToCurrencyLabel = AccountingCurrencyHelper.GetDisplayName(e.ToCurrency),
-            FromAmount = e.FromAmount,
-            ToAmount = e.ToAmount,
-            FxRate = e.FxRate,
-            Notes = e.Notes,
-            DirectionDisplay =
-                $"{AccountingCurrencyHelper.Format(e.FromAmount, e.FromCurrency)} → {AccountingCurrencyHelper.Format(e.ToAmount, e.ToCurrency)}"
-        }).ToList();
-
-        return (items, total);
+        return query;
     }
+
+    private static CurrencyExchangeListItem MapItem(CurrencyExchange e) => new()
+    {
+        Id = e.Id,
+        Date = e.Date,
+        DateText = e.Date.ToString("yyyy/MM/dd"),
+        FromCashBoxName = e.FromCashBox.Name,
+        ToCashBoxName = e.ToCashBox.Name,
+        FromCurrency = e.FromCurrency,
+        ToCurrency = e.ToCurrency,
+        FromCurrencyLabel = AccountingCurrencyHelper.GetDisplayName(e.FromCurrency),
+        ToCurrencyLabel = AccountingCurrencyHelper.GetDisplayName(e.ToCurrency),
+        FromAmount = e.FromAmount,
+        ToAmount = e.ToAmount,
+        FxRate = e.FxRate,
+        FxRateText = e.FxRate.ToString("N0"),
+        Notes = e.Notes,
+        DirectionDisplay =
+            $"{AccountingCurrencyHelper.Format(e.FromAmount, e.FromCurrency)} → {AccountingCurrencyHelper.Format(e.ToAmount, e.ToCurrency)}"
+    };
 }

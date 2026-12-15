@@ -12,6 +12,7 @@ public partial class AppNotificationItem : ObservableObject
     public SmartAlertAction Action { get; init; }
     public DateTime CreatedAt { get; init; } = DateTime.Now;
     public string Fingerprint { get; init; } = string.Empty;
+    public int? RelatedEntityId { get; init; }
 
     [ObservableProperty]
     private bool _isRead;

@@ -1,0 +1,585 @@
+<UserControl x:Class="AlMuhasib.UI.Views.CustomerFollowUpsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
+             Style="{StaticResource PageStyle}"
+             FlowDirection="RightToLeft">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <Style x:Key="ToneChip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeBlueBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeBlueFg}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="green">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeGreenBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeGreenFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="amber">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeAmberBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeAmberFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="red">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeRedBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeRedFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="neutral">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeNeutralBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeNeutralFg}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FollowActionButton" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinWidth" Value="78"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeBlueBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeBlueFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeBlueFg}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chip" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="16" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chip" Property="Opacity" Value="0.68"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chip" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FollowActionEdit" TargetType="Button" BasedOn="{StaticResource FollowActionButton}"/>
+        <Style x:Key="FollowActionPostpone" TargetType="Button" BasedOn="{StaticResource FollowActionButton}">
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeAmberBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeAmberFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeAmberFg}"/>
+        </Style>
+        <Style x:Key="FollowActionComplete" TargetType="Button" BasedOn="{StaticResource FollowActionButton}">
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeGreenBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeGreenFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeGreenFg}"/>
+        </Style>
+        <Style x:Key="FollowActionTask" TargetType="Button" BasedOn="{StaticResource FollowActionButton}">
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeTealBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeTealFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeTealFg}"/>
+        </Style>
+        <Style x:Key="FollowActionNeutral" TargetType="Button" BasedOn="{StaticResource FollowActionButton}">
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeNeutralBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeNeutralFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeNeutralFg}"/>
+        </Style>
+        <Style x:Key="FollowActionDelete" TargetType="Button" BasedOn="{StaticResource FollowActionButton}">
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeRedBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TitleBarIconBadgeRedFg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TitleBarIconBadgeRedFg}"/>
+        </Style>
+
+        <Style x:Key="TimelineRail" TargetType="Border">
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="Margin" Value="0,2,12,2"/>
+            <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeBlueFg}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusTone}" Value="green">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeGreenFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="amber">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeAmberFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="red">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeRedFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="neutral">
+                    <Setter Property="Background" Value="{DynamicResource TitleBarIconBadgeNeutralFg}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TimelineCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <TranslateTransform Y="8"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.22"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                    <Setter Property="BorderThickness" Value="1.5"/>
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="متابعات الزبائن" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock Text="سجل الاتصالات والوعود والمواعيد. التذكير يصل من القاعدة المشتركة على كل الأجهزة."
+                           FontSize="12.5" Margin="0,4,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding WithoutReminderText}" FontSize="12" Margin="0,4,0,0"
+                           Foreground="{DynamicResource HintForegroundBrush}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Command="{Binding ReloadCommand}" Style="{StaticResource FlatButton}"
+                        md:ButtonAssist.CornerRadius="8" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <md:PackIcon Kind="Refresh" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="تحديث"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding BeginCreateCommand}" Style="{StaticResource ToolbarAddButton}" IsEnabled="{Binding CanAdd}">
+                    <StackPanel Orientation="Horizontal">
+                        <md:PackIcon Kind="NotePlus" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="ملاحظة سريعة"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <ProgressBar Grid.Row="0" Height="3" VerticalAlignment="Bottom" IsIndeterminate="True"
+                     Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <controls:AnimatedStatCard Title="مستحقة اليوم" TextValue="{Binding DueTodayText}"
+                                       Icon="CalendarToday" Margin="0,0,10,0" Cursor="Hand"
+                                       IconForeground="{DynamicResource DashboardKpiBlueBrush}"
+                                       IconBackground="{DynamicResource TitleBarIconBadgeAmberBg}"
+                                       ValueForeground="#EF6C00">
+                <controls:AnimatedStatCard.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding ApplyBucketCommand}" CommandParameter="DueToday"/>
+                </controls:AnimatedStatCard.InputBindings>
+            </controls:AnimatedStatCard>
+            <controls:AnimatedStatCard Title="متأخرة" TextValue="{Binding OverdueText}"
+                                       Icon="ClockAlert" Margin="0,0,10,0" Cursor="Hand"
+                                       IconForeground="#C62828"
+                                       IconBackground="{DynamicResource TitleBarIconBadgeRedBg}"
+                                       ValueForeground="#C62828">
+                <controls:AnimatedStatCard.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding ApplyBucketCommand}" CommandParameter="Overdue"/>
+                </controls:AnimatedStatCard.InputBindings>
+            </controls:AnimatedStatCard>
+            <controls:AnimatedStatCard Title="قادمة" TextValue="{Binding UpcomingText}"
+                                       Icon="CalendarClock" Margin="0,0,10,0" Cursor="Hand"
+                                       IconForeground="#1565C0"
+                                       IconBackground="{DynamicResource TitleBarIconBadgeBlueBg}">
+                <controls:AnimatedStatCard.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding ApplyBucketCommand}" CommandParameter="Upcoming"/>
+                </controls:AnimatedStatCard.InputBindings>
+            </controls:AnimatedStatCard>
+            <controls:AnimatedStatCard Title="مكتملة" TextValue="{Binding CompletedText}"
+                                       Icon="CheckCircleOutline" Cursor="Hand"
+                                       IconForeground="#2E7D32"
+                                       IconBackground="{DynamicResource TitleBarIconBadgeGreenBg}"
+                                       ValueForeground="#2E7D32">
+                <controls:AnimatedStatCard.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding ApplyBucketCommand}" CommandParameter="Completed"/>
+                </controls:AnimatedStatCard.InputBindings>
+            </controls:AnimatedStatCard>
+        </UniformGrid>
+
+        <Border Grid.Row="2" Background="{DynamicResource CardBrush}" CornerRadius="14"
+                BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"
+                Padding="14" Margin="0,0,0,12">
+            <WrapPanel>
+                <ComboBox Width="220" Margin="0,0,8,8"
+                          Style="{StaticResource FilledComboBox}"
+                          md:HintAssist.Hint="الزبون"
+                          IsEditable="True" IsTextSearchEnabled="False"
+                          ItemsSource="{Binding FilteredCustomers}"
+                          SelectedItem="{Binding SelectedFilterCustomer}"
+                          Text="{Binding FilterCustomerSearch, UpdateSourceTrigger=PropertyChanged}"
+                          DisplayMemberPath="Name"/>
+                <ComboBox Width="180" Margin="0,0,8,8"
+                          Style="{StaticResource FilledComboBox}"
+                          md:HintAssist.Hint="الموظف"
+                          ItemsSource="{Binding AssigneeFilters}"
+                          SelectedItem="{Binding SelectedAssigneeFilter}"
+                          DisplayMemberPath="DisplayName"/>
+                <ComboBox Width="150" Margin="0,0,8,8"
+                          Style="{StaticResource FilledComboBox}"
+                          md:HintAssist.Hint="الحالة"
+                          ItemsSource="{Binding StatusOptions}"
+                          SelectedItem="{Binding SelectedStatus}"
+                          DisplayMemberPath="Label"/>
+                <ComboBox Width="150" Margin="0,0,8,8"
+                          Style="{StaticResource FilledComboBox}"
+                          md:HintAssist.Hint="النوع"
+                          ItemsSource="{Binding KindFilters}"
+                          SelectedItem="{Binding SelectedKindFilter}"
+                          DisplayMemberPath="Label"/>
+                <ComboBox Width="150" Margin="0,0,8,8"
+                          Style="{StaticResource FilledComboBox}"
+                          md:HintAssist.Hint="الموعد"
+                          ItemsSource="{Binding BucketOptions}"
+                          SelectedItem="{Binding SelectedBucket}"
+                          DisplayMemberPath="Label"/>
+                <controls:DateRangePicker Width="280" Margin="0,0,8,8" VerticalAlignment="Center"
+                                          DateFrom="{Binding FilterFrom, Mode=TwoWay}"
+                                          DateTo="{Binding FilterTo, Mode=TwoWay}"/>
+                <Button Command="{Binding ReloadCommand}" Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Height="35.2" MinHeight="35.2"
+                        md:ButtonAssist.CornerRadius="8" Margin="0,0,0,8" Padding="16,0"
+                        VerticalContentAlignment="Center">
+                    <TextBlock Text="بحث" VerticalAlignment="Center"/>
+                </Button>
+            </WrapPanel>
+        </Border>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.Column="0" LastChildFill="True">
+                <TextBlock DockPanel.Dock="Top" Text="{Binding LimitHint}" FontSize="12" Margin="0,0,0,8"
+                           Foreground="{DynamicResource HintForegroundBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LimitHint}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LimitHint}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="لا توجد متابعات مطابقة. أضف ملاحظة سريعة من الزر أعلاه."
+                                   FontSize="14" Margin="8" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource HintForegroundBrush}"
+                                   Visibility="{Binding HasRows, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TimelineCard}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource TimelineRail}"/>
+                                            <StackPanel Grid.Column="1">
+                                                <WrapPanel Margin="0,0,0,6">
+                                                    <Border Style="{StaticResource ToneChip}" Tag="{Binding StatusTone}">
+                                                        <TextBlock Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                                                   Foreground="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                                    </Border>
+                                                    <Border Style="{StaticResource ToneChip}" Tag="{Binding StatusTone}">
+                                                        <TextBlock Text="{Binding TimingLabel}" FontSize="11.5"
+                                                                   Foreground="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                                    </Border>
+                                                    <Border Style="{StaticResource ToneChip}" Tag="blue">
+                                                        <TextBlock Text="{Binding KindLabel}" FontSize="11.5"
+                                                                   Foreground="{DynamicResource TitleBarIconBadgeBlueFg}"/>
+                                                    </Border>
+                                                    <Border Style="{StaticResource ToneChip}" Tag="{Binding PriorityTone}">
+                                                        <TextBlock Text="{Binding PriorityLabel}" FontSize="11.5"
+                                                                   Foreground="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding CustomerName}" FontSize="16" FontWeight="Bold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="{Binding Body}" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,8"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                <WrapPanel>
+                                                    <TextBlock FontSize="12" Margin="0,0,14,4" Foreground="{DynamicResource HintForegroundBrush}">
+                                                        <Run Text="الموعد: "/>
+                                                        <Run Text="{Binding ReminderText, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                    <TextBlock FontSize="12" Margin="0,0,14,4" Foreground="{DynamicResource HintForegroundBrush}">
+                                                        <Run Text="المسؤول: "/>
+                                                        <Run Text="{Binding AssignedUserName, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                    <TextBlock FontSize="12" Margin="0,0,14,4" Foreground="{DynamicResource HintForegroundBrush}"
+                                                               Visibility="{Binding HasAmount, Converter={StaticResource BoolVis}}">
+                                                        <Run Text="المبلغ: "/>
+                                                        <Run Text="{Binding AmountText, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding DocumentSummary}" FontSize="12" Margin="0,0,14,4"
+                                                               Foreground="{DynamicResource HintForegroundBrush}"
+                                                               Visibility="{Binding HasDocument, Converter={StaticResource BoolVis}}"/>
+                                                    <TextBlock FontSize="12" Margin="0,0,14,4" Foreground="{DynamicResource HintForegroundBrush}">
+                                                        <Run Text="أضافها "/>
+                                                        <Run Text="{Binding CreatedByText, Mode=OneWay}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding CreatedText, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                    <TextBlock FontSize="12" Margin="0,0,14,4"
+                                                               Foreground="{DynamicResource PrimaryHueMidBrush}"
+                                                               Visibility="{Binding HasLinkedTask, Converter={StaticResource BoolVis}}">
+                                                        <Run Text="مهمة رقم "/>
+                                                        <Run Text="{Binding LinkedUserTaskId, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </WrapPanel>
+                                                <WrapPanel Margin="0,10,0,0">
+                                                    <Button Style="{StaticResource FollowActionEdit}"
+                                                            Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}"
+                                                            Command="{Binding DataContext.BeginEditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="PencilOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="تعديل" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionPostpone}"
+                                                            Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}"
+                                                            Command="{Binding DataContext.BeginPostponeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="CalendarClock" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="تأجيل" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionComplete}"
+                                                            Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}"
+                                                            Command="{Binding DataContext.BeginCompleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="CheckCircleOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="إكمال" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionTask}"
+                                                            Command="{Binding DataContext.ConvertToTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="ClipboardCheckOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="مهمة" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionNeutral}"
+                                                            Command="{Binding DataContext.OpenStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="FileDocumentOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="كشف حساب" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionNeutral}"
+                                                            Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}"
+                                                            Command="{Binding DataContext.CancelFollowUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="CloseCircleOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="إلغاء" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource FollowActionDelete}"
+                                                            Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <md:PackIcon Kind="TrashCanOutline" Width="15" Height="15" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="حذف" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+
+            <Border Grid.Column="1" Width="360" Margin="12,0,0,0" Padding="16" CornerRadius="14"
+                    Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"
+                    Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolVis}}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="RenderTransform">
+                            <Setter.Value><TranslateTransform X="12"/></Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="{Binding EditorTitle}" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <ComboBox Style="{StaticResource FilledComboBox}" Margin="0,0,0,10"
+                                  md:HintAssist.Hint="الزبون"
+                                  IsEditable="True" IsTextSearchEnabled="False"
+                                  ItemsSource="{Binding EditorCustomers}"
+                                  SelectedItem="{Binding SelectedEditorCustomer}"
+                                  Text="{Binding EditorCustomerSearch, UpdateSourceTrigger=PropertyChanged}"
+                                  DisplayMemberPath="Name"/>
+                        <ComboBox Style="{StaticResource FilledComboBox}" Margin="0,0,0,10"
+                                  md:HintAssist.Hint="نوع المتابعة"
+                                  ItemsSource="{Binding KindOptions}"
+                                  SelectedItem="{Binding SelectedKind}"
+                                  DisplayMemberPath="Label"/>
+                        <ComboBox Style="{StaticResource FilledComboBox}" Margin="0,0,0,10"
+                                  md:HintAssist.Hint="الأولوية"
+                                  ItemsSource="{Binding PriorityOptions}"
+                                  SelectedItem="{Binding SelectedPriority}"
+                                  DisplayMemberPath="Label"/>
+                        <TextBox Style="{StaticResource FilledTextBox}" Margin="0,0,0,10"
+                                 md:HintAssist.Hint="ماذا حدث؟ مثال: اتصلت ووعد بالتسديد يوم الخميس"
+                                 Text="{Binding EditBody, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88"
+                                 VerticalScrollBarVisibility="Auto"/>
+                        <DatePicker Style="{StaticResource FilledDatePicker}" Margin="0,0,0,10"
+                                    md:HintAssist.Hint="تاريخ التذكير"
+                                    SelectedDate="{Binding EditReminderDate}"/>
+                        <md:TimePicker Margin="0,0,0,10" Is24Hours="True"
+                                       md:HintAssist.Hint="وقت التذكير"
+                                       SelectedTime="{Binding EditReminderTime}"/>
+                        <ComboBox Style="{StaticResource FilledComboBox}" Margin="0,0,0,10"
+                                  md:HintAssist.Hint="الموظف المسؤول"
+                                  ItemsSource="{Binding EditorAssignees}"
+                                  SelectedItem="{Binding SelectedEditorAssignee}"
+                                  DisplayMemberPath="DisplayName"/>
+                        <TextBox Style="{StaticResource FilledTextBox}" Margin="0,0,0,8"
+                                 md:HintAssist.Hint="مبلغ مستحق اختياري"
+                                 Text="{Binding EditAmount, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="لن تُسجل أي حركة مالية. المبلغ للتذكير فقط."
+                                   FontSize="11.5" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource HintForegroundBrush}"/>
+                        <TextBlock Text="{Binding EditorError}" Foreground="#C62828" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="حفظ" Command="{Binding SaveCommand}"
+                                    Style="{StaticResource MaterialDesignRaisedButton}"
+                                    md:ButtonAssist.CornerRadius="8" Margin="0,0,8,0"/>
+                            <Button Content="إغلاق" Command="{Binding CloseEditorCommand}"
+                                    Style="{StaticResource FlatButton}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <md:DialogHost IsOpen="{Binding IsFollowUpDialogOpen, Mode=TwoWay}" CloseOnClickAway="False" Grid.RowSpan="4">
+            <md:DialogHost.DialogContent>
+                <Grid>
+                    <Border Padding="22" MinWidth="340" Background="{DynamicResource CardBrush}" CornerRadius="14"
+                            Visibility="{Binding IsPostponeOpen, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="تأجيل المتابعة" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <Button Content="بعد ساعة" Command="{Binding ApplyPostponePresetCommand}" CommandParameter="hour"
+                                        Style="{StaticResource FlatButton}" Margin="0,0,6,0"/>
+                                <Button Content="غداً" Command="{Binding ApplyPostponePresetCommand}" CommandParameter="tomorrow"
+                                        Style="{StaticResource FlatButton}" Margin="0,0,6,0"/>
+                                <Button Content="بعد 3 أيام" Command="{Binding ApplyPostponePresetCommand}" CommandParameter="3days"
+                                        Style="{StaticResource FlatButton}"/>
+                            </StackPanel>
+                            <DatePicker Style="{StaticResource FilledDatePicker}" Margin="0,0,0,10"
+                                        md:HintAssist.Hint="التاريخ الجديد"
+                                        SelectedDate="{Binding PostponeDate}"/>
+                            <md:TimePicker Is24Hours="True" Margin="0,0,0,10"
+                                           md:HintAssist.Hint="الوقت"
+                                           SelectedTime="{Binding PostponeTime}"/>
+                            <TextBlock Text="{Binding PostponeError}" Foreground="#C62828" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button Content="تأجيل" Command="{Binding ConfirmPostponeCommand}"
+                                        Style="{StaticResource MaterialDesignRaisedButton}"
+                                        md:ButtonAssist.CornerRadius="8" Margin="0,0,8,0"/>
+                                <Button Content="رجوع" Command="{Binding ClosePostponeCommand}" Style="{StaticResource FlatButton}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Padding="22" MinWidth="360" Background="{DynamicResource CardBrush}" CornerRadius="14"
+                            Visibility="{Binding IsCompleteOpen, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="إكمال المتابعة" FontSize="18" FontWeight="Bold" Margin="0,0,0,8"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="يسجّل الإكمال فقط. لا يُنشأ سند قبض ولا فاتورة ولا أي حركة مالية."
+                                       TextWrapping="Wrap" FontSize="12.5" Margin="0,0,0,12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <ComboBox Style="{StaticResource FilledComboBox}" Margin="0,0,0,10"
+                                      md:HintAssist.Hint="ربط اختياري بمستند موجود"
+                                      ItemsSource="{Binding DocumentOptions}"
+                                      SelectedItem="{Binding SelectedDocument}"
+                                      DisplayMemberPath="Label"/>
+                            <TextBox Style="{StaticResource FilledTextBox}" Margin="0,0,0,8"
+                                     md:HintAssist.Hint="رقم السند أو الفاتورة إن وُجد"
+                                     Text="{Binding CompleteReference, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding CompleteError}" Foreground="#C62828" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="إكمال" Command="{Binding ConfirmCompleteCommand}"
+                                        Style="{StaticResource MaterialDesignRaisedButton}"
+                                        md:ButtonAssist.CornerRadius="8" Margin="0,0,8,0"/>
+                                <Button Content="رجوع" Command="{Binding CloseCompleteCommand}" Style="{StaticResource FlatButton}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </md:DialogHost.DialogContent>
+        </md:DialogHost>
+    </Grid>
+</UserControl>

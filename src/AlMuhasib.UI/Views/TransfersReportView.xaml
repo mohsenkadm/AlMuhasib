@@ -62,8 +62,8 @@
                         Title="عدد التحويلات"
                         TextValue="{Binding TransferCount}"
                         Icon="Counter"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"/>
                     <controls:AnimatedStatCard
                         Title="متوسط التحويل (د.ع)"

@@ -27,6 +27,11 @@ public class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
 
         builder.Property(v => v.Amount).HasPrecision(18, 2);
         builder.Property(v => v.BankFees).HasPrecision(18, 2);
+        builder.Property(v => v.SettlementCurrency)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+        builder.Property(v => v.SettlementAmount).HasPrecision(18, 2);
+        builder.Property(v => v.AppliedAmount).HasPrecision(18, 2);
         builder.Property(v => v.Notes).HasMaxLength(1000);
 
         builder.HasOne(v => v.Customer)

@@ -1,11 +1,11 @@
 ﻿{
-  "version": "1.14.56",
-  "releaseDate": "2026-11-29",
-  "downloadUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.56/AlMuhasib-1.14.56.zip",
-  "installerUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.56/Qayd-Setup-1.14.56.exe",
-  "sha256": "2B6DEFD7CDBA4662633EE9FE8CECAE547B42C3482212DA1B13EF0B0F4B7DBC89",
-  "sizeBytes": 190517977,
-  "releaseNotes": "تحسين اختيار الأصناف وتقارير الصلاحية والحركة وملصقات الأسعار — تحديث اختياري آمن بدون ترحيلات وبدون تأثير على كونكشن العملاء الحاليين",
+  "version": "1.14.57",
+  "releaseDate": "2026-12-15",
+  "downloadUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.57/AlMuhasib-1.14.57.zip",
+  "installerUrl": "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.57/Qayd-Setup-1.14.57.exe",
+  "sha256": "E8AAE15EAE4588DFE025D9A38C8EE75324BFD189CFCB8BAF4A10AF6DEFA7612A",
+  "sizeBytes": 192312987,
+  "releaseNotes": "محادثة داخلية وأرشفة المستندات ومتابعة العملاء وتحسين السندات والواجهة — تحديث اختياري آمن (جداول/أعمدة إضافية) بدون تأثير على كونكشن العملاء الحاليين",
   "isMandatory": false,
   "minSupportedVersion": "1.0.0"
 }

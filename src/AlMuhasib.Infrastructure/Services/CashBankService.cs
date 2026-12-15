@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AlMuhasib.Infrastructure.Services;
 
-public class CashBankService : ICashBankService
+public partial class CashBankService : ICashBankService
 {
     private readonly IDbContextFactory<AppDbContext> _contextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -618,8 +618,12 @@ public class CashBankService : ICashBankService
             voucher.CreatedBy = username;
             voucher.CreatedAt = DateTime.UtcNow;
 
+            var enteredFxRate = voucher.FxRate;
+            var enteredSettlement = voucher.SettlementCurrency;
             (voucher.Currency, voucher.FxRate) = await MultiCurrencyFeatureGate.ApplyForWriteAsync(
                 context, voucher.Currency, voucher.FxRate, "سند");
+            voucher.FxRate = AccountingCurrencyRules.KeepSettlementFxRate(
+                voucher.Currency, enteredSettlement, voucher.FxRate, enteredFxRate);
 
             var cashBoxForCurrency = await context.CashBoxes.AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == voucher.CashBoxId)
@@ -646,42 +650,22 @@ public class CashBankService : ICashBankService
             {
                 case VoucherType.Receipt:
                     await AdjustCashBoxBalance(context, voucher.CashBoxId, voucher.Amount, username);
-                    if (voucher.EmployeeId.HasValue)
-                    {
-                        await EnsureEmployeeExistsAsync(context, voucher.EmployeeId.Value);
-                        // قبض من موظف = تخفيض سلفة (يُحسب من مجموع السندات)
-                    }
-                    else if (voucher.InstallmentId.HasValue)
-                        await ApplyAmountToInstallmentAsync(context, voucher, username, adjustCash: false);
-                    else if (voucher.InvoiceId.HasValue)
-                        await ApplyAmountToCreditInvoiceAsync(context, voucher, username);
-                    else if (voucher.CustomerId.HasValue)
-                        await ApplyDebtReceiptToCreditInvoicesAsync(context, voucher, username);
+                    if (voucher.EmployeeId.HasValue || voucher.CustomerId.HasValue || voucher.InvoiceId.HasValue || voucher.InstallmentId.HasValue)
+                        await PostPartySettlementAsync(context, voucher, username);
                     break;
 
                 case VoucherType.DebtReceipt:
                     if (voucher.EmployeeId.HasValue)
                         throw new InvalidOperationException("سند قبض الدين لا يُستخدم مع الموظف — استخدم سند قبض عادي");
                     await AdjustCashBoxBalance(context, voucher.CashBoxId, voucher.Amount, username);
-                    if (voucher.InstallmentId.HasValue)
-                        await ApplyAmountToInstallmentAsync(context, voucher, username, adjustCash: false);
-                    else if (voucher.InvoiceId.HasValue)
-                        await ApplyAmountToCreditInvoiceAsync(context, voucher, username);
-                    else if (voucher.CustomerId.HasValue)
-                        await ApplyDebtReceiptToCreditInvoicesAsync(context, voucher, username);
+                    if (voucher.CustomerId.HasValue || voucher.InvoiceId.HasValue || voucher.InstallmentId.HasValue)
+                        await PostPartySettlementAsync(context, voucher, username);
                     break;
 
                 case VoucherType.Payment:
                     await ValidateAndDeductCashBox(context, voucher.CashBoxId, voucher.Amount, username);
-                    if (voucher.EmployeeId.HasValue)
-                    {
-                        await EnsureEmployeeExistsAsync(context, voucher.EmployeeId.Value);
-                        // دفع لموظف = زيادة سلفة (يُحسب من مجموع السندات)
-                    }
-                    else if (voucher.InvoiceId.HasValue)
-                        await ApplyAmountToPurchaseCreditInvoiceAsync(context, voucher, username);
-                    else if (voucher.SupplierId.HasValue)
-                        await ApplyPaymentToPurchaseInvoicesAsync(context, voucher, username);
+                    if (voucher.EmployeeId.HasValue || voucher.SupplierId.HasValue || voucher.CustomerId.HasValue || voucher.InvoiceId.HasValue)
+                        await PostPartySettlementAsync(context, voucher, username);
                     break;
 
                 case VoucherType.BankReceipt:
@@ -788,13 +772,11 @@ public class CashBankService : ICashBankService
 
             var username = _currentUserService.Username;
 
-            if (voucher.VoucherType is VoucherType.Receipt or VoucherType.DebtReceipt)
+            if (voucher.AppliedAmount.HasValue)
+                await ReverseRecordedAllocationsAsync(context, voucher, username);
+            else if (voucher.VoucherType is VoucherType.Receipt or VoucherType.DebtReceipt)
             {
-                if (voucher.EmployeeId.HasValue)
-                {
-                    // لا تطبيق على فواتير — عكس النقدية يكفي لإرجاع أثر السلفة
-                }
-                else if (voucher.InstallmentId.HasValue)
+                if (voucher.InstallmentId.HasValue)
                     await ReverseInstallmentApplicationAsync(context, voucher, username);
                 else if (voucher.InvoiceId.HasValue)
                     await ReverseCreditInvoiceApplicationAsync(context, voucher, username);
@@ -803,11 +785,7 @@ public class CashBankService : ICashBankService
             }
             else if (voucher.VoucherType == VoucherType.Payment)
             {
-                if (voucher.EmployeeId.HasValue)
-                {
-                    // لا تطبيق على فواتير مورد
-                }
-                else if (voucher.InvoiceId.HasValue)
+                if (voucher.InvoiceId.HasValue)
                     await ReverseCreditInvoiceApplicationAsync(context, voucher, username);
                 else if (voucher.SupplierId.HasValue && CustomerBalanceHelper.IsDebtReceiptApplied(voucher.Notes))
                     await ReverseFifoSupplierApplicationAsync(context, voucher, username);
@@ -930,16 +908,78 @@ public class CashBankService : ICashBankService
         DateTime? toDate = null, string? searchTerm = null)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var query = context.Vouchers
-            .Include(v => v.Customer)
-            .Include(v => v.Supplier)
-            .Include(v => v.Investor)
-            .Include(v => v.Employee)
-            .Include(v => v.CashBox)
-            .Include(v => v.BankAccount)
-            .Include(v => v.Invoice)
-            .AsQueryable();
+        var query = ApplyVoucherListFilter(
+            context.Vouchers
+                .Include(v => v.Customer)
+                .Include(v => v.Supplier)
+                .Include(v => v.Investor)
+                .Include(v => v.Employee)
+                .Include(v => v.CashBox)
+                .Include(v => v.BankAccount)
+                .Include(v => v.Invoice),
+            type, fromDate, toDate, searchTerm);
 
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(v => v.Date)
+            .ThenByDescending(v => v.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
+    }
+
+    public async Task<VoucherListStats> GetVoucherListStatsAsync(
+        VoucherType? type = null, DateTime? fromDate = null,
+        DateTime? toDate = null, string? searchTerm = null)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        var groups = await ApplyVoucherListFilter(context.Vouchers.AsNoTracking(), type, fromDate, toDate, searchTerm)
+            .GroupBy(v => new { v.VoucherType, v.Currency })
+            .Select(g => new
+            {
+                g.Key.VoucherType,
+                g.Key.Currency,
+                Total = g.Sum(x => x.Amount),
+                Count = g.Count()
+            })
+            .ToListAsync();
+
+        var count = 0;
+        decimal receiptIqd = 0, receiptUsd = 0, paymentIqd = 0, paymentUsd = 0;
+        foreach (var group in groups)
+        {
+            count += group.Count;
+            var incoming = group.VoucherType is VoucherType.Receipt
+                or VoucherType.BankReceipt
+                or VoucherType.DebtReceipt
+                or VoucherType.InvestorDeposit;
+            var outgoing = group.VoucherType is VoucherType.Payment or VoucherType.InvestorWithdrawal;
+            if (!incoming && !outgoing)
+                continue;
+
+            if (group.Currency == AccountingCurrency.USD)
+            {
+                if (incoming) receiptUsd += group.Total;
+                else paymentUsd += group.Total;
+            }
+            else if (incoming)
+                receiptIqd += group.Total;
+            else
+                paymentIqd += group.Total;
+        }
+
+        return new VoucherListStats(count, receiptIqd, receiptUsd, paymentIqd, paymentUsd);
+    }
+
+    private static IQueryable<Voucher> ApplyVoucherListFilter(
+        IQueryable<Voucher> query,
+        VoucherType? type,
+        DateTime? fromDate,
+        DateTime? toDate,
+        string? searchTerm)
+    {
         if (type.HasValue) query = query.Where(v => v.VoucherType == type.Value);
         if (fromDate.HasValue) query = query.Where(v => v.Date >= fromDate.Value);
         if (toDate.HasValue) query = query.Where(v => v.Date <= toDate.Value.AddDays(1));
@@ -951,16 +991,7 @@ public class CashBankService : ICashBankService
                 (v.Investor != null && v.Investor.Name.Contains(searchTerm)) ||
                 (v.Employee != null && v.Employee.Name.Contains(searchTerm)) ||
                 (v.Notes != null && v.Notes.Contains(searchTerm)));
-
-        var totalCount = await query.CountAsync();
-        var items = await query
-            .OrderByDescending(v => v.Date)
-            .ThenByDescending(v => v.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return (items, totalCount);
+        return query;
     }
 
     public async Task<IEnumerable<Voucher>> GetVouchersByCashBoxAsync(int cashBoxId)

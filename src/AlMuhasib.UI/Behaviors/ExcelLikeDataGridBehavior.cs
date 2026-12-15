@@ -42,6 +42,7 @@ public static class ExcelLikeDataGridBehavior
         if ((bool)e.NewValue)
         {
             grid.PreviewKeyDown += OnPreviewKeyDown;
+            grid.PreviewMouseLeftButtonUp += OnPreviewMouseLeftButtonUp;
             grid.GotFocus += OnGotFocus;
             grid.BeginningEdit += OnBeginningEdit;
             DataObject.AddPastingHandler(grid, OnPaste);
@@ -49,10 +50,20 @@ public static class ExcelLikeDataGridBehavior
         else
         {
             grid.PreviewKeyDown -= OnPreviewKeyDown;
+            grid.PreviewMouseLeftButtonUp -= OnPreviewMouseLeftButtonUp;
             grid.GotFocus -= OnGotFocus;
             grid.BeginningEdit -= OnBeginningEdit;
             DataObject.RemovePastingHandler(grid, OnPaste);
         }
+    }
+
+    private static void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+        if (FindAncestor<TextBox>(e.OriginalSource as DependencyObject) is not null)
+            return;
+
+        grid.Dispatcher.BeginInvoke(() => FocusCurrentTextBox(grid), DispatcherPriority.Input);
     }
 
     private static void OnBeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
@@ -82,7 +93,7 @@ public static class ExcelLikeDataGridBehavior
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is not DataGrid grid) return;
+        if (sender is not DataGrid grid || e.Handled) return;
 
         if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
@@ -93,52 +104,128 @@ public static class ExcelLikeDataGridBehavior
             }
         }
 
-        if (e.Key != Key.Enter)
+        var direction = ResolveRowStep(e);
+        if (direction == 0)
+            return;
+
+        if (FindAncestor<ComboBox>(e.OriginalSource as DependencyObject) is not null)
+            return;
+
+        if (IsSiblingPopupOpen(e.OriginalSource as DependencyObject))
+            return;
+
+        if (e.OriginalSource is TextBox { Tag: "ProductQuery" })
             return;
 
         // اترك Enter الافتراضي داخل محرر متعدد الأسطر إن وُجد
         if (e.OriginalSource is TextBox { AcceptsReturn: true })
             return;
 
-        var currentItem = grid.CurrentItem ?? grid.SelectedItem;
-        var currentColumn = grid.CurrentColumn;
+        if (e.OriginalSource is TextBox textBox)
+            BindingOperations.GetBindingExpression(textBox, TextBox.TextProperty)?.UpdateSource();
+
+        var sourceCell = FindAncestor<DataGridCell>(e.OriginalSource as DependencyObject);
+        var currentItem = sourceCell?.DataContext ?? grid.CurrentItem ?? grid.SelectedItem;
+        var currentColumn = sourceCell?.Column ?? grid.CurrentColumn;
         if (currentItem is null || currentColumn is null)
             return;
 
         var currentIndex = grid.Items.IndexOf(currentItem);
-        if (currentIndex < 0 || currentIndex >= grid.Items.Count - 1)
+        if (currentIndex < 0)
+            return;
+
+        var nextIndex = currentIndex + direction;
+        if (nextIndex < 0 || nextIndex >= grid.Items.Count)
         {
-            try { grid.CommitEdit(DataGridEditingUnit.Cell, true); } catch (InvalidOperationException) { }
-            try { grid.CommitEdit(DataGridEditingUnit.Row, true); } catch (InvalidOperationException) { }
+            CommitGridEdit(grid);
             e.Handled = true;
             return;
         }
 
-        try { grid.CommitEdit(DataGridEditingUnit.Cell, true); } catch (InvalidOperationException) { }
-        try { grid.CommitEdit(DataGridEditingUnit.Row, true); } catch (InvalidOperationException) { }
+        CommitGridEdit(grid);
 
-        var nextItem = grid.Items[currentIndex + 1];
+        var nextItem = grid.Items[nextIndex];
         grid.Dispatcher.BeginInvoke(() =>
         {
-            grid.ScrollIntoView(nextItem, currentColumn);
-            grid.CurrentCell = new DataGridCellInfo(nextItem, currentColumn);
-            if (grid.SelectionUnit == DataGridSelectionUnit.Cell)
-            {
-                grid.SelectedCells.Clear();
-                grid.SelectedCells.Add(grid.CurrentCell);
-            }
-            else
-            {
-                grid.SelectedItem = nextItem;
-            }
-
-            if (!currentColumn.IsReadOnly)
-            {
-                try { grid.BeginEdit(); } catch (InvalidOperationException) { }
-            }
-        }, DispatcherPriority.Background);
+            MoveToCellAndEdit(grid, nextItem, currentColumn);
+        }, DispatcherPriority.Input);
 
         e.Handled = true;
+    }
+
+    private static bool IsSiblingPopupOpen(DependencyObject? source)
+    {
+        var parent = source is null ? null : VisualTreeHelper.GetParent(source);
+        if (parent is null)
+            return false;
+
+        foreach (var child in LogicalTreeHelper.GetChildren(parent))
+        {
+            if (child is Popup { IsOpen: true })
+                return true;
+        }
+
+        return false;
+    }
+
+    private static int ResolveRowStep(KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+            return (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? -1 : 1;
+        if (e.Key == Key.Down)
+            return 1;
+        if (e.Key == Key.Up)
+            return -1;
+        return 0;
+    }
+
+    private static void CommitGridEdit(DataGrid grid)
+    {
+        try { grid.CommitEdit(DataGridEditingUnit.Cell, true); } catch (InvalidOperationException) { }
+        try { grid.CommitEdit(DataGridEditingUnit.Row, true); } catch (InvalidOperationException) { }
+    }
+
+    private static void MoveToCellAndEdit(DataGrid grid, object nextItem, DataGridColumn column)
+    {
+        grid.ScrollIntoView(nextItem, column);
+        grid.UpdateLayout();
+        grid.CurrentCell = new DataGridCellInfo(nextItem, column);
+        if (grid.SelectionUnit == DataGridSelectionUnit.Cell)
+        {
+            grid.SelectedCells.Clear();
+            grid.SelectedCells.Add(grid.CurrentCell);
+        }
+        else
+        {
+            grid.SelectedItem = nextItem;
+        }
+
+        if (!column.IsReadOnly)
+        {
+            try { grid.BeginEdit(); } catch (InvalidOperationException) { }
+        }
+
+        if (FocusCurrentTextBox(grid))
+            return;
+
+        grid.Dispatcher.BeginInvoke(() =>
+        {
+            grid.ScrollIntoView(nextItem, column);
+            grid.UpdateLayout();
+            FocusCurrentTextBox(grid);
+        }, DispatcherPriority.Loaded);
+    }
+
+    private static bool FocusCurrentTextBox(DataGrid grid)
+    {
+        var cell = GetCurrentCell(grid);
+        var textBox = cell is null ? null : FindVisualChild<TextBox>(cell);
+        if (textBox is null)
+            return false;
+
+        textBox.Focus();
+        textBox.SelectAll();
+        return true;
     }
 
     private static void OnPaste(object sender, DataObjectPastingEventArgs e)
@@ -196,7 +283,7 @@ public static class ExcelLikeDataGridBehavior
         try { grid.CommitEdit(DataGridEditingUnit.Cell, true); } catch (InvalidOperationException) { }
         try { grid.CommitEdit(DataGridEditingUnit.Row, true); } catch (InvalidOperationException) { }
 
-        var bindingPath = GetColumnBindingPath(targetColumn);
+        var bindingPath = GetColumnBindingPath(grid, targetColumn);
         if (string.IsNullOrWhiteSpace(bindingPath))
             return false;
 
@@ -244,10 +331,32 @@ public static class ExcelLikeDataGridBehavior
         return grid.Columns.FirstOrDefault(c => !c.IsReadOnly && c is DataGridTextColumn);
     }
 
-    private static string? GetColumnBindingPath(DataGridColumn column)
+    private static string? GetColumnBindingPath(DataGrid grid, DataGridColumn column)
     {
-        if (column is DataGridBoundColumn { Binding: System.Windows.Data.Binding binding })
-            return binding.Path?.Path;
+        if (column is DataGridBoundColumn { Binding: Binding binding }
+            && !string.IsNullOrWhiteSpace(binding.Path?.Path))
+            return binding.Path.Path;
+
+        var item = grid.CurrentItem ?? grid.SelectedItem;
+        var cell = item is null ? null : GetCell(grid, item, column);
+        var textBox = cell is null ? null : FindVisualChild<TextBox>(cell);
+        if (textBox?.Tag is string tag && !string.IsNullOrWhiteSpace(tag))
+            return tag;
+
+        return textBox is null
+            ? null
+            : BindingOperations.GetBinding(textBox, TextBox.TextProperty)?.Path?.Path;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? source) where T : DependencyObject
+    {
+        while (source is not null)
+        {
+            if (source is T match)
+                return match;
+            source = VisualTreeHelper.GetParent(source);
+        }
+
         return null;
     }
 
@@ -256,13 +365,18 @@ public static class ExcelLikeDataGridBehavior
         if (grid.CurrentCell.Item is null || grid.CurrentCell.Column is null)
             return null;
 
-        var row = (DataGridRow?)grid.ItemContainerGenerator.ContainerFromItem(grid.CurrentCell.Item);
+        return GetCell(grid, grid.CurrentCell.Item, grid.CurrentCell.Column);
+    }
+
+    private static DataGridCell? GetCell(DataGrid grid, object item, DataGridColumn column)
+    {
+        var row = (DataGridRow?)grid.ItemContainerGenerator.ContainerFromItem(item);
         if (row is null) return null;
 
         var presenter = FindVisualChild<DataGridCellsPresenter>(row);
         if (presenter is null) return null;
 
-        return (DataGridCell?)presenter.ItemContainerGenerator.ContainerFromIndex(grid.CurrentCell.Column.DisplayIndex);
+        return (DataGridCell?)presenter.ItemContainerGenerator.ContainerFromIndex(column.DisplayIndex);
     }
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject

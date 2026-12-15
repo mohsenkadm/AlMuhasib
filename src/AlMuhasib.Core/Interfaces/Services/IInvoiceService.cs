@@ -1,5 +1,6 @@
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
+using AlMuhasib.Core;
 
 namespace AlMuhasib.Core.Interfaces.Services;
 
@@ -14,6 +15,22 @@ public interface IInvoiceService
         bool preserveProvidedNumber = false);
     Task<Invoice?> GetByIdAsync(int id);
     Task<Invoice?> GetByIdWithDetailsAsync(int id);
+
+    /// <summary>
+    /// يبحث عن فاتورة مبيعات غير محذوفة برقمها (قيمة الباركود) ويعيد الكميات المتبقية بعد المرتجعات.
+    /// </summary>
+    Task<SaleReturnBarcodeMatch?> FindSaleForReturnByNumberAsync(
+        string invoiceNumber,
+        int? excludeReturnInvoiceId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// يحمّل فاتورة المبيعات المرتبطة بمرتجع مع الكميات المتبقية. يُستبعد المرتجع الجاري تعديله من الخصم.
+    /// </summary>
+    Task<SaleReturnBarcodeMatch?> FindSaleForReturnByIdAsync(
+        int saleInvoiceId,
+        int? excludeReturnInvoiceId = null,
+        CancellationToken cancellationToken = default);
     Task<(IEnumerable<Invoice> Items, int TotalCount)> GetPagedAsync(
         int page, int pageSize, InvoiceType? type = null, DateTime? fromDate = null, DateTime? toDate = null);
     Task<string> GenerateInvoiceNumberAsync(InvoiceType type);
@@ -59,4 +76,10 @@ public interface IInvoiceService
     /// متوقف: لا يُعاد تطبيق المرتجعات تلقائياً (التطبيق عند الحفظ فقط). يُرجع 0 دائماً.
     /// </summary>
     Task<int> RepairUnappliedReturnCreditsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>آخر سعر وحدة أكبر من صفر لكل منتج، حسب أكبر معرّف سطر.</summary>
+    Task<IReadOnlyDictionary<int, decimal>> GetLastPositiveUnitPricesAsync(CancellationToken ct = default);
+
+    /// <summary>آخر فواتير البيع غير المعلّقة، من قاعدة البيانات مباشرة.</summary>
+    Task<IReadOnlyList<Invoice>> GetRecentSalesAsync(int take, CancellationToken ct = default);
 }

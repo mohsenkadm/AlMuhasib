@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using AlMuhasib.Core.Documents;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
@@ -21,6 +22,8 @@ public partial class CustomersViewModel : ViewModelBase
     private readonly ICurrentUserService _currentUserService;
     private readonly IUserPreferencesService _userPreferences;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly ICustomerFollowUpService _followUps;
+    private readonly IServiceProvider _services;
 
     public ObservableCollection<Customer> Customers { get; } = [];
     public ObservableCollection<SalesRepresentative> SalesRepresentatives { get; } = [];
@@ -112,7 +115,9 @@ public partial class CustomersViewModel : ViewModelBase
         ICurrentUserService currentUserService,
         IUserPreferencesService userPreferences,
         ICustomFieldSettingsService customFieldSettings,
-        IFeatureFlagService featureFlags)
+        IFeatureFlagService featureFlags,
+        ICustomerFollowUpService followUps,
+        IServiceProvider services)
     {
         _unitOfWork = unitOfWork;
         _exportService = exportService;
@@ -120,6 +125,8 @@ public partial class CustomersViewModel : ViewModelBase
         _currentUserService = currentUserService;
         _userPreferences = userPreferences;
         _featureFlags = featureFlags;
+        _followUps = followUps;
+        _services = services;
         ShowSalesRepSelection = _featureFlags.SalesRepresentatives;
         ShowCarShowroomIdFields = _featureFlags.CarShowroom;
         _featureFlags.FlagsChanged += (_, _) =>
@@ -177,6 +184,7 @@ public partial class CustomersViewModel : ViewModelBase
                 1, int.MaxValue, searchPredicate, q => q.OrderByDescending(c => c.CreatedAt));
 
             var filtered = ColumnFilterEngine.Apply(allItems, ColumnFilters).ToList();
+            await StampOpenFollowUpsAsync(filtered);
             MasterDataColumnFilterHelper.ApplyClientPagination(
                 filtered, Customers, CurrentPage, PageSize,
                 out var filteredTotal, out var filteredPages, out var filteredText);
@@ -189,14 +197,42 @@ public partial class CustomersViewModel : ViewModelBase
         var (items, totalCount) = await _unitOfWork.Customers.GetPagedAsync(
             CurrentPage, PageSize, searchPredicate, q => q.OrderByDescending(c => c.CreatedAt));
 
+        var pageItems = items.ToList();
+        await StampOpenFollowUpsAsync(pageItems);
+
         TotalCount = totalCount;
         TotalPages = PaginationHelper.ComputeTotalPages(totalCount, PageSize);
         PaginationText = PaginationHelper.BuildPaginationText(totalCount, CurrentPage, PageSize);
 
         Customers.Clear();
-        foreach (var c in items)
+        foreach (var c in pageItems)
             Customers.Add(c);
     }
+
+    private async Task StampOpenFollowUpsAsync(IReadOnlyList<Customer> customers)
+    {
+        if (customers.Count == 0)
+            return;
+
+        try
+        {
+            var counts = await _followUps.GetOpenCountsAsync(customers.Select(c => c.Id).ToArray());
+            foreach (var customer in customers)
+                customer.OpenFollowUpCount = counts.TryGetValue(customer.Id, out var count) ? count : 0;
+        }
+        catch
+        {
+            // عدد المتابعات إضافي؛ قائمة العملاء تبقى تعمل إذا تعذر الجلب.
+        }
+    }
+
+    [RelayCommand]
+    private Task OpenFollowUpsAsync(Customer? customer) =>
+        CustomerFollowUpNavigation.OpenAsync(_services, customer?.Id, openComposer: customer is not null);
+
+    [RelayCommand]
+    private Task OpenFollowUpLogAsync() =>
+        CustomerFollowUpNavigation.OpenAsync(_services, SelectedCustomer?.Id, openComposer: false);
 
     protected override void OnColumnFiltersChanged()
     {
@@ -606,12 +642,20 @@ public partial class CustomersViewModel : ViewModelBase
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Attachments", "Customers");
 
     [RelayCommand]
-    private async Task OpenAttachments(Customer? customer)
+    private void OpenAttachments(Customer? customer)
     {
-        if (customer is null) return;
-        AttachmentsCustomer = customer;
-        await LoadAttachmentsAsync(customer.Id);
-        IsAttachmentsDialogOpen = true;
+        if (customer is null)
+        {
+            BeautifulMessageDialog.ShowWarning("تعذر تحديد العميل لفتح الأرشيف.");
+            return;
+        }
+
+        DocumentArchiveLauncher.Show(new DocumentArchiveQuery
+        {
+            CustomerId = customer.Id,
+            IncludeLegacyCustomerAttachments = true,
+            OwnerScreen = "Customers"
+        }, $"مستندات {customer.Name}");
     }
 
     private async Task LoadAttachmentsAsync(int customerId)

@@ -75,8 +75,8 @@
                         Title="المصارف د.ع"
                         TextValue="{Binding BanksTotal}"
                         Icon="Bank"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"/>
                     <controls:AnimatedStatCard
                         Title="المصارف $"

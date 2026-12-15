@@ -98,13 +98,13 @@ public sealed class ThemeService
         SetBrush(res, "TitleBarIconAccentBrush", isDark ? "#64B5F6" : "#1565C0");
         SetBrush(res, "TitleBarIconTealBrush", isDark ? "#4DB6AC" : "#00796B");
         SetBrush(res, "TitleBarIconGreenBrush", isDark ? "#81C784" : "#2E7D32");
-        SetBrush(res, "TitleBarIconAmberBrush", isDark ? "#FFB74D" : "#EF6C00");
+        SetBrush(res, "TitleBarIconAmberBrush", isDark ? "#64B5F6" : "#1565C0");
         SetBrush(res, "TitleBarIconBadgeBlueBg", isDark ? "#1A3048" : "#E3F2FD");
         SetBrush(res, "TitleBarIconBadgeBlueFg", isDark ? "#64B5F6" : "#1565C0");
         SetBrush(res, "TitleBarIconBadgeGreenBg", isDark ? "#1B3324" : "#E8F5E9");
         SetBrush(res, "TitleBarIconBadgeGreenFg", isDark ? "#81C784" : "#2E7D32");
-        SetBrush(res, "TitleBarIconBadgeAmberBg", isDark ? "#3D2A14" : "#FFF3E0");
-        SetBrush(res, "TitleBarIconBadgeAmberFg", isDark ? "#FFB74D" : "#EF6C00");
+        SetBrush(res, "TitleBarIconBadgeAmberBg", isDark ? "#1A3048" : "#E3F2FD");
+        SetBrush(res, "TitleBarIconBadgeAmberFg", isDark ? "#64B5F6" : "#1565C0");
         SetBrush(res, "TitleBarIconBadgeTealBg", isDark ? "#1A3330" : "#E0F2F1");
         SetBrush(res, "TitleBarIconBadgeTealFg", isDark ? "#4DB6AC" : "#00796B");
         SetBrush(res, "TitleBarIconBadgeNeutralBg", isDark ? "#243056" : "#ECEFF1");
@@ -126,7 +126,7 @@ public sealed class ThemeService
         SetBrush(res, "TrialChipBackgroundBrush", isDark ? "#3A2A14" : "#FFF4E5");
         SetBrush(res, "TrialChipBorderBrush", isDark ? "#FFB74D" : "#FFB74D");
         SetBrush(res, "TrialChipForegroundBrush", isDark ? "#FFCC80" : "#E65100");
-        SetBrush(res, "TrialChipIconBrush", isDark ? "#FFB74D" : "#EF6C00");
+        SetBrush(res, "TrialChipIconBrush", isDark ? "#64B5F6" : "#1565C0");
         SetBrush(res, "TitleBarBranchBadgeBackground", isDark ? "#1A3330" : "#E0F2F1");
         SetBrush(res, "TitleBarBranchBadgeBorder", isDark ? "#2A9D8F" : "#26A69A");
         SetBrush(res, "TitleBarBranchBadgeForeground", isDark ? "#80CBC4" : "#00695C");
@@ -164,6 +164,16 @@ public sealed class ThemeService
         SetBrush(res, "BadgeOverdueForegroundBrush", isDark ? "#EF9A9A" : "#C62828");
         SetBrush(res, "BadgePendingBackgroundBrush", isDark ? DarkMutedIcon : "#F5F5F5");
         SetBrush(res, "BadgePendingForegroundBrush", isDark ? DarkTextSecondary : "#616161");
+        SetBrush(res, "TaskColumnNewBrush", isDark ? "#3D2A14" : "#FFF8E1");
+        SetBrush(res, "TaskColumnNewForegroundBrush", isDark ? "#FFB74D" : "#F9A825");
+        SetBrush(res, "TaskColumnProgressBrush", isDark ? "#163A6C" : "#E3F2FD");
+        SetBrush(res, "TaskColumnProgressForegroundBrush", isDark ? "#90CAF9" : "#1565C0");
+        SetBrush(res, "TaskColumnDoneBrush", isDark ? "#1A3328" : "#E8F5E9");
+        SetBrush(res, "TaskColumnDoneForegroundBrush", isDark ? "#81C784" : "#2E7D32");
+        SetBrush(res, "TaskColumnLateBrush", isDark ? "#3D2226" : "#FFEBEE");
+        SetBrush(res, "TaskColumnLateForegroundBrush", isDark ? "#EF9A9A" : "#C62828");
+        SetBrush(res, "TaskColumnCancelBrush", isDark ? "#243056" : "#ECEFF1");
+        SetBrush(res, "TaskColumnCancelForegroundBrush", isDark ? "#B0B8C8" : "#546E7A");
 
         // Glass / notepad paper
         SetBrush(res, "GlassCardBrush", isDark ? "#33132338" : "#EEFFFFFF");
@@ -221,6 +231,7 @@ public sealed class ThemeService
         SetBrush(res, "SearchResultHoverBrush", isDark ? DarkHover : "#E8F4FD");
         SetBrush(res, "SearchResultTitleBrush", isDark ? DarkText : "#263238");
         SetBrush(res, "SearchResultSubtitleBrush", isDark ? DarkHint : "#757575");
+        ApplyProductSuggestionBrushes(res, isDark, isGold);
 
         res["ChromeTabStripBackground"] = CreateChromeTabStripBrush(isDark);
         ApplyLiquidGlassPalette(res, isDark, isGold);
@@ -297,6 +308,36 @@ public sealed class ThemeService
         if (brush.CanFreeze)
             brush.Freeze();
         res[key] = brush;
+    }
+
+    /// <summary>ألوان بطاقة اقتراحات المواد: نفس التصميم، بدرجات مقروءة في الوضعين.</summary>
+    private static void ApplyProductSuggestionBrushes(ResourceDictionary res, bool isDark, bool isGold)
+    {
+        if (!isDark)
+        {
+            SetBrush(res, "ProductSuggestionItemBackgroundBrush", "#FAFCFE");
+            SetBrush(res, "ProductSuggestionItemBorderBrush", "#E3ECF5");
+            SetBrush(res, "ProductSuggestionItemHoverBrush", "#EEF5FF");
+            SetBrush(res, "ProductSuggestionNameBrush", "#1A237E");
+            SetBrush(res, "ProductSuggestionScientificBrush", "#607D8B");
+            SetBrush(res, "ProductSuggestionChassisBrush", "#5D4037");
+            SetBrush(res, "ProductSuggestionStockBackgroundBrush", isGold ? "#FFF8E1" : "#E3F2FD");
+            SetBrush(res, "ProductSuggestionStockForegroundBrush", "#1565C0");
+            SetBrush(res, "ProductSuggestionPriceBackgroundBrush", "#FFF8E1");
+            SetBrush(res, "ProductSuggestionPriceForegroundBrush", "#F57F17");
+            return;
+        }
+
+        SetBrush(res, "ProductSuggestionItemBackgroundBrush", "#1A2448");
+        SetBrush(res, "ProductSuggestionItemBorderBrush", DarkSearchBorder);
+        SetBrush(res, "ProductSuggestionItemHoverBrush", "#243056");
+        SetBrush(res, "ProductSuggestionNameBrush", isGold ? "#FFE082" : "#C5D0FF");
+        SetBrush(res, "ProductSuggestionScientificBrush", "#B0BEC5");
+        SetBrush(res, "ProductSuggestionChassisBrush", "#E6D3C4");
+        SetBrush(res, "ProductSuggestionStockBackgroundBrush", isGold ? "#3D2E14" : DarkHighlightLight);
+        SetBrush(res, "ProductSuggestionStockForegroundBrush", isGold ? "#FFE082" : "#90CAF9");
+        SetBrush(res, "ProductSuggestionPriceBackgroundBrush", "#3D2A14");
+        SetBrush(res, "ProductSuggestionPriceForegroundBrush", "#FFB74D");
     }
 
     /// <summary>
@@ -421,10 +462,10 @@ public sealed class ThemeService
             SetBrush(res, "TableViewIconForegroundBrush", "#80CBC4");
             SetBrush(res, "TableViewIconHoverBackgroundBrush", "#234A45");
 
-            SetBrush(res, "TablePrintIconBackgroundBrush", "#3D2E1A");
-            SetBrush(res, "TablePrintIconBorderBrush", "#FFB74D");
-            SetBrush(res, "TablePrintIconForegroundBrush", "#FFCC80");
-            SetBrush(res, "TablePrintIconHoverBackgroundBrush", "#4A3820");
+            SetBrush(res, "TablePrintIconBackgroundBrush", "#1A3048");
+            SetBrush(res, "TablePrintIconBorderBrush", "#64B5F6");
+            SetBrush(res, "TablePrintIconForegroundBrush", "#90CAF9");
+            SetBrush(res, "TablePrintIconHoverBackgroundBrush", "#254775");
 
             SetBrush(res, "TableSecondaryIconBackgroundBrush", DarkMutedIcon);
             SetBrush(res, "TableSecondaryIconBorderBrush", "#78909C");
@@ -453,10 +494,10 @@ public sealed class ThemeService
             SetBrush(res, "TableViewIconForegroundBrush", "#00695C");
             SetBrush(res, "TableViewIconHoverBackgroundBrush", "#B2DFDB");
 
-            SetBrush(res, "TablePrintIconBackgroundBrush", "#FFF3E0");
-            SetBrush(res, "TablePrintIconBorderBrush", "#FFCC80");
-            SetBrush(res, "TablePrintIconForegroundBrush", "#EF6C00");
-            SetBrush(res, "TablePrintIconHoverBackgroundBrush", "#FFE0B2");
+            SetBrush(res, "TablePrintIconBackgroundBrush", "#E3F2FD");
+            SetBrush(res, "TablePrintIconBorderBrush", "#90CAF9");
+            SetBrush(res, "TablePrintIconForegroundBrush", "#1565C0");
+            SetBrush(res, "TablePrintIconHoverBackgroundBrush", "#BBDEFB");
 
             SetBrush(res, "TableSecondaryIconBackgroundBrush", "#ECEFF1");
             SetBrush(res, "TableSecondaryIconBorderBrush", "#B0BEC5");

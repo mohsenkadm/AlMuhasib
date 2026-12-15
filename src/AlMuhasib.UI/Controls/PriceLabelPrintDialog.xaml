@@ -191,6 +191,8 @@
                                           DisplayMemberPath="DisplayText"
                                           md:HintAssist.Hint="السعر"
                                           Style="{StaticResource CompactCombo}"
+                                          Height="46.2"
+                                          MinHeight="46.2"
                                           Visibility="{Binding HasPriceOptions, Converter={StaticResource BoolVis}}"/>
                                 <Grid Height="42">
                                     <Grid.ColumnDefinitions>
@@ -345,6 +347,21 @@
                                     <ToggleButton Content="حدود الملصق" Style="{StaticResource ChoiceChip}"
                                                   IsChecked="{Binding ShowBorder}"/>
                                 </WrapPanel>
+                                <TextBlock Text="نوع الخط" FontSize="12" Margin="0,4,0,4"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <ComboBox ItemsSource="{Binding LabelFonts}"
+                                          SelectedValue="{Binding LabelFontFamily}"
+                                          SelectedValuePath="Name"
+                                          md:HintAssist.Hint="خط كتابة الملصق"
+                                          Style="{StaticResource CompactCombo}"
+                                          Height="46.2"
+                                          MinHeight="46.2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" FontFamily="{Binding Family}" FontSize="14"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Text="{Binding ProductNameFontSize, StringFormat=حجم الاسم  {0:0}}"
                                            FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 <Slider Minimum="8" Maximum="28" Value="{Binding ProductNameFontSize}" Height="22" Margin="0,0,0,4"/>

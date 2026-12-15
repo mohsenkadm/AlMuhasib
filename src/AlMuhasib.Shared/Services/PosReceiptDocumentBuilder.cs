@@ -75,6 +75,8 @@ public static class PosReceiptDocumentBuilder
         if (!string.IsNullOrWhiteSpace(model.Notes))
             doc.Blocks.Add(MetaParagraph($"ملاحظات: {model.Notes}"));
 
+        AppendSalesBarcode(doc, model, 320 * 0.6, 72 * 0.6, pageSize.Width - 80);
+
         PrintBrandingFlowDocumentHelper.AppendBrandingFooter(doc,
             systemLine: $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}");
 
@@ -281,6 +283,10 @@ public static class PosReceiptDocumentBuilder
         }
         doc.Blocks.Add(DashedLine());
 
+        var thermalWidth = Math.Max(120, pageSize.Width - (pad * 2) - 4);
+        var thermalBarHeight = sizeKey == PosReceiptPaperSizes.Mm50 ? 52 : 64;
+        AppendSalesBarcode(doc, model, thermalWidth * 0.6, thermalBarHeight * 0.6, thermalWidth);
+
         AppendThermalNotes(doc, branding?.ThermalNotes, fontSize);
 
         var footer = branding?.FooterText;
@@ -290,6 +296,23 @@ public static class PosReceiptDocumentBuilder
         AppendThermalEditionLabel(doc, fontSize);
 
         return doc;
+    }
+
+    private static void AppendSalesBarcode(
+        FlowDocument doc,
+        InvoicePrintModel model,
+        double maxWidth,
+        double barHeight,
+        double alignWidth)
+    {
+        var block = SalesInvoiceBarcodeVisual.CreateBlock(
+            model.SalesBarcode,
+            maxWidth,
+            barHeight,
+            new Thickness(0, 6, 0, 2),
+            alignWidth);
+        if (block is not null)
+            doc.Blocks.Add(block);
     }
 
     private static void AppendThermalEditionLabel(FlowDocument doc, double fontSize)

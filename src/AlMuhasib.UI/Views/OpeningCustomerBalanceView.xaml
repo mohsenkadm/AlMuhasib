@@ -48,36 +48,25 @@
         </Grid.RowDefinitions>
 
         <!-- Hero -->
-        <Border Grid.Row="0" CornerRadius="16" Margin="0,0,0,14" Padding="22,18">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#01579B" Offset="0"/>
-                    <GradientStop Color="#0277BD" Offset="0.55"/>
-                    <GradientStop Color="#29B6F6" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
+        <Border Grid.Row="0" Style="{StaticResource ModernPageHero}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="52" Height="52" CornerRadius="14" Background="#FFFFFF28"
-                        Margin="0,0,16,0" VerticalAlignment="Center">
-                    <materialDesign:PackIcon Kind="AccountCash" Width="28" Height="28" Foreground="White"
-                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border Style="{StaticResource ModernIconTile}">
+                    <materialDesign:PackIcon Kind="AccountCash" Style="{StaticResource ModernHeroIcon}"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="أرصدة العملاء الافتتاحية" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="أرصدة العملاء الافتتاحية" Style="{StaticResource ModernHeroTitle}"/>
                     <TextBlock Text="إدارة كاملة للأرصدة الآجلة — إضافة · تعديل · حذف · بحث وفلاتر"
-                               FontSize="13" Foreground="#B3E5FC" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                               Style="{StaticResource ModernHeroSubtitle}"/>
                 </StackPanel>
-                <Border Grid.Column="2" Background="#FFFFFF22" CornerRadius="10" Padding="14,8"
-                        VerticalAlignment="Center">
+                <Border Grid.Column="2" Style="{StaticResource ModernStatChip}">
                     <StackPanel>
-                        <TextBlock Text="{Binding TotalCount, StringFormat={}{0:N0}}" FontSize="18" FontWeight="Bold"
-                                   Foreground="White" HorizontalAlignment="Center"/>
-                        <TextBlock Text="رصيد مسجّل" FontSize="11" Foreground="#E1F5FE" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding TotalCount, StringFormat={}{0:N0}}" Style="{StaticResource ModernStatValue}"/>
+                        <TextBlock Text="رصيد مسجّل" Style="{StaticResource ModernStatCaption}"/>
                     </StackPanel>
                 </Border>
             </Grid>

@@ -71,8 +71,8 @@
                         Title="هامش %"
                         TextValue="{Binding GrossMarginPercent}"
                         Icon="ChartLine"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"
                         ShowDetailButton="True" DetailCommand="{Binding ShowAmountDetailsCommand}" DetailCommandParameter="margin"/>
                 </UniformGrid>

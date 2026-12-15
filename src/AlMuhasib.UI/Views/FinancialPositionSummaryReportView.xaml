@@ -68,8 +68,8 @@
                         Title="رأس المال العامل"
                         TextValue="{Binding NetWorkingCapital}"
                         Icon="SwapHorizontal"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"/>
                 </UniformGrid>
 

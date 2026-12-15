@@ -46,33 +46,19 @@
             <StackPanel>
 
                 <!-- HEADER -->
-                <Border CornerRadius="14" Margin="0,0,0,16" Padding="24,18">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#0D47A1" Offset="0"/>
-                            <GradientStop Color="#1565C0" Offset="0.55"/>
-                            <GradientStop Color="#1E88E5" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <Border Style="{StaticResource ModernPageHero}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="52" Height="52" CornerRadius="12"
-                                Background="#FFFFFF22" Margin="0,0,16,0"
-                                VerticalAlignment="Center">
-                            <materialDesign:PackIcon Kind="PackageVariantClosed"
-                                                     Width="28" Height="28"
-                                                     Foreground="White"
-                                                     HorizontalAlignment="Center"
-                                                     VerticalAlignment="Center" />
+                        <Border Style="{StaticResource ModernIconTile}">
+                            <materialDesign:PackIcon Kind="PackageVariantClosed" Style="{StaticResource ModernHeroIcon}"/>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="الأرصدة الافتتاحية للمنتجات"
-                                       FontSize="22" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="الأرصدة الافتتاحية للمنتجات" Style="{StaticResource ModernHeroTitle}"/>
                             <TextBlock Text="كميات فقط — الموجود يُحدَّث، والجديد يُنشأ تلقائياً من الاستيراد · الباركود اختياري"
-                                       FontSize="13" Foreground="#BBDEFB" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                       Style="{StaticResource ModernHeroSubtitle}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -103,7 +89,7 @@
                                     materialDesign:ButtonAssist.CornerRadius="10"
                                     ToolTip="قالب Excel: اسم · باركود اختياري · كمية">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="FileExcel" Width="18" Height="18" VerticalAlignment="Center" Foreground="#1565C0"/>
+                                    <materialDesign:PackIcon Kind="FileExcel" Width="18" Height="18" VerticalAlignment="Center" Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                     <TextBlock Text="تنزيل قالب" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
@@ -256,6 +242,7 @@
                           VirtualizingPanel.VirtualizationMode="Recycling"
                           MinHeight="200"
                           b:InvoiceDataGridBehavior.Enable="True"
+                          b:InvoiceDataGridBehavior.QuantityEnterMovesDown="True"
                           b:InvoiceDataGridBehavior.AddRowCommand="{Binding AddRowCommand}">
 
                     <DataGrid.Columns>
@@ -297,7 +284,7 @@
                                              Style="{StaticResource NumericCellTextBox}"
                                              FontSize="14"
                                              FontWeight="Bold"
-                                             Foreground="#1565C0"/>
+                                             Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

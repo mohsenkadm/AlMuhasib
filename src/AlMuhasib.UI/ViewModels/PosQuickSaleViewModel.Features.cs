@@ -124,7 +124,8 @@ public partial class PosQuickSaleViewModel
     private async Task AddOrIncrementProductAsync(Product product)
     {
         var price = ResolveSuggestedPrice(product.Id);
-        int? pricingTypeId = _defaultPricingTypeByProduct.TryGetValue(product.Id, out var tid) ? tid : null;
+        int? pricingTypeId = SelectedBulkPricingType?.Id
+                             ?? (_defaultPricingTypeByProduct.TryGetValue(product.Id, out var tid) ? tid : null);
         if (price <= 0)
         {
             NotifyPosValidationWarning($"لا يوجد سعر سابق لـ «{product.Name}» — أدخل السعر من السلة");
@@ -148,6 +149,7 @@ public partial class PosQuickSaleViewModel
         }
 
         var line = PosCartLine.FromProduct(product, price, 1m, pricingTypeId, ShowProductDiscount);
+        StampLineCurrency(line);
         ApplyTemplateLabelsToLine(line);
         await EnrichLineFeatureDataAsync(line);
         CartLines.Add(line);
@@ -207,6 +209,7 @@ public partial class PosQuickSaleViewModel
                 product, price, qty, pricingTypeId, ShowProductDiscount,
                 sizeId, sizeName, chosenColor?.Id, chosenColor?.ColorName);
 
+            StampLineCurrency(line);
             ApplyTemplateLabelsToLine(line);
             await EnrichLineFeatureDataAsync(line);
             CartLines.Add(line);

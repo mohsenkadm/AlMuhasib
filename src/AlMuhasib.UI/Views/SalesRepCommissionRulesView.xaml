@@ -39,8 +39,7 @@
                 <TextBlock Text="قواعد عمولة المندوبين" FontSize="16" FontWeight="Bold"
                            Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
                 <StackPanel Orientation="Horizontal">
-                    <Button Command="{Binding OpenAddDialogCommand}" Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,0" IsEnabled="{Binding CanAdd}">
+                    <Button Command="{Binding OpenAddDialogCommand}" Style="{StaticResource ToolbarAddButton}" Margin="0,0,8,0" IsEnabled="{Binding CanAdd}">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="Percent" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="إضافة قاعدة"/>
@@ -98,7 +97,7 @@
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="120"
                                             behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="CustomerName"/>
                                             <DataGridTextColumn Header="رقم العميل" Binding="{Binding CustomerFileNumber}" Width="90"/>
-                        <DataGridCheckBoxColumn Header="فعال" Binding="{Binding IsActive}" Width="70"
+                        <DataGridCheckBoxColumn Header="فعال" Binding="{Binding IsActive, Mode=OneWay}" IsReadOnly="True" Width="70"
                                                behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="IsActive"/>
                         <DataGridTemplateColumn Header="الإجراءات" Width="110" MinWidth="110"
                                                 behaviors:DataGridColumnFilterBehavior.IsFilterable="False">

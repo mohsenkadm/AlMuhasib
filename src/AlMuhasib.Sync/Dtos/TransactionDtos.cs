@@ -93,6 +93,9 @@ public sealed class VoucherSyncDto : SyncDtoBase
     public string? Notes { get; set; }
     /// <summary>عملة الذمة المسدّدة عند الدفع بعملة مختلفة — تُرمَّز أيضاً في Notes.</summary>
     public AccountingCurrency? SettlementCurrency { get; set; }
+    public decimal? SettlementAmount { get; set; }
+    public decimal? AppliedAmount { get; set; }
+    public string? AllocationJson { get; set; }
 }
 
 public sealed class ExpenseSyncDto : SyncDtoBase

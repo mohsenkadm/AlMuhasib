@@ -68,8 +68,8 @@
                         Title="رصيد ختامي"
                         TextValue="{Binding ClosingBalance}"
                         Icon="Calculator"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"/>
                 </UniformGrid>
 

@@ -113,9 +113,23 @@ public class AppDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<CustomerAttachment> CustomerAttachments => Set<CustomerAttachment>();
     public DbSet<VoucherAttachment> VoucherAttachments => Set<VoucherAttachment>();
+    public DbSet<ArchivedDocument> ArchivedDocuments => Set<ArchivedDocument>();
+    public DbSet<DocumentArchiveSettings> DocumentArchiveSettings => Set<DocumentArchiveSettings>();
     public DbSet<PrintBrandingSettings> PrintBrandingSettings => Set<PrintBrandingSettings>();
     public DbSet<UserTask> UserTasks => Set<UserTask>();
+    public DbSet<UserTaskAssignee> UserTaskAssignees => Set<UserTaskAssignee>();
+    public DbSet<UserTaskActivity> UserTaskActivities => Set<UserTaskActivity>();
+    public DbSet<UserTaskAttachment> UserTaskAttachments => Set<UserTaskAttachment>();
+    public DbSet<UserTaskNotice> UserTaskNotices => Set<UserTaskNotice>();
     public DbSet<UserNote> UserNotes => Set<UserNote>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMember> ChatMembers => Set<ChatMember>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<ChatAttachment> ChatAttachments => Set<ChatAttachment>();
+    public DbSet<ChatReceipt> ChatReceipts => Set<ChatReceipt>();
+    public DbSet<ChatPresence> ChatPresences => Set<ChatPresence>();
+    public DbSet<ChatSignal> ChatSignals => Set<ChatSignal>();
+    public DbSet<CustomerFollowUp> CustomerFollowUps => Set<CustomerFollowUp>();
     public DbSet<SyncState> SyncStates => Set<SyncState>();
     public DbSet<CloudSyncSettings> CloudSyncSettings => Set<CloudSyncSettings>();
     public DbSet<WarehouseTransfer> WarehouseTransfers => Set<WarehouseTransfer>();
@@ -130,6 +144,7 @@ public class AppDbContext : DbContext
     public DbSet<PricingType> PricingTypes => Set<PricingType>();
     public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
     public DbSet<BusinessSettings> BusinessSettings => Set<BusinessSettings>();
+    public DbSet<SharedFeatureSettings> SharedFeatureSettings => Set<SharedFeatureSettings>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<EntityCustomFieldSettings> EntityCustomFieldSettings => Set<EntityCustomFieldSettings>();
     public DbSet<PackagingType> PackagingTypes => Set<PackagingType>();
@@ -278,26 +293,29 @@ public class AppDbContext : DbContext
         var auditEntries = new List<AuditEntry>();
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
-            // Don't audit AuditLog itself or Permission
+            // Don't audit AuditLog itself or Permission.
+            // Chat rows are private and frequent; they must not enter the accounting audit log.
             if (entry.Entity is AuditLog || entry.Entity is Permission)
                 continue;
 
             if (IsApplyingSyncPull)
                 continue;
 
+            var skipAudit = entry.Entity is IInternalChatEntity;
+
             switch (entry.State)
             {
                 case EntityState.Added:
                     entry.Entity.CreatedAt = DateTime.UtcNow;
                     entry.Entity.CreatedBy = currentUser;
-                    if (userId.HasValue)
+                    if (!skipAudit && userId.HasValue)
                         auditEntries.Add(new AuditEntry(entry, AuditAction.Add, userId.Value, branchId));
                     break;
 
                 case EntityState.Modified:
                     entry.Entity.UpdatedAt = DateTime.UtcNow;
                     entry.Entity.UpdatedBy = currentUser;
-                    if (userId.HasValue)
+                    if (!skipAudit && userId.HasValue)
                     {
                         var isDeletedProp = entry.Property(nameof(BaseEntity.IsDeleted));
                         var becameDeleted = isDeletedProp.IsModified
@@ -312,7 +330,7 @@ public class AppDbContext : DbContext
                     break;
 
                 case EntityState.Deleted:
-                    if (userId.HasValue)
+                    if (!skipAudit && userId.HasValue)
                         auditEntries.Add(new AuditEntry(entry, AuditAction.Delete, userId.Value, branchId));
                     break;
             }
@@ -439,7 +457,8 @@ public class AppDbContext : DbContext
                 OldValues = oldValues,
                 NewValues = newValues,
                 Timestamp = DateTime.UtcNow,
-                CreatedBy = "System"
+                CreatedBy = "System",
+                RowVersion = [1]
             };
         }
     }

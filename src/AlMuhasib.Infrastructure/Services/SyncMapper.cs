@@ -72,6 +72,7 @@ internal static class SyncMapper
         var pricingTypes = await db.PricingTypes.IgnoreQueryFilters().ToListAsync(ct);
         var productPrices = await db.ProductPrices.IgnoreQueryFilters().ToListAsync(ct);
         var businessSettings = await db.BusinessSettings.IgnoreQueryFilters().ToListAsync(ct);
+        var sharedFeatureSettings = await db.SharedFeatureSettings.IgnoreQueryFilters().ToListAsync(ct);
         var exchangeRates = await db.ExchangeRates.IgnoreQueryFilters().ToListAsync(ct);
         var warehouses = await db.Warehouses.IgnoreQueryFilters().ToListAsync(ct);
         var customers = await db.Customers.IgnoreQueryFilters().ToListAsync(ct);
@@ -176,6 +177,7 @@ internal static class SyncMapper
                 .Select(p => MapProductSafe(p, catMap, productVisibleBranchSyncIds)).Where(p => p is not null).Cast<ProductSyncDto>().ToList(),
             PricingTypes = pricingTypes.Where(t => ShouldSync(t) || referencedPricingTypeIds.Contains(t.Id)).Select(MapPricingType).ToList(),
             BusinessSettings = businessSettings.Where(ShouldSync).Select(MapBusinessSettings).ToList(),
+            SharedFeatureSettings = sharedFeatureSettings.Where(ShouldSync).Select(MapSharedFeatureSettings).ToList(),
             ExchangeRates = exchangeRates.Where(ShouldSync).Select(MapExchangeRate).ToList(),
             Warehouses = warehouses.Where(w => ShouldSync(w) || referencedWarehouseIds.Contains(w.Id)).Select(MapWarehouse).ToList(),
             Customers = customers.Where(c => ShouldSync(c) || referencedCustomerIds.Contains(c.Id)).Select(MapCustomer).ToList(),
@@ -289,6 +291,7 @@ internal static class SyncMapper
         var prBySync = await db.Products.IgnoreQueryFilters().ToDictionaryAsync(p => p.SyncId, p => p.Id, ct);
         await UpsertProductPricesAsync(db, data.ProductPrices, prBySync, pricingTypeBySync, ct);
         await UpsertBusinessSettingsAsync(db, data.BusinessSettings, ct);
+        await UpsertSharedFeatureSettingsAsync(db, data.SharedFeatureSettings, ct);
         await UpsertExchangeRatesAsync(db, data.ExchangeRates, ct);
         var whBySync = await UpsertWarehousesAsync(db, data.Warehouses, ct);
         var custBySync = await UpsertCustomersAsync(db, data.Customers, ct);
@@ -465,6 +468,16 @@ internal static class SyncMapper
         d.MultiCurrencyEnabled = s.MultiCurrencyEnabled;
         return d;
     }
+
+    private static SharedFeatureSettingsSyncDto MapSharedFeatureSettings(SharedFeatureSettings s)
+    {
+        var d = new SharedFeatureSettingsSyncDto();
+        CopyBase(s, d);
+        d.SettingsJson = s.SettingsJson;
+        d.Revision = s.Revision;
+        d.LastModifiedMachine = s.LastModifiedMachine;
+        return d;
+    }
     private static ExchangeRateSyncDto MapExchangeRate(ExchangeRate r)
     {
         var d = new ExchangeRateSyncDto();
@@ -599,7 +612,7 @@ internal static class SyncMapper
         d.ReconciledBy = v.ReconciledBy;
         d.Date = v.Date;
         d.Notes = v.Notes;
-        d.SettlementCurrency = CustomerBalanceHelper.GetFxSettlementCurrency(v.Notes);
+        CopySettlement(d, v);
         return d;
     }
     private static VoucherSyncDto? MapVoucherSafe(Voucher v, Dictionary<int, Guid> cust, Dictionary<int, Guid> sup, Dictionary<int, Guid> inv, Dictionary<int, Guid> cb, Dictionary<int, Guid> bank, Dictionary<int, Guid>? invoices = null, Dictionary<int, Guid>? installments = null)
@@ -619,8 +632,17 @@ internal static class SyncMapper
         d.ReconciledAt = v.ReconciledAt;
         d.ReconciledBy = v.ReconciledBy;
         d.Date = v.Date; d.Notes = v.Notes;
-        d.SettlementCurrency = CustomerBalanceHelper.GetFxSettlementCurrency(v.Notes);
+        CopySettlement(d, v);
         return d;
+    }
+
+    private static void CopySettlement(VoucherSyncDto dto, Voucher voucher)
+    {
+        dto.SettlementCurrency = voucher.SettlementCurrency
+            ?? CustomerBalanceHelper.GetFxSettlementCurrency(voucher.Notes);
+        dto.SettlementAmount = voucher.SettlementAmount;
+        dto.AppliedAmount = voucher.AppliedAmount;
+        dto.AllocationJson = voucher.AllocationJson;
     }
     private static CurrencyExchangeSyncDto MapCurrencyExchange(CurrencyExchange x, Dictionary<int, Guid> cb)
     {
@@ -940,6 +962,37 @@ internal static class SyncMapper
         await db.SaveChangesAsync(ct);
     }
 
+    private static async Task UpsertSharedFeatureSettingsAsync(AppDbContext db, List<SharedFeatureSettingsSyncDto> items, CancellationToken ct)
+    {
+        foreach (var dto in items)
+        {
+            var entity = await FindBySyncIdAsync(db.SharedFeatureSettings, dto.SyncId, ct)
+                ?? await db.SharedFeatureSettings.IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(s => s.Id == SharedFeatureSettings.SingletonId, ct);
+
+            if (entity is null)
+            {
+                entity = new SharedFeatureSettings { Id = SharedFeatureSettings.SingletonId };
+                db.SharedFeatureSettings.Add(entity);
+            }
+            else
+            {
+                // Last-write-wins by Revision (then UpdatedAt via ShouldRejectIncoming).
+                if (entity.Revision > dto.Revision)
+                    continue;
+                if (entity.Revision == dto.Revision && ShouldRejectIncoming(entity, dto))
+                    continue;
+            }
+
+            ApplyBase(entity, dto);
+            entity.Id = SharedFeatureSettings.SingletonId;
+            entity.SettingsJson = string.IsNullOrWhiteSpace(dto.SettingsJson) ? "{}" : dto.SettingsJson;
+            entity.Revision = dto.Revision;
+            entity.LastModifiedMachine = dto.LastModifiedMachine;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     private static async Task UpsertExchangeRatesAsync(AppDbContext db, List<ExchangeRateSyncDto> items, CancellationToken ct)
     {
         foreach (var dto in items)
@@ -1202,6 +1255,10 @@ internal static class SyncMapper
             entity.ReconciledAt = dto.ReconciledAt;
             entity.ReconciledBy = dto.ReconciledBy;
             entity.Date = dto.Date;
+            entity.SettlementCurrency = dto.SettlementCurrency;
+            entity.SettlementAmount = dto.SettlementAmount;
+            entity.AppliedAmount = dto.AppliedAmount;
+            entity.AllocationJson = dto.AllocationJson;
             entity.Notes = dto.SettlementCurrency is { } settle
                 ? CustomerBalanceHelper.MarkFxSettlement(dto.Notes, settle)
                 : dto.Notes;

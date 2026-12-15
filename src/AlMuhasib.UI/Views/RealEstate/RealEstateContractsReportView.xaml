@@ -37,7 +37,7 @@
                 <controls:AnimatedStatCard Title="المحصّل" TextValue="{Binding TotalReceivedText}"
                                             Icon="CashCheck" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C" ValueForeground="#00695C"/>
                 <controls:AnimatedStatCard Title="المتبقي" TextValue="{Binding TotalRemainingText}"
-                                            Icon="CashClock" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                                            Icon="CashClock" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                 <controls:AnimatedStatCard Title="غير مسددة" TextValue="{Binding UnpaidCountText}"
                                             Icon="AlertCircleOutline" IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828"/>
             </UniformGrid>

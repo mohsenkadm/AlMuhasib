@@ -46,12 +46,11 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <converters:HexToBrushConverter x:Key="HexBrush"/>
         <converters:InverseBooleanConverter x:Key="InverseBool"/>
         <converters:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis"/>
     </UserControl.Resources>
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,20,24,24">
                 <TextBlock Text="تقرير المنتجات" FontSize="24" FontWeight="Bold"/>
                 <TextBlock Text="{Binding CurrencyNote}" TextWrapping="Wrap" Margin="0,6,0,2"
@@ -82,12 +81,18 @@
                                   Width="140" Margin="0,0,10,8"/>
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FilledTextBox}"
                                  materialDesign:HintAssist.Hint="اسم أو باركود أو رمز" Width="180" Margin="0,0,10,8"/>
-                        <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Command="{Binding LoadDataCommand}" Margin="0,0,8,8"/>
-                        <Button Content="إعادة تعيين" Style="{StaticResource FlatButton}" Command="{Binding ResetFiltersCommand}" Margin="0,0,8,8"/>
-                        <Button Content="Excel" Style="{StaticResource FlatButton}" Command="{Binding ExportToExcelCommand}" Margin="0,0,8,8"/>
-                        <Button Content="Excel كامل" Style="{StaticResource FlatButton}" Command="{Binding ExportFullToExcelCommand}" Margin="0,0,8,8"/>
-                        <Button Content="PDF" Style="{StaticResource FlatButton}" Command="{Binding ExportToPdfCommand}" Margin="0,0,8,8"/>
-                        <Button Content="طباعة" Style="{StaticResource FlatButton}" Command="{Binding PrintCommand}" Margin="0,0,8,8"/>
+                        <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0"
+                                Command="{Binding LoadDataCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
+                        <Button Content="إعادة تعيين" Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                Command="{Binding ResetFiltersCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
+                        <Button Content="Excel" Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                Command="{Binding ExportToExcelCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
+                        <Button Content="Excel كامل" Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                Command="{Binding ExportFullToExcelCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
+                        <Button Content="PDF" Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                Command="{Binding ExportToPdfCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
+                        <Button Content="طباعة" Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                Command="{Binding PrintCommand}" Margin="0,0,8,8" VerticalAlignment="Center"/>
                     </WrapPanel>
                 </Border>
 
@@ -115,7 +120,7 @@
                                                   IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0"
                                                   AccentBrush="#1565C0" Hint="مرجح على صافي المبيعات"/>
                     <controls:AnalyticsMetricCard Title="قيمة المرتجعات" TextValue="{Binding ReturnsText}" Icon="KeyboardReturn"
-                                                  IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00"
+                                                  IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00"
                                                   AccentBrush="#EF6C00" ComparisonValue="{Binding ReturnChange}" ComparisonLabel="{Binding ComparisonLabel}"
                                                   Hint="مرتجعات المبيعات فقط"/>
                     <controls:AnalyticsMetricCard Title="قيمة المخزون الحالي" TextValue="{Binding StockValueText}" Icon="Warehouse"
@@ -123,7 +128,7 @@
                                                   ValueForeground="{DynamicResource TextPrimaryBrush}" AccentBrush="#607D8B"
                                                   Hint="الرصيد الحالي × متوسط التكلفة"/>
                     <controls:AnalyticsMetricCard Title="الأكثر مبيعاً" TextValue="{Binding TopSellerText}" Icon="StarCircle" ValueFontSize="16"
-                                                  IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00"
+                                                  IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                   ValueForeground="{DynamicResource TextPrimaryBrush}" AccentBrush="#EF6C00"
                                                   Hint="حسب صافي المبيعات"/>
                     <controls:AnalyticsMetricCard Title="منتجات راكدة" TextValue="{Binding StagnantText}" Icon="PackageVariantClosed"
@@ -269,11 +274,11 @@
                         <DataTemplate>
                             <Border Margin="8" CornerRadius="18" Padding="0"
                                     Background="{DynamicResource CardBrush}"
-                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderBrush="{DynamicResource SubtleBorderBrush}"
                                     BorderThickness="1">
                                 <Grid MinHeight="210">
                                     <Border Width="5" HorizontalAlignment="Right" CornerRadius="0,18,18,0"
-                                            Background="{Binding Accent, Converter={StaticResource HexBrush}}"/>
+                                            behaviors:ThemeBrushKey.BackgroundKey="{Binding AccentBrushKey}"/>
                                     <StackPanel Margin="16,14,22,14">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -281,11 +286,11 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <Border Width="40" Height="40" CornerRadius="14"
-                                                    Background="{Binding AccentSoft, Converter={StaticResource HexBrush}}"
+                                                    behaviors:ThemeBrushKey.BackgroundKey="{Binding AccentSoftBrushKey}"
                                                     VerticalAlignment="Center">
                                                 <materialDesign:PackIcon Kind="{Binding Icon}" Width="20" Height="20"
                                                                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                         Foreground="{Binding Accent, Converter={StaticResource HexBrush}}"/>
+                                                                         behaviors:ThemeBrushKey.ForegroundKey="{Binding AccentBrushKey}"/>
                                             </Border>
                                             <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
                                                        Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
@@ -301,21 +306,21 @@
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
                                                         <Border Width="26" Height="26" CornerRadius="13"
-                                                                Background="{Binding DataContext.AccentSoft, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HexBrush}}"
+                                                                behaviors:ThemeBrushKey.BackgroundKey="{Binding DataContext.AccentSoftBrushKey, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                 Visibility="{Binding Rank, Converter={StaticResource NullToCollapsedConverter}}">
                                                             <TextBlock Text="{Binding Rank}" FontSize="11" FontWeight="Bold"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                       Foreground="{Binding DataContext.Accent, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HexBrush}}"/>
+                                                                       behaviors:ThemeBrushKey.ForegroundKey="{Binding DataContext.AccentBrushKey, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                                         </Border>
                                                         <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0,8,0"
                                                                    VerticalAlignment="Center" TextWrapping="Wrap"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                         <Border Grid.Column="2" CornerRadius="10" Padding="8,3"
                                                                 VerticalAlignment="Center"
-                                                                Background="{Binding DataContext.AccentSoft, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HexBrush}}"
+                                                                behaviors:ThemeBrushKey.BackgroundKey="{Binding DataContext.AccentSoftBrushKey, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                 Visibility="{Binding HasValue, Converter={StaticResource BoolToVis}}">
                                                             <TextBlock Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"
-                                                                       Foreground="{Binding DataContext.Accent, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HexBrush}}"/>
+                                                                       behaviors:ThemeBrushKey.ForegroundKey="{Binding DataContext.AccentBrushKey, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                                         </Border>
                                                     </Grid>
                                                 </DataTemplate>
@@ -332,12 +337,14 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="480"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="12,10,12,6">
-                            <Button x:Name="ColumnsButton" DockPanel.Dock="Left" Content="الأعمدة" Style="{StaticResource FlatButton}" Click="ColumnsButton_Click"/>
+                            <Button x:Name="ColumnsButton" DockPanel.Dock="Left" Content="الأعمدة"
+                                    Style="{StaticResource OutlinedButton}" Height="36" Padding="12,0"
+                                    Click="ColumnsButton_Click"/>
                             <TextBlock Text="{Binding TableTotals}" VerticalAlignment="Center" Margin="12,0,0,0"
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </DockPanel>
@@ -350,6 +357,11 @@
                         <DataGrid x:Name="AnalyticsGrid" Grid.Row="1" ItemsSource="{Binding Rows}"
                                   Style="{StaticResource ModernDataGrid}" IsReadOnly="True" AutoGenerateColumns="False"
                                   CanUserSortColumns="True" FrozenColumnCount="1" RowHeight="48"
+                                  EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                  ScrollViewer.CanContentScroll="False"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  PreviewMouseWheel="AnalyticsGrid_PreviewMouseWheel"
                                   behaviors:DataGridColumnFilterBehavior.IsEnabled="True"
                                   behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen="{Binding IsColumnFilterPanelOpen, Mode=TwoWay}"
                                   behaviors:DataGridColumnFilterBehavior.FilterChangedCommand="{Binding ApplyColumnFiltersCommand}">

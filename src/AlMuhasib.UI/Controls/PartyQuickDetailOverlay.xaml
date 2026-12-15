@@ -137,9 +137,9 @@
                                 </Border>
                             </WrapPanel>
 
-                            <Border Background="{DynamicResource NotepadPaperBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,0,14">
+                            <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,0,14">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="History" Foreground="#F57C00" Width="22" Height="22" VerticalAlignment="Center"/>
+                                    <materialDesign:PackIcon Kind="History" Foreground="{DynamicResource DashboardKpiBlueBrush}" Width="22" Height="22" VerticalAlignment="Center"/>
                                     <StackPanel Margin="10,0,0,0">
                                         <TextBlock Text="آخر تعامل" FontSize="11" Foreground="#EF6C00"/>
                                         <TextBlock Text="{Binding LastDealText}" FontWeight="SemiBold" Foreground="#E65100" TextWrapping="Wrap"/>

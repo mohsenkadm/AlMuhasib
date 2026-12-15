@@ -2,333 +2,608 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
              xmlns:models="clr-namespace:AlMuhasib.UI.Models"
              xmlns:vm="clr-namespace:AlMuhasib.UI.ViewModels"
-             xmlns:enums="clr-namespace:AlMuhasib.Core.Enums;assembly=AlMuhasib.Core"
-             Width="420"
-             MaxHeight="560">
-
+             IsVisibleChanged="TasksPanel_IsVisibleChanged">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
-        <Style x:Key="TaskCard" TargetType="Border">
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+        <Style x:Key="TaskDragCard" TargetType="Border">
+            <Setter Property="Padding" Value="10,8"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
             <Setter Property="RenderTransform">
                 <Setter.Value>
-                    <TranslateTransform X="0"/>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
                 </Setter.Value>
             </Setter>
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TaskCard_PreviewMouseLeftButtonDown"/>
+            <EventSetter Event="PreviewMouseMove" Handler="TaskCard_PreviewMouseMove"/>
+            <EventSetter Event="MouseLeftButtonUp" Handler="TaskCard_MouseLeftButtonUp"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F5F9FF"/>
+                    <Setter Property="Background" Value="{DynamicResource FlyoutCardHoverBrush}"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource HighlightBorderBrush}"/>
                 </Trigger>
                 <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                    <Setter Property="Opacity" Value="0.72"/>
+                    <Setter Property="Opacity" Value="0.78"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding JustMoved}" Value="True">
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.35" To="1" Duration="0:0:0.28"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 From="0.94" To="1" Duration="0:0:0.32">
+                                    <DoubleAnimation.EasingFunction>
+                                        <BackEase EasingMode="EaseOut" Amplitude="0.45"/>
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 From="0.94" To="1" Duration="0:0:0.32"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <DataTemplate x:Key="TaskCardTemplate" DataType="{x:Type models:UserTaskItem}">
+            <Border Style="{StaticResource TaskDragCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <Border Grid.Column="1" CornerRadius="8" Padding="6,2" Margin="6,0,0,0"
+                                Background="{Binding PriorityBackground}">
+                            <TextBlock Text="{Binding PriorityLabel}" FontSize="10" FontWeight="Bold"
+                                       Foreground="{Binding PriorityColor}"/>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding AssigneesDisplay}" FontSize="11.5" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding ScheduleDisplay}" FontSize="11" Margin="0,3,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding LinkLabel}" FontSize="11" Margin="0,3,0,0"
+                               Foreground="{DynamicResource TaskColumnProgressForegroundBrush}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasLink}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="5"
+                                     Foreground="{DynamicResource TaskColumnDoneForegroundBrush}"
+                                     Background="{DynamicResource SubtleBorderBrush}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ProgressText}" FontSize="10.5" Margin="6,0,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Border CornerRadius="6" Padding="6,2" Background="{Binding StatusBackground}">
+                            <TextBlock Text="{Binding StatusLabel}" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusColor}"/>
+                        </Border>
+                        <Border CornerRadius="6" Padding="6,2" Margin="4,0,0,0" Background="{DynamicResource TaskColumnLateBrush}"
+                                Visibility="{Binding IsOverdue, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="متأخرة" FontSize="10" FontWeight="Bold"
+                                       Foreground="{DynamicResource TaskColumnLateForegroundBrush}"/>
+                        </Border>
+                        <Button Command="{Binding DataContext.CompleteTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                Margin="4,0,0,0" ToolTip="إكمال أو إعادة فتح">
+                            <materialDesign:PackIcon Kind="Check" Width="16" Height="16"/>
+                        </Button>
+                        <Button Command="{Binding DataContext.OpenTaskEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="فتح">
+                            <materialDesign:PackIcon Kind="PencilOutline" Width="15" Height="15"/>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="KanbanList" TargetType="ItemsControl">
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer Focusable="False" CanContentScroll="True"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Background="Transparent">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="KanbanColumn" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Margin" Value="4,0"/>
+        </Style>
     </UserControl.Resources>
 
-    <Border Background="{DynamicResource CardBrush}"
-            CornerRadius="16"
-            BorderBrush="{DynamicResource SubtleBorderBrush}"
-            BorderThickness="1"
-            RenderTransformOrigin="0.5,0">
+    <Border x:Name="TasksChrome" Background="{DynamicResource CardBrush}" CornerRadius="18"
+            BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.22" Color="#1565C0"/>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0A1136"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <Border Grid.Row="0" CornerRadius="16,16,0,0" Padding="16,14">
+            <Border Grid.Row="0" CornerRadius="18,18,0,0" Padding="18,14">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#1565C0" Offset="0"/>
-                        <GradientStop Color="#42A5F5" Offset="1"/>
+                        <GradientStop Color="#0D47A1" Offset="0"/>
+                        <GradientStop Color="#1976D2" Offset="1"/>
                     </LinearGradientBrush>
                 </Border.Background>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+                    <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="ClipboardCheckOutline" Width="22" Height="22"
-                                                     Foreground="White" VerticalAlignment="Center"/>
-                            <TextBlock Text="مهامي" FontSize="17" FontWeight="Bold"
-                                       Foreground="White" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <materialDesign:PackIcon Kind="ClipboardCheckOutline" Width="22" Height="22" Foreground="White" VerticalAlignment="Center"/>
+                            <TextBlock Text="المهام والتكليف" FontSize="18" FontWeight="Bold" Foreground="White" Margin="8,0,0,0"/>
+                            <Border Background="#33FFFFFF" CornerRadius="10" Padding="8,3" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Foreground="White" FontSize="11.5">
+                                    <Run Text="للمتابعة: "/>
+                                    <Run Text="{Binding PendingTaskCount, Mode=OneWay}" FontWeight="Bold"/>
+                                </TextBlock>
+                            </Border>
+                            <Border Background="#33FFFFFF" CornerRadius="10" Padding="8,3" Margin="6,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Foreground="White" FontSize="11.5">
+                                    <Run Text="متوسط الإنجاز "/>
+                                    <Run Text="{Binding AverageProgressText, Mode=OneWay}" FontWeight="Bold"/>
+                                </TextBlock>
+                            </Border>
                         </StackPanel>
-                        <TextBlock Text="مهامك المُسندة إليك — أضف مهمة جديدة من الأسفل"
-                                   FontSize="11.5" Foreground="#E3F2FD" Margin="30,3,0,0"/>
+                        <TextBlock Margin="30,4,0,0" FontSize="12" Foreground="#E3F2FD"
+                                   Text="مشتركة بين كل الحاسبات على قاعدة البيانات. اسحب البطاقة لتغيير حالتها."/>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="#33FFFFFF" CornerRadius="10"
-                            Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <TextBlock FontSize="11.5" Foreground="White">
-                            <Run Text="معلّقة: "/>
-                            <Run Text="{Binding PendingTaskCount}" FontWeight="Bold"/>
-                        </TextBlock>
-                    </Border>
-                    <Button Grid.Column="2"
-                            Command="{Binding CloseTasksPanelCommand}"
-                            Style="{StaticResource PanelCloseButton}"
-                            Foreground="White" Background="#33FFFFFF"/>
+                    <Button Grid.Column="1" Command="{Binding CloseTasksPanelCommand}"
+                            Style="{StaticResource PanelCloseButton}" Foreground="White" Background="#33FFFFFF"
+                            VerticalAlignment="Top"/>
                 </Grid>
             </Border>
 
-            <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3"
-                         Visibility="{Binding IsTasksLoading, Converter={StaticResource BoolVis}}"/>
+            <UniformGrid Grid.Row="1" Columns="4" Margin="16,14,16,0">
+                <Border x:Name="StatNew" Margin="0,0,8,0" Padding="14,12" CornerRadius="14"
+                        Background="{DynamicResource TaskColumnNewBrush}">
+                    <StackPanel>
+                        <TextBlock Text="جديدة" FontSize="12" Foreground="{DynamicResource TaskColumnNewForegroundBrush}"/>
+                        <TextBlock Text="{Binding NewTaskCount}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource TaskColumnNewForegroundBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="StatRun" Margin="4,0" Padding="14,12" CornerRadius="14"
+                        Background="{DynamicResource TaskColumnProgressBrush}">
+                    <StackPanel>
+                        <TextBlock Text="قيد التنفيذ" FontSize="12" Foreground="{DynamicResource TaskColumnProgressForegroundBrush}"/>
+                        <TextBlock Text="{Binding InProgressTaskCount}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource TaskColumnProgressForegroundBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="StatDone" Margin="4,0" Padding="14,12" CornerRadius="14"
+                        Background="{DynamicResource TaskColumnDoneBrush}">
+                    <StackPanel>
+                        <TextBlock Text="مكتملة" FontSize="12" Foreground="{DynamicResource TaskColumnDoneForegroundBrush}"/>
+                        <TextBlock Text="{Binding CompletedTaskCount}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource TaskColumnDoneForegroundBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="StatLate" Margin="8,0,0,0" Padding="14,12" CornerRadius="14"
+                        Background="{DynamicResource TaskColumnLateBrush}">
+                    <StackPanel>
+                        <TextBlock Text="متأخرة" FontSize="12" Foreground="{DynamicResource TaskColumnLateForegroundBrush}"/>
+                        <TextBlock Text="{Binding OverdueTaskCount}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource TaskColumnLateForegroundBrush}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
 
-            <!-- Tasks list first -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="14,10,14,8">
+            <Border Grid.Row="2" Padding="16,10,16,0"
+                    Visibility="{Binding ShowTaskToolbar, Converter={StaticResource BoolVis}}">
                 <StackPanel>
-                    <WrapPanel Margin="0,0,0,10">
-                        <Button Command="{Binding SetTaskFilterCommand}" CommandParameter="{x:Static vm:TaskFilterMode.All}"
-                                Style="{StaticResource TaskFilterChip}" Content="الكل" Margin="0,0,6,6"/>
-                        <Button Command="{Binding SetTaskFilterCommand}" CommandParameter="{x:Static vm:TaskFilterMode.Pending}"
-                                Style="{StaticResource TaskFilterChip}" Content="قيد الانتظار" Margin="0,0,6,6"/>
-                        <Button Command="{Binding SetTaskFilterCommand}" CommandParameter="{x:Static vm:TaskFilterMode.InProgress}"
-                                Style="{StaticResource TaskFilterChip}" Content="قيد التنفيذ" Margin="0,0,6,6"/>
-                        <Button Command="{Binding SetTaskFilterCommand}" CommandParameter="{x:Static vm:TaskFilterMode.Completed}"
-                                Style="{StaticResource TaskFilterChip}" Content="مكتملة" Margin="0,0,6,6"/>
-                    </WrapPanel>
-
-                    <ItemsControl ItemsSource="{Binding FilteredTasks}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type models:UserTaskItem}">
-                                <Border Style="{StaticResource TaskCard}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0"
-                                                Command="{Binding DataContext.ToggleTaskStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                Style="{StaticResource IconButton}"
-                                                Width="34" Height="34" Margin="0,0,6,0"
-                                                ToolTip="تبديل الحالة">
-                                            <materialDesign:PackIcon Width="22" Height="22" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <materialDesign:PackIcon.Style>
-                                                    <Style TargetType="materialDesign:PackIcon">
-                                                        <Setter Property="Kind" Value="CheckboxBlankCircleOutline"/>
-                                                        <Setter Property="Foreground" Value="{DynamicResource HintForegroundBrush}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                <Setter Property="Kind" Value="CheckboxMarkedCircle"/>
-                                                                <Setter Property="Foreground" Value="#43A047"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </materialDesign:PackIcon.Style>
-                                            </materialDesign:PackIcon>
-                                        </Button>
-                                        <StackPanel Grid.Column="1">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Title}"
-                                                           FontWeight="SemiBold" FontSize="13"
-                                                           TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                    <Setter Property="TextDecorations" Value="Strikethrough"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource HintForegroundBrush}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <Border Grid.Column="1" CornerRadius="8" Padding="8,3" Margin="6,0,0,0"
-                                                        Background="{Binding StatusBackground}">
-                                                    <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" FontWeight="Bold"
-                                                               Foreground="{Binding StatusColor}"/>
-                                                </Border>
-                                            </Grid>
-                                            <TextBlock Text="{Binding Details}" FontSize="12" Margin="0,4,0,0"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       TextWrapping="Wrap">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Details}" Value="{x:Null}">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Details}" Value="">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                <materialDesign:PackIcon Kind="CalendarOutline" Width="14" Height="14"
-                                                                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding DueDateDisplay}" FontSize="11"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,0" VerticalAlignment="Center"/>
-                                                <Border Background="{DynamicResource DashboardKpiRedLightBrush}" CornerRadius="6" Padding="6,2" Margin="8,0,0,0"
-                                                        Visibility="{Binding IsOverdue, Converter={StaticResource BoolVis}}">
-                                                    <TextBlock Text="متأخرة" FontSize="10" FontWeight="Bold" Foreground="#C62828"/>
-                                                </Border>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
-                                                        Visibility="{Binding IsAssignedByOther, Converter={StaticResource BoolVis}}">
-                                                <materialDesign:PackIcon Kind="AccountArrowRight" Width="13" Height="13"
-                                                                         Foreground="#7E57C2" VerticalAlignment="Center"/>
-                                                <TextBlock FontSize="10.5" Foreground="#7E57C2" Margin="4,0,0,0" VerticalAlignment="Center">
-                                                    <Run Text="أسندها: "/>
-                                                    <Run Text="{Binding AssignedByDisplayName}" FontWeight="SemiBold"/>
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </StackPanel>
-                                        <Button Grid.Column="2"
-                                                Command="{Binding DataContext.DeleteTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                Style="{StaticResource IconButton}"
-                                                Width="32" Height="32" Opacity="0.6"
-                                                ToolTip="حذف">
-                                            <materialDesign:PackIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="#E53935"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="12"
-                            Padding="24,20" Margin="0,8,0,0"
-                            Visibility="{Binding HasFilteredTasks, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <materialDesign:PackIcon Kind="ClipboardTextOutline" Width="40" Height="40"
-                                                     Foreground="{DynamicResource HintForegroundBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="لا توجد مهام حالياً"
-                                       FontSize="13" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" Margin="0,10,0,0"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- Add task button / form -->
-            <Border Grid.Row="3"
-                    Background="{DynamicResource BackgroundBrush}"
-                    BorderBrush="{DynamicResource SubtleBorderBrush}"
-                    BorderThickness="0,1,0,0"
-                    Padding="14,10">
-                <StackPanel>
-                    <Button Command="{Binding ShowTaskAddFormCommand}"
-                            Style="{StaticResource PrimaryButton}"
-                            Padding="12,8" HorizontalAlignment="Stretch"
-                            Visibility="{Binding IsTaskAddFormOpen, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <materialDesign:PackIcon Kind="PlusCircleOutline" Width="18" Height="18" VerticalAlignment="Center"/>
-                            <TextBlock Text="إضافة مهمة" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <StackPanel Visibility="{Binding IsTaskAddFormOpen, Converter={StaticResource BoolVis}}">
-                        <TextBox Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}"
-                                 materialDesign:HintAssist.Hint="عنوان المهمة *"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                 Margin="0,0,0,8"/>
-                        <TextBox Text="{Binding NewTaskDetails, UpdateSourceTrigger=PropertyChanged}"
-                                 materialDesign:HintAssist.Hint="التفاصيل (اختياري)"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                 AcceptsReturn="True" TextWrapping="Wrap"
-                                 MinHeight="52" MaxHeight="80"
-                                 VerticalScrollBarVisibility="Auto"
-                                 Margin="0,0,0,8"/>
-                        <ComboBox ItemsSource="{Binding TaskAssignees}"
-                                  SelectedItem="{Binding SelectedTaskAssignee}"
-                                  DisplayMemberPath="DisplayName"
-                                  materialDesign:HintAssist.Hint="إسناد إلى"
-                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                                  Margin="0,0,0,8"/>
-                        <Grid Margin="0,0,0,8">
+                    <Border CornerRadius="16" Padding="12,10" Margin="0,0,0,10"
+                            Background="{DynamicResource BackgroundBrush}"
+                            BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
+                        <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="168"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="148"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="280"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <DatePicker Grid.Column="0"
-                                        SelectedDate="{Binding NewTaskDueDate}"
-                                        materialDesign:HintAssist.Hint="تاريخ الاستحقاق"
-                                        Style="{StaticResource MaterialDesignOutlinedDatePicker}"/>
-                            <ComboBox Grid.Column="2"
-                                      SelectedItem="{Binding NewTaskStatus}"
-                                      materialDesign:HintAssist.Hint="الحالة"
-                                      Style="{StaticResource MaterialDesignOutlinedComboBox}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Converter={StaticResource UserTaskStatusLabelConverter}}"/>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                                <enums:UserTaskStatus>Pending</enums:UserTaskStatus>
-                                <enums:UserTaskStatus>InProgress</enums:UserTaskStatus>
-                                <enums:UserTaskStatus>Completed</enums:UserTaskStatus>
-                            </ComboBox>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0"
-                                    Command="{Binding CancelTaskAddFormCommand}"
-                                    Style="{StaticResource OutlinedButton}"
-                                    Padding="10,8">
-                                <TextBlock Text="إلغاء"/>
-                            </Button>
-                            <Button Grid.Column="2"
-                                    Command="{Binding AddTaskCommand}"
-                                    Style="{StaticResource PrimaryButton}"
-                                    Padding="10,8">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <materialDesign:PackIcon Kind="Check" Width="18" Height="18" VerticalAlignment="Center"/>
-                                    <TextBlock Text="حفظ المهمة" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="0" Text="{Binding TaskSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     materialDesign:HintAssist.Hint="بحث في العنوان أو الموظف أو الربط"
+                                     Style="{StaticResource FilledTextBox}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="2" ItemsSource="{Binding TaskFilterAssignees}"
+                                      SelectedItem="{Binding SelectedTaskFilterAssignee}" DisplayMemberPath="DisplayName"
+                                      materialDesign:HintAssist.Hint="الموظف"
+                                      Style="{StaticResource FilledComboBox}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="4" ItemsSource="{Binding TaskPriorityFilters}"
+                                      SelectedItem="{Binding SelectedPriorityFilter}" DisplayMemberPath="Label"
+                                      materialDesign:HintAssist.Hint="الأولوية"
+                                      Style="{StaticResource FilledComboBox}" VerticalAlignment="Center"/>
+                            <controls:DateRangePicker Grid.Column="6"
+                                                      DateFrom="{Binding FilterTaskFrom, Mode=TwoWay}"
+                                                      DateTo="{Binding FilterTaskTo, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"/>
+                            <Button Grid.Column="7" Command="{Binding ClearTaskFiltersCommand}" Margin="10,0,0,0"
+                                    Style="{StaticResource OutlinedButton}" Padding="12,8" VerticalAlignment="Center"
+                                    ToolTip="مسح الفلاتر">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FilterOffOutline" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="مسح" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </Grid>
-                    </StackPanel>
+                    </Border>
+                    <DockPanel LastChildFill="False" Margin="0,0,0,2">
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <RadioButton Content="الكل" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=All}"/>
+                            <RadioButton Content="جديدة" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Pending}"/>
+                            <RadioButton Content="قيد التنفيذ" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=InProgress}"/>
+                            <RadioButton Content="متأخرة" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Overdue}"/>
+                            <RadioButton Content="مكتملة" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Completed}"/>
+                            <RadioButton Content="ملغاة" GroupName="TaskStatusFilter" Style="{StaticResource TaskFilterChip}"
+                                         IsChecked="{Binding SelectedTaskFilter, Mode=TwoWay, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Cancelled}"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Button Command="{Binding OpenNewTaskEditorCommand}" Style="{StaticResource PrimaryButton}" Padding="12,0" Margin="0,0,8,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="PlusCircleOutline" Width="18" Height="18" VerticalAlignment="Center"/>
+                                    <TextBlock Text="مهمة جديدة" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding ShowTaskKanbanViewCommand}" Style="{StaticResource OutlinedButton}" Padding="10,6" Margin="0,0,6,0" ToolTip="لوحة">
+                                <materialDesign:PackIcon Kind="ViewDashboard" Width="18" Height="18"/>
+                            </Button>
+                            <Button Command="{Binding ShowTaskListViewCommand}" Style="{StaticResource OutlinedButton}" Padding="10,6" Margin="0,0,6,0" ToolTip="قائمة">
+                                <materialDesign:PackIcon Kind="FormatListBulleted" Width="18" Height="18"/>
+                            </Button>
+                            <Button Command="{Binding RefreshTasksCommand}" Style="{StaticResource OutlinedButton}" Padding="10,6" ToolTip="تحديث">
+                                <materialDesign:PackIcon Kind="Refresh" Width="18" Height="18"/>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="4" BorderBrush="{DynamicResource SubtleBorderBrush}"
-                    BorderThickness="0,1,0,0" Padding="12,10" CornerRadius="0,0,16,16"
-                    Background="{DynamicResource BackgroundBrush}">
-                <Button Command="{Binding RefreshTasksCommand}"
-                        Style="{StaticResource OutlinedButton}"
-                        HorizontalAlignment="Stretch" Padding="10,8">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <materialDesign:PackIcon Kind="Refresh" Width="18" Height="18" VerticalAlignment="Center"/>
-                        <TextBlock Text="تحديث المهام" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            <Grid Grid.Row="3" Margin="12,8,12,12">
+                <Grid Visibility="{Binding ShowTaskKanban, Converter={StaticResource BoolVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource KanbanColumn}" Tag="Pending" AllowDrop="True"
+                            DragOver="Column_DragOver" DragLeave="Column_DragLeave" Drop="Column_Drop">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource TaskColumnNewBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ColumnNewCount}" FontWeight="Bold"
+                                               Foreground="{DynamicResource TaskColumnNewForegroundBrush}"/>
+                                    <TextBlock Text="جديدة" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TaskColumnNewForegroundBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Style="{StaticResource KanbanList}" ItemsSource="{Binding KanbanNew}"
+                                          ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource KanbanColumn}" Tag="InProgress" AllowDrop="True"
+                            DragOver="Column_DragOver" DragLeave="Column_DragLeave" Drop="Column_Drop">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource TaskColumnProgressBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ColumnProgressCount}" FontWeight="Bold"
+                                               Foreground="{DynamicResource TaskColumnProgressForegroundBrush}"/>
+                                    <TextBlock Text="قيد التنفيذ" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TaskColumnProgressForegroundBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Style="{StaticResource KanbanList}" ItemsSource="{Binding KanbanInProgress}"
+                                          ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource KanbanColumn}" Tag="Overdue" AllowDrop="True"
+                            DragOver="Column_DragOver" DragLeave="Column_DragLeave" Drop="Column_Drop">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource TaskColumnLateBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ColumnOverdueCount}" FontWeight="Bold"
+                                               Foreground="{DynamicResource TaskColumnLateForegroundBrush}"/>
+                                    <TextBlock Text="متأخرة" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TaskColumnLateForegroundBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Style="{StaticResource KanbanList}" ItemsSource="{Binding KanbanOverdue}"
+                                          ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="3" Style="{StaticResource KanbanColumn}" Tag="Completed" AllowDrop="True"
+                            DragOver="Column_DragOver" DragLeave="Column_DragLeave" Drop="Column_Drop">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource TaskColumnDoneBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ColumnDoneCount}" FontWeight="Bold"
+                                               Foreground="{DynamicResource TaskColumnDoneForegroundBrush}"/>
+                                    <TextBlock Text="مكتملة" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TaskColumnDoneForegroundBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Style="{StaticResource KanbanList}" ItemsSource="{Binding KanbanCompleted}"
+                                          ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="4" Style="{StaticResource KanbanColumn}" Tag="Cancelled" AllowDrop="True"
+                            DragOver="Column_DragOver" DragLeave="Column_DragLeave" Drop="Column_Drop">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource TaskColumnCancelBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ColumnCancelledCount}" FontWeight="Bold"
+                                               Foreground="{DynamicResource TaskColumnCancelForegroundBrush}"/>
+                                    <TextBlock Text="ملغاة" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TaskColumnCancelForegroundBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl Style="{StaticResource KanbanList}" ItemsSource="{Binding KanbanCancelled}"
+                                          ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding ShowTaskList, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding FilteredTasks}" ItemTemplate="{StaticResource TaskCardTemplate}"/>
+                        <TextBlock Text="لا توجد مهام مطابقة" HorizontalAlignment="Center" Margin="0,24"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Visibility="{Binding HasFilteredTasks, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                     </StackPanel>
-                </Button>
-            </Border>
+                </ScrollViewer>
+
+                <Border Background="{DynamicResource CardBrush}" CornerRadius="14"
+                        Visibility="{Binding IsTaskEditorOpen, Converter={StaticResource BoolVis}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="4,0,4,8">
+                            <Button DockPanel.Dock="Left" Command="{Binding CloseTaskEditorCommand}"
+                                    Style="{StaticResource OutlinedButton}" Padding="10,6" Margin="0,0,8,0" Content="رجوع"/>
+                            <TextBlock Text="{Binding TaskEditorTitle}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <Button DockPanel.Dock="Right" Command="{Binding DeleteEditingTaskCommand}"
+                                    Visibility="{Binding IsEditingExistingTask, Converter={StaticResource BoolVis}}"
+                                    Style="{StaticResource OutlinedButton}" Padding="10,6" Margin="8,0,0,0"
+                                    Content="حذف"/>
+                        </DockPanel>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.2*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="يمكنك تحديث الحالة والإنجاز والتعليق والمرفقات. تعديل العنوان والتكليف لصاحب التكليف أو المدير."
+                                               TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Visibility="{Binding ShowLimitedTaskEdit, Converter={StaticResource BoolVis}}"/>
+                                    <TextBox Text="{Binding EditTaskTitle, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding CanEditTaskDefinition}"
+                                             materialDesign:HintAssist.Hint="عنوان المهمة *"
+                                             Style="{StaticResource MaterialDesignOutlinedTextBox}" Margin="0,0,0,8"/>
+                                    <TextBox Text="{Binding EditTaskDetails, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding CanEditTaskDefinition}"
+                                             materialDesign:HintAssist.Hint="الوصف"
+                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="120"
+                                             VerticalScrollBarVisibility="Auto" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox ItemsSource="{Binding TaskPriorityChoices}" SelectedItem="{Binding SelectedEditPriority}"
+                                                  DisplayMemberPath="Label" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                  materialDesign:HintAssist.Hint="الأولوية"
+                                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                                        <ComboBox Grid.Column="2" ItemsSource="{Binding TaskStatusChoices}"
+                                                  SelectedItem="{Binding SelectedEditStatus}" DisplayMemberPath="Label"
+                                                  materialDesign:HintAssist.Hint="الحالة"
+                                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <DatePicker SelectedDate="{Binding EditTaskStart}" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                    materialDesign:HintAssist.Hint="تاريخ البداية"
+                                                    Style="{StaticResource MaterialDesignOutlinedDatePicker}"/>
+                                        <DatePicker Grid.Column="2" SelectedDate="{Binding EditTaskDue}" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                    materialDesign:HintAssist.Hint="موعد الإنجاز"
+                                                    Style="{StaticResource MaterialDesignOutlinedDatePicker}"/>
+                                    </Grid>
+                                    <TextBlock Text="نسبة الإنجاز" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <DockPanel Margin="0,4,0,8">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding EditTaskProgress, StringFormat={}{0:0}%}" Width="48" VerticalAlignment="Center"/>
+                                        <Slider Minimum="0" Maximum="100" Value="{Binding EditTaskProgress}" IsSnapToTickEnabled="True" TickFrequency="5"/>
+                                    </DockPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox ItemsSource="{Binding TaskRecurrenceChoices}" SelectedItem="{Binding SelectedEditRecurrence}"
+                                                  DisplayMemberPath="Label" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                  materialDesign:HintAssist.Hint="التكرار"
+                                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                                        <ComboBox Grid.Column="2" ItemsSource="{Binding ReminderLeadOptions}"
+                                                  SelectedItem="{Binding EditReminderLeadDays}" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                  materialDesign:HintAssist.Hint="تذكير قبل الموعد (أيام)"
+                                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                                    </Grid>
+                                    <TextBlock Text="المكلَّفون" FontWeight="SemiBold" Margin="0,4,0,4"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                                        <ItemsControl ItemsSource="{Binding TaskAssignees}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type models:TaskAssigneeItem}">
+                                                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsSelected}"
+                                                              Margin="0,2" IsEnabled="{Binding DataContext.CanEditTaskDefinition, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <ComboBox ItemsSource="{Binding TaskLinkChoices}" SelectedItem="{Binding SelectedEditLink}"
+                                              DisplayMemberPath="Label" IsEnabled="{Binding CanEditTaskDefinition}"
+                                              materialDesign:HintAssist.Hint="ربط المهمة"
+                                              Style="{StaticResource MaterialDesignOutlinedComboBox}" Margin="0,0,0,8"/>
+                                    <StackPanel Visibility="{Binding ShowTaskLinkSearch, Converter={StaticResource BoolVis}}">
+                                        <TextBox Text="{Binding EditLinkSearch, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditTaskDefinition}"
+                                                 materialDesign:HintAssist.Hint="ابحث عن زبون أو مورد أو رقم فاتورة"
+                                                 Style="{StaticResource MaterialDesignOutlinedTextBox}" Margin="0,0,0,8"/>
+                                        <ComboBox ItemsSource="{Binding LinkOptions}" SelectedItem="{Binding SelectedLinkOption}"
+                                                  DisplayMemberPath="Label" IsEnabled="{Binding CanEditTaskDefinition}"
+                                                  materialDesign:HintAssist.Hint="السجل المرتبط"
+                                                  Style="{StaticResource MaterialDesignOutlinedComboBox}" Margin="0,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBox Text="{Binding EditOperationReference, UpdateSourceTrigger=PropertyChanged}"
+                                             Visibility="{Binding ShowTaskOperationField, Converter={StaticResource BoolVis}}"
+                                             IsEnabled="{Binding CanEditTaskDefinition}"
+                                             materialDesign:HintAssist.Hint="وصف العملية: جرد الرف، تسديد مستحقات..."
+                                             Style="{StaticResource MaterialDesignOutlinedTextBox}" Margin="0,0,0,8"/>
+                                    <Button Command="{Binding SaveTaskEditorCommand}" Style="{StaticResource PrimaryButton}"
+                                            Padding="12,8" HorizontalAlignment="Stretch" IsEnabled="{Binding IsTaskEditorBusy, Converter={StaticResource InverseBooleanConverter}}">
+                                        <TextBlock Text="حفظ المهمة"/>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="السجل الزمني" FontWeight="Bold" Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <ItemsControl ItemsSource="{Binding TaskTimeline}" Margin="0,0,0,8">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type models:TaskTimelineRow}">
+                                                <Border Padding="8" Margin="0,0,0,6" CornerRadius="10"
+                                                        Background="{DynamicResource BackgroundBrush}"
+                                                        BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding KindLabel}" FontWeight="Bold" FontSize="11"
+                                                                       Foreground="{DynamicResource TaskColumnProgressForegroundBrush}"/>
+                                                            <TextBlock Text="{Binding TimeDisplay}" FontSize="10.5" HorizontalAlignment="Left"
+                                                                       Foreground="{DynamicResource HintForegroundBrush}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding ActorName}" FontSize="11" Margin="0,2,0,0"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBox Text="{Binding EditComment, UpdateSourceTrigger=PropertyChanged}"
+                                             materialDesign:HintAssist.Hint="تعليق أو ملاحظة"
+                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             AcceptsReturn="True" MinHeight="52" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <Button Command="{Binding AddTaskCommentCommand}" Style="{StaticResource OutlinedButton}"
+                                            Padding="10,6" HorizontalAlignment="Stretch" Margin="0,0,0,12" Content="إضافة تعليق"/>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="المرفقات" FontWeight="Bold" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <Button DockPanel.Dock="Left" Command="{Binding AddTaskAttachmentCommand}"
+                                                Style="{StaticResource OutlinedButton}" Padding="8,4" HorizontalAlignment="Left" Content="إرفاق"/>
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding TaskAttachments}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type models:TaskAttachmentRow}">
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <Button DockPanel.Dock="Left" Content="فتح" Padding="8,2" Margin="0,0,4,0"
+                                                            Style="{StaticResource OutlinedButton}"
+                                                            Command="{Binding DataContext.OpenTaskAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button DockPanel.Dock="Left" Content="حذف" Padding="8,2" Margin="0,0,6,0"
+                                                            Style="{StaticResource OutlinedButton}"
+                                                            Command="{Binding DataContext.RemoveTaskAttachmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}">
+                                                        <Run Text="{Binding FileName, Mode=OneWay}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding SizeDisplay, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

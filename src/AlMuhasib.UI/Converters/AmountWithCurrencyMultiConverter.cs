@@ -26,6 +26,9 @@ public sealed class AmountWithCurrencyMultiConverter : IMultiValueConverter
         if (showMulti && values.Length > 1 && values[1] != DependencyProperty.UnsetValue)
             currency = AccountingCurrencyHelper.ResolveOrDefault(values[1]);
 
+        if (string.Equals(parameter as string, "number", StringComparison.Ordinal))
+            return AccountingCurrencyHelper.FormatNumber(amount, currency);
+
         return AccountingCurrencyHelper.Format(amount, currency);
     }
 

@@ -25,7 +25,7 @@
         <StackPanel>
             <DockPanel Margin="0,0,0,16">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button Content="عقد جديد" Command="{Binding OpenNewContractCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                    <Button Content="عقد جديد" Command="{Binding OpenNewContractCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                     <Button Content="العقود" Command="{Binding OpenContractsCommand}" Style="{StaticResource OutlinedButton}" Margin="0,0,8,0"/>
                     <Button Content="المدينون" Command="{Binding OpenDebtsCommand}" Style="{StaticResource OutlinedButton}" Margin="0,0,8,0"/>
                     <Button Content="تحديث" Command="{Binding LoadDataCommand}" Style="{StaticResource FlatButton}"/>
@@ -40,7 +40,7 @@
                 <controls:AnimatedStatCard Title="عقود الشهر" TextValue="{Binding MonthContractsText}"
                                             Icon="CalendarMonth" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
                 <controls:AnimatedStatCard Title="غير مسددة" TextValue="{Binding UnpaidContractsText}"
-                                            Icon="CashClock" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                                            Icon="CashClock" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                 <controls:AnimatedStatCard Title="ديون متأخرة" TextValue="{Binding OverdueDebtsText}"
                                             Icon="AlertCircle" IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828"/>
             </UniformGrid>

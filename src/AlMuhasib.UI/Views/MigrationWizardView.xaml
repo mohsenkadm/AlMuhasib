@@ -472,7 +472,7 @@
                                          Style="{StaticResource WizardAmountFieldN0}" Margin="0,0,6,0"
                                          Visibility="{Binding ShowUsdFields, Converter={StaticResource BoolVis}}"/>
                                 <Button Grid.Column="4" Command="{Binding AddBranchCommand}" Style="{StaticResource PrimaryButton}"
-                                        md:ButtonAssist.CornerRadius="8" Padding="14,8" Content="إضافة فرع"/>
+                                        md:ButtonAssist.CornerRadius="8" Padding="14,0" Content="إضافة فرع" VerticalContentAlignment="Center" Height="44" MinHeight="44"/>
                             </Grid>
 
                             <TextBlock Text="{Binding CapitalTotalInIqdDisplay}"

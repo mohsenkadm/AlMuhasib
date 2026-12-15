@@ -628,8 +628,12 @@ public sealed class CloudMobileWriteService : ICloudMobileWriteService
                 throw new ArgumentException("يجب تحديد العميل");
         }
 
+        var enteredFxRate = request.FxRate;
+        var enteredSettlement = request.SettlementCurrency;
         var (voucherCurrency, voucherFxRate) = await CloudMultiCurrencyFeatureGate.ApplyForWriteAsync(
             _db, tenantId, request.Currency, request.FxRate, "سند موبايل", ct);
+        voucherFxRate = AccountingCurrencyRules.KeepSettlementFxRate(
+            voucherCurrency, enteredSettlement, voucherFxRate, enteredFxRate);
         request.Currency = voucherCurrency;
         request.FxRate = voucherFxRate;
 
@@ -670,6 +674,8 @@ public sealed class CloudMobileWriteService : ICloudMobileWriteService
             BankAccountSyncId = request.BankAccountSyncId,
             Date = request.Date == default ? DateTime.UtcNow : request.Date,
             Notes = request.Notes,
+            SettlementCurrency = request.SettlementCurrency
+                ?? CustomerBalanceHelper.GetFxSettlementCurrency(request.Notes),
             CreatedAt = now,
             CreatedBy = username
         };
@@ -1218,19 +1224,19 @@ public sealed class CloudMobileWriteService : ICloudMobileWriteService
             case VoucherType.Receipt:
                 cashBox.Balance += voucher.Amount;
                 if (voucher.CustomerId.HasValue)
-                    await ApplyDebtReceiptToCreditInvoicesAsync(tenantId, voucher, username, ct);
+                    await ApplyPartySettlementAsync(tenantId, voucher, username, ct);
                 break;
             case VoucherType.DebtReceipt:
                 cashBox.Balance += voucher.Amount;
                 if (voucher.CustomerId.HasValue)
-                    await ApplyDebtReceiptToCreditInvoicesAsync(tenantId, voucher, username, ct);
+                    await ApplyPartySettlementAsync(tenantId, voucher, username, ct);
                 break;
             case VoucherType.Payment:
                 if (cashBox.Balance < voucher.Amount)
                     throw new ArgumentException($"رصيد الصندوق ({cashBox.Balance:N0}) غير كافٍ");
                 cashBox.Balance -= voucher.Amount;
-                if (voucher.SupplierId.HasValue)
-                    await ApplyPaymentToPurchaseInvoicesAsync(tenantId, voucher, username, ct);
+                if (voucher.SupplierId.HasValue || voucher.CustomerId.HasValue)
+                    await ApplyPartySettlementAsync(tenantId, voucher, username, ct);
                 break;
             case VoucherType.BankReceipt:
             {
@@ -1276,77 +1282,154 @@ public sealed class CloudMobileWriteService : ICloudMobileWriteService
         await _db.SaveChangesAsync(ct);
     }
 
-    private async Task ApplyDebtReceiptToCreditInvoicesAsync(
+    private async Task ApplyPartySettlementAsync(
         int tenantId, CloudVoucher voucher, string username, CancellationToken ct)
     {
-        if (CustomerBalanceHelper.IsDebtReceiptApplied(voucher.Notes) || !voucher.CustomerId.HasValue)
+        if (voucher.AppliedAmount.HasValue || CustomerBalanceHelper.IsDebtReceiptApplied(voucher.Notes))
             return;
 
-        var creditInvoices = await _db.Invoices
-            .Where(i => i.TenantId == tenantId &&
-                        i.CustomerId == voucher.CustomerId.Value &&
-                        (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment) &&
-                        i.PaymentMethod == PaymentMethod.Credit &&
-                        i.Currency == voucher.Currency &&
-                        i.RemainingAmount > 0)
-            .OrderBy(i => i.Date)
-            .ThenBy(i => i.Id)
-            .ToListAsync(ct);
+        var settlementCurrency = voucher.SettlementCurrency
+            ?? CustomerBalanceHelper.GetFxSettlementCurrency(voucher.Notes)
+            ?? voucher.Currency;
 
-        var snapshot = creditInvoices
-            .Select(i => (i.Id, i.Date, i.NetAmount, i.PaidAmount, i.RemainingAmount, i.Currency))
-            .ToList();
-        var updates = CustomerBalanceHelper.AllocateToCreditInvoices(snapshot, voucher.Amount, voucher.Currency);
-        foreach (var u in updates)
+        var invoices = new List<SettlementOpenDocument>();
+        var installments = new List<SettlementOpenDocument>();
+
+        if (voucher.VoucherType is VoucherType.Receipt or VoucherType.DebtReceipt && voucher.CustomerId.HasValue)
         {
-            var inv = creditInvoices.First(i => i.Id == u.Id);
-            inv.PaidAmount = u.PaidAmount;
-            inv.RemainingAmount = u.RemainingAmount;
-            inv.IsCreditPaid = u.IsCreditPaid;
-            inv.UpdatedAt = DateTime.UtcNow;
-            inv.UpdatedBy = username;
+            if (voucher.InstallmentId.HasValue)
+            {
+                var installment = await _db.Installments
+                    .Include(i => i.InstallmentPlan).ThenInclude(p => p.Invoice)
+                    .FirstOrDefaultAsync(i => i.TenantId == tenantId && i.Id == voucher.InstallmentId, ct);
+                if (installment is not null)
+                {
+                    installments.Add(new SettlementOpenDocument
+                    {
+                        Id = installment.Id,
+                        Date = installment.DueDate,
+                        NetAmount = installment.Amount,
+                        PaidAmount = installment.PaidAmount,
+                        RemainingAmount = installment.RemainingAmount,
+                        Currency = installment.InstallmentPlan?.Invoice?.Currency ?? voucher.Currency
+                    });
+                }
+            }
+            else if (voucher.InvoiceId.HasValue)
+            {
+                var invoice = await _db.Invoices.FirstOrDefaultAsync(
+                    i => i.TenantId == tenantId && i.Id == voucher.InvoiceId, ct);
+                if (invoice is not null)
+                    invoices.Add(ToCloudInvoiceDocument(invoice));
+            }
+            else
+            {
+                var creditInvoices = await _db.Invoices
+                    .Where(i => i.TenantId == tenantId &&
+                                i.CustomerId == voucher.CustomerId &&
+                                (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment) &&
+                                i.PaymentMethod == PaymentMethod.Credit &&
+                                i.RemainingAmount > 0)
+                    .OrderBy(i => i.Date).ThenBy(i => i.Id)
+                    .ToListAsync(ct);
+                invoices.AddRange(creditInvoices.Select(ToCloudInvoiceDocument));
+
+                var openInstallments = await _db.Installments
+                    .Include(i => i.InstallmentPlan).ThenInclude(p => p.Invoice)
+                    .Where(i => i.TenantId == tenantId &&
+                                i.InstallmentPlan.CustomerId == voucher.CustomerId &&
+                                i.RemainingAmount > 0)
+                    .OrderBy(i => i.DueDate).ThenBy(i => i.Id)
+                    .ToListAsync(ct);
+                installments.AddRange(openInstallments.Select(i => new SettlementOpenDocument
+                {
+                    Id = i.Id,
+                    Date = i.DueDate,
+                    NetAmount = i.Amount,
+                    PaidAmount = i.PaidAmount,
+                    RemainingAmount = i.RemainingAmount,
+                    Currency = i.InstallmentPlan?.Invoice?.Currency ?? AccountingCurrency.IQD
+                }));
+            }
+        }
+        else if (voucher.VoucherType == VoucherType.Payment && voucher.SupplierId.HasValue)
+        {
+            var purchases = await _db.Invoices
+                .Where(i => i.TenantId == tenantId &&
+                            i.SupplierId == voucher.SupplierId &&
+                            i.InvoiceType == InvoiceType.Purchase &&
+                            i.PaymentMethod == PaymentMethod.Credit &&
+                            i.RemainingAmount > 0 &&
+                            (voucher.InvoiceId == null || i.Id == voucher.InvoiceId))
+                .OrderBy(i => i.Date).ThenBy(i => i.Id)
+                .ToListAsync(ct);
+            invoices.AddRange(purchases.Select(ToCloudInvoiceDocument));
         }
 
-        voucher.Notes = CustomerBalanceHelper.MarkDebtReceiptApplied(voucher.Notes);
+        var plan = VoucherSettlementMath.Build(new VoucherSettlementRequest
+        {
+            VoucherType = voucher.VoucherType,
+            CashCurrency = voucher.Currency,
+            CashAmount = voucher.Amount,
+            FxRate = voucher.FxRate,
+            SettlementCurrency = settlementCurrency,
+            HasCustomer = voucher.CustomerId.HasValue,
+            HasSupplier = voucher.SupplierId.HasValue,
+            LinkedInvoiceId = voucher.InvoiceId,
+            LinkedInstallmentId = voucher.InstallmentId,
+            Invoices = invoices,
+            Installments = installments
+        });
+
+        if (!plan.PersistBreakdown)
+            return;
+
+        foreach (var slice in plan.Slices)
+        {
+            if (slice.Kind == VoucherAllocationTargetKind.Invoice)
+            {
+                var invoice = await _db.Invoices.FirstAsync(i => i.TenantId == tenantId && i.Id == slice.TargetId, ct);
+                var pay = Math.Min(slice.Amount, Math.Max(0, invoice.RemainingAmount));
+                invoice.PaidAmount += pay;
+                invoice.RemainingAmount = Math.Max(0, invoice.NetAmount - invoice.PaidAmount);
+                invoice.IsCreditPaid = invoice.RemainingAmount <= 0;
+                invoice.UpdatedAt = DateTime.UtcNow;
+                invoice.UpdatedBy = username;
+            }
+            else
+            {
+                var installment = await _db.Installments.FirstAsync(i => i.TenantId == tenantId && i.Id == slice.TargetId, ct);
+                var pay = Math.Min(slice.Amount, Math.Max(0, installment.RemainingAmount));
+                installment.PaidAmount += pay;
+                installment.RemainingAmount = installment.Amount - installment.PaidAmount;
+                installment.CashBoxId = voucher.CashBoxId;
+                installment.PaymentDate = voucher.Date;
+                installment.UpdatedAt = DateTime.UtcNow;
+                installment.UpdatedBy = username;
+                installment.Status = installment.RemainingAmount <= 0
+                    ? InstallmentStatus.Paid
+                    : InstallmentStatus.PartiallyPaid;
+            }
+        }
+
+        voucher.SettlementCurrency = plan.SettlementCurrency;
+        voucher.SettlementAmount = plan.SettlementAmount;
+        voucher.AppliedAmount = plan.AppliedAmount;
+        voucher.AllocationJson = VoucherSettlementMath.SerializeSlices(plan.Slices);
+        voucher.Notes = VoucherSettlementMath.StampNotes(voucher.Notes, plan, voucher.Currency);
         voucher.UpdatedAt = DateTime.UtcNow;
         voucher.UpdatedBy = username;
     }
 
-    private async Task ApplyPaymentToPurchaseInvoicesAsync(
-        int tenantId, CloudVoucher voucher, string username, CancellationToken ct)
+    private static SettlementOpenDocument ToCloudInvoiceDocument(CloudInvoice invoice) => new()
     {
-        if (CustomerBalanceHelper.IsDebtReceiptApplied(voucher.Notes) || !voucher.SupplierId.HasValue)
-            return;
-
-        var creditInvoices = await _db.Invoices
-            .Where(i => i.TenantId == tenantId &&
-                        i.SupplierId == voucher.SupplierId.Value &&
-                        i.InvoiceType == InvoiceType.Purchase &&
-                        i.PaymentMethod == PaymentMethod.Credit &&
-                        i.Currency == voucher.Currency &&
-                        i.RemainingAmount > 0)
-            .OrderBy(i => i.Date)
-            .ThenBy(i => i.Id)
-            .ToListAsync(ct);
-
-        var snapshot = creditInvoices
-            .Select(i => (i.Id, i.Date, i.NetAmount, i.PaidAmount, i.RemainingAmount, i.Currency))
-            .ToList();
-        var updates = CustomerBalanceHelper.AllocateToCreditInvoices(snapshot, voucher.Amount, voucher.Currency);
-        foreach (var u in updates)
-        {
-            var inv = creditInvoices.First(i => i.Id == u.Id);
-            inv.PaidAmount = u.PaidAmount;
-            inv.RemainingAmount = u.RemainingAmount;
-            inv.IsCreditPaid = u.IsCreditPaid;
-            inv.UpdatedAt = DateTime.UtcNow;
-            inv.UpdatedBy = username;
-        }
-
-        voucher.Notes = CustomerBalanceHelper.MarkDebtReceiptApplied(voucher.Notes);
-        voucher.UpdatedAt = DateTime.UtcNow;
-        voucher.UpdatedBy = username;
-    }
+        Id = invoice.Id,
+        Date = invoice.Date,
+        NetAmount = invoice.NetAmount,
+        PaidAmount = invoice.PaidAmount,
+        RemainingAmount = invoice.RemainingAmount,
+        Currency = invoice.Currency
+    };
 
     private async Task ApplyTransferBalancesAsync(
         int tenantId, CreateTransferRequest request, string username, CancellationToken ct)
@@ -1890,6 +1973,7 @@ public sealed class CloudMobileWriteService : ICloudMobileWriteService
         StampAll(bundle.PricingTypes, branchSyncId);
         StampAll(bundle.ProductPrices, branchSyncId);
         StampAll(bundle.BusinessSettings, branchSyncId);
+        StampAll(bundle.SharedFeatureSettings, branchSyncId);
         StampAll(bundle.ExchangeRates, branchSyncId);
         StampAll(bundle.Warehouses, branchSyncId);
         StampAll(bundle.Customers, branchSyncId);

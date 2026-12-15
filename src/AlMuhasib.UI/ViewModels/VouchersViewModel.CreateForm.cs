@@ -35,6 +35,11 @@ public partial class VouchersViewModel
     private decimal _fxRate = 1m;
 
     [ObservableProperty]
+    private string _fxRateText = "1";
+
+    private bool _suppressFxRateTextSync;
+
+    [ObservableProperty]
     private bool _showFxRateInput;
 
     [ObservableProperty]
@@ -270,10 +275,38 @@ public partial class VouchersViewModel
     {
         if (value is null || _suppressSettlementAutoPick) return;
         SettlementCurrency = value.Currency;
+        _ = RefreshFxRateAsync();
         RefreshBalancePreview();
     }
 
-    partial void OnFxRateChanged(decimal value) => RefreshBalancePreview();
+    partial void OnFxRateTextChanged(string value)
+    {
+        if (_suppressFxRateTextSync)
+            return;
+
+        var parsed = ParseFormattedAmount(value);
+        _suppressFxRateTextSync = true;
+        FxRate = parsed;
+        _suppressFxRateTextSync = false;
+    }
+
+    partial void OnFxRateChanged(decimal value)
+    {
+        if (!_suppressFxRateTextSync)
+            SyncFxRateText();
+        RefreshBalancePreview();
+    }
+
+    private void SyncFxRateText()
+    {
+        _suppressFxRateTextSync = true;
+        FxRateText = FxRate <= 0
+            ? string.Empty
+            : (FxRate == decimal.Truncate(FxRate)
+                ? FxRate.ToString("N0", CultureInfo.CurrentCulture)
+                : FxRate.ToString("0.####", CultureInfo.CurrentCulture));
+        _suppressFxRateTextSync = false;
+    }
 
     partial void OnVoucherDateChanged(DateTime value) => _ = RefreshFxRateAsync();
 
@@ -354,6 +387,7 @@ public partial class VouchersViewModel
         ShowPartyBalancePanel = true;
         IsPartyBalanceLoading = false;
         AutoPickSettlementCurrency();
+        _ = RefreshFxRateAsync();
         RefreshBalancePreview();
     }
 
@@ -402,17 +436,16 @@ public partial class VouchersViewModel
             ? PartyBalanceUsd ?? 0
             : PartyBalanceIqd ?? 0;
 
-        // سند دفع لموظف = سلفة تُضاف إلى الرصيد (افتتاحي + دفع − قبض)
-        // سند قبض من موظف = تسديد سلفة يُنقص الرصيد
-        var isEmployeeAdvancePayment = ShowEmployeeField
-                                       && SelectedEmployee is not null
-                                       && SelectedVoucherType == VoucherType.Payment;
+        // سند صرف لزبون أو سلفة موظف تُضاف إلى الرصيد. قبض الزبون وصرف المورد وقبض الموظف تُنقصه، ويُعرض السالب.
+        var addsToBalance =
+            (ShowEmployeeField && SelectedEmployee is not null && SelectedVoucherType == VoucherType.Payment)
+            || (ShowOptionalCustomerField && SelectedCustomer is not null);
 
-        HasOutstandingSettlementBalance = isEmployeeAdvancePayment || current > 0;
+        HasOutstandingSettlementBalance = ShowPartyBalancePanel;
         CurrentBalanceLabel = SettlementCurrency == AccountingCurrency.USD
             ? "الرصيد الحالي ($)"
             : "الرصيد الحالي (د.ع)";
-        RemainingBalanceLabel = isEmployeeAdvancePayment
+        RemainingBalanceLabel = addsToBalance
             ? (SettlementCurrency == AccountingCurrency.USD
                 ? "الرصيد بعد السند ($)"
                 : "الرصيد بعد السند (د.ع)")
@@ -423,13 +456,11 @@ public partial class VouchersViewModel
         decimal settleAmount = Amount;
         if (Amount > 0 && SettlementCurrency != SelectedCurrency)
         {
-            if (FxRate <= 0)
+            if (FxRate <= 1)
             {
                 ConvertedAmountText = "سعر الصرف مطلوب للتحويل";
                 RemainingBalanceText = AccountingCurrencyHelper.Format(current, SettlementCurrency);
-                CrossCurrencyHint = isEmployeeAdvancePayment
-                    ? "سجّل سعر الصرف أولاً لإضافة السلفة بعملة مختلفة."
-                    : "سجّل سعر الصرف أولاً لتسديد ذمة بعملة مختلفة.";
+                CrossCurrencyHint = "سعر الصرف هو عدد الدنانير مقابل دولار واحد، ولا يُقبل 1 عند اختلاف العملتين.";
                 return;
             }
 
@@ -440,9 +471,10 @@ public partial class VouchersViewModel
                 $"{FormatAmountForCurrency(Amount, SelectedCurrency)} {AccountingCurrencyHelper.GetLabel(SelectedCurrency)}" +
                 $"  ←  {AccountingCurrencyHelper.Format(settleAmount, SettlementCurrency)}" +
                 $"  @ {FxRate:N0}";
-            CrossCurrencyHint = isEmployeeAdvancePayment
-                ? $"سيتم تحويل المبلغ حسب سعر الصرف وإضافته إلى رصيد سلفة ال{(SettlementCurrency == AccountingCurrency.USD ? "دولار" : "دينار")}."
-                : $"سيتم تحويل المبلغ حسب سعر الصرف وتسديد رصيد ال{(SettlementCurrency == AccountingCurrency.USD ? "دولار" : "دينار")}.";
+            var currencyName = SettlementCurrency == AccountingCurrency.USD ? "دولار" : "دينار";
+            CrossCurrencyHint = addsToBalance
+                ? $"سيتم تحويل المبلغ حسب سعر الصرف وإضافته إلى رصيد ال{currencyName}."
+                : $"سيتم تحويل المبلغ حسب سعر الصرف وتسديد رصيد ال{currencyName}.";
         }
         else
         {
@@ -451,9 +483,9 @@ public partial class VouchersViewModel
             settleAmount = Amount;
         }
 
-        var remaining = isEmployeeAdvancePayment
+        var remaining = addsToBalance
             ? current + settleAmount
-            : Math.Max(0, current - settleAmount);
+            : current - settleAmount;
         RemainingBalanceText = ShowPartyBalancePanel
             ? AccountingCurrencyHelper.Format(remaining, SettlementCurrency)
             : string.Empty;
@@ -490,7 +522,9 @@ public partial class VouchersViewModel
             var dual = EmployeeBalanceHelper.ComputeAdvanceBalances(
                 SelectedEmployee.OpeningBalance,
                 SelectedEmployee.OpeningBalanceCurrency,
-                vouchers.Select(v => (v.Currency, v.VoucherType, v.Amount)));
+                vouchers.Select(v => new EmployeeVoucherAmount(
+                    v.Currency, v.VoucherType, v.Amount,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount)));
 
             SetPartyBalances(dual.Iqd, dual.Usd, "رصيد سلفة الموظف");
         }

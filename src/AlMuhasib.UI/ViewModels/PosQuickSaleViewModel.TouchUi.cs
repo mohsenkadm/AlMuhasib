@@ -18,6 +18,7 @@ public partial class PosQuickSaleViewModel
     private List<CashBox> _allCashBoxes = [];
     private int? _activeHeldInvoiceId;
 
+    public IReadOnlyList<CurrencyOption> PosCurrencyOptions { get; } = CurrencyOption.All;
     public ObservableCollection<CashBox> FilteredCashBoxes { get; } = [];
     public ObservableCollection<PricingType> BulkPricingTypes { get; } = [];
     public ObservableCollection<Invoice> RecentInvoices { get; } = [];
@@ -34,15 +35,23 @@ public partial class PosQuickSaleViewModel
 
     partial void OnSelectedPosCurrencyChanged(AccountingCurrency value)
     {
-        // POS is IQD-only; ignore attempts to switch document currency.
-        if (value != AccountingCurrency.IQD)
+        if (_suppressPosLookupReload)
+            return;
+
+        if (!ShowMultiCurrency && value != AccountingCurrency.IQD)
         {
             SelectedPosCurrency = AccountingCurrency.IQD;
             return;
         }
 
         RefreshCurrencyAmountSuffix();
-        RefreshFilteredCashBoxes(preferKeepSelection: true);
+        RefreshFilteredCashBoxes(preferKeepSelection: false);
+        if (ShowMultiCurrency && FilteredCashBoxes.Count == 0)
+        {
+            StatusMessage = value == AccountingCurrency.USD
+                ? "لا توجد قاصة بالدولار. أضف قاصة دولار ثم أعد الاختيار."
+                : "لا توجد قاصة بالدينار. أضف قاصة دينار ثم أعد الاختيار.";
+        }
         RefreshFilteredProducts();
         RequoteCartForCashBoxCurrency();
         _ = RefreshFxAndEquivalentAsync();
@@ -51,15 +60,18 @@ public partial class PosQuickSaleViewModel
 
     partial void OnSelectedBulkPricingTypeChanged(PricingType? value)
     {
-        if (value is null) return;
+        if (value is null || _suppressPosLookupReload)
+            return;
         ApplyBulkPricingType(value.Id);
+        RefreshFilteredProducts();
+        RequoteCartForDisplayedPrice();
     }
 
     private void RefreshMultiCurrencyVisibility()
     {
-        // Keep flag for IQD cash-box filtering only; POS sales are always IQD.
         ShowMultiCurrency = _featureFlags.MultiCurrency;
-        SelectedPosCurrency = AccountingCurrency.IQD;
+        if (!ShowMultiCurrency && SelectedPosCurrency != AccountingCurrency.IQD)
+            SelectedPosCurrency = AccountingCurrency.IQD;
     }
 
     private void SeedCashBoxes(IEnumerable<CashBox> boxes)
@@ -113,8 +125,13 @@ public partial class PosQuickSaleViewModel
     [RelayCommand]
     private void SelectPosCurrency(string? currencyName)
     {
-        // POS document currency is locked to IQD.
-        SelectedPosCurrency = AccountingCurrency.IQD;
+        if (!ShowMultiCurrency || !Enum.TryParse<AccountingCurrency>(currencyName, out var currency))
+        {
+            SelectedPosCurrency = AccountingCurrency.IQD;
+            return;
+        }
+
+        SelectedPosCurrency = currency;
     }
 
     [RelayCommand]
@@ -259,7 +276,7 @@ public partial class PosQuickSaleViewModel
             LoyaltyRedeemPoints = 0;
             LoyaltyDiscountAmount = 0m;
 
-            SelectedPosCurrency = AccountingCurrency.IQD;
+            SelectedPosCurrency = ShowMultiCurrency ? inv.Currency : AccountingCurrency.IQD;
 
             SelectedWarehouse = Warehouses.FirstOrDefault(w => w.Id == inv.WarehouseId) ?? SelectedWarehouse;
             if (inv.CashBoxId is int cashId)
@@ -298,6 +315,7 @@ public partial class PosQuickSaleViewModel
                     item.Quantity,
                     item.PricingTypeId,
                     ShowProductDiscount);
+                StampLineCurrency(line);
                 line.IsOfferGift = item.IsOfferGift;
                 line.OfferId = item.OfferId;
                 CartLines.Add(line);
@@ -353,11 +371,9 @@ public partial class PosQuickSaleViewModel
 
     private async Task LoadRecentInvoicesAsync()
     {
+        var recent = await _invoiceService.GetRecentSalesAsync(10);
         RecentInvoices.Clear();
-        var recent = await _unitOfWork.Invoices.FindAsync(i =>
-            i.InvoiceType == InvoiceType.Sale &&
-            i.HoldStatus != InvoiceHoldStatus.Held);
-        foreach (var inv in recent.OrderByDescending(i => i.Date).ThenByDescending(i => i.Id).Take(10))
+        foreach (var inv in recent)
             RecentInvoices.Add(inv);
     }
 
@@ -380,6 +396,9 @@ public partial class PosQuickSaleViewModel
         export.PrintThermalReceipt(new InvoicePrintModel
         {
             InvoiceNumber = inv.InvoiceNumber,
+            SalesBarcode = inv.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(inv.InvoiceNumber)
+                : null,
             Date = inv.Date,
             PartyName = inv.Customer is not null
                 ? CustomerDisplayHelper.FormatDisplayName(inv.Customer.Name, inv.Customer.FileNumber)
@@ -423,7 +442,7 @@ public partial class PosQuickSaleViewModel
 
     private void RefreshUsdEquivalentOnly()
     {
-        if (CurrentFxRate <= 0)
+        if (!ShowMultiCurrency || CurrentFxRate <= 0)
         {
             ShowFxInfo = false;
             UsdEquivalentText = string.Empty;
@@ -432,8 +451,9 @@ public partial class PosQuickSaleViewModel
         }
 
         ShowFxInfo = true;
-        var usd = GrandTotal / CurrentFxRate;
-        UsdEquivalentText = $"≈ {AccountingCurrencyHelper.Format(usd, AccountingCurrency.USD)}";
+        UsdEquivalentText = PosDocumentCurrency == AccountingCurrency.USD
+            ? $"≈ {AccountingCurrencyHelper.Format(AccountingCurrencyHelper.RoundIqd(GrandTotal * CurrentFxRate), AccountingCurrency.IQD)}"
+            : $"≈ {AccountingCurrencyHelper.Format(GrandTotal / CurrentFxRate, AccountingCurrency.USD)}";
         IqdEquivalentText = UsdEquivalentText;
     }
 
@@ -457,6 +477,32 @@ public partial class PosQuickSaleViewModel
             if (match is not null)
                 line.SelectedPricingOption = match;
         }
+    }
+
+    private void RequoteCartForDisplayedPrice()
+    {
+        foreach (var line in CartLines.Where(l => !l.IsOfferGift && l.ProductId > 0))
+        {
+            if (SelectedBulkPricingType is not null)
+            {
+                var match = line.AvailablePricingOptions.FirstOrDefault(o => o.PricingTypeId == SelectedBulkPricingType.Id);
+                if (match is not null)
+                {
+                    if (!ReferenceEquals(line.SelectedPricingOption, match))
+                        line.SelectedPricingOption = match;
+                    else
+                        line.UnitPrice = match.Price;
+                    continue;
+                }
+
+                line.PricingTypeId = SelectedBulkPricingType.Id;
+                line.PricingTypeName = SelectedBulkPricingType.Name;
+            }
+
+            line.UnitPrice = ResolveSuggestedPrice(line.ProductId);
+        }
+
+        RecalcCartTotals();
     }
 
     private async Task RequotePricingOptionsForCurrencyAsync()

@@ -16,7 +16,16 @@ public static class PermissionCatalogHelper
         ScreenPermissionRegistry.CashierPos,
         ScreenPermissionRegistry.BarcodePrinting,
         ScreenPermissionRegistry.DailyOperationsReport,
-        ScreenPermissionRegistry.SalesReturn
+        ScreenPermissionRegistry.SalesReturn,
+        ScreenPermissionRegistry.InternalChat
+    };
+
+    public static Permission CreateInternalChat() => new()
+    {
+        ScreenName = ScreenPermissionRegistry.InternalChat,
+        CanView = true,
+        CanAdd = true,
+        CanEdit = true
     };
 
     /// <summary>
@@ -73,6 +82,9 @@ public static class PermissionCatalogHelper
 
     private static Permission CreateCashierScreen(string screenName)
     {
+        if (screenName == ScreenPermissionRegistry.InternalChat)
+            return CreateInternalChat();
+
         return screenName switch
         {
             ScreenPermissionRegistry.Dashboard => new Permission
@@ -204,10 +216,38 @@ public static class PermissionCatalogHelper
             changed = true;
         }
 
+        if (byScreen.TryGetValue("Customers", out var customerAccess)
+            && customerAccess.CanView
+            && !byScreen.ContainsKey(ScreenPermissionRegistry.CustomerFollowUps))
+        {
+            byScreen[ScreenPermissionRegistry.CustomerFollowUps] = new Permission
+            {
+                ScreenName = ScreenPermissionRegistry.CustomerFollowUps,
+                CanView = customerAccess.CanView,
+                CanAdd = customerAccess.CanAdd,
+                CanEdit = customerAccess.CanEdit,
+                CanDelete = customerAccess.CanDelete,
+                CanPrint = customerAccess.CanPrint,
+                CanExport = customerAccess.CanExport,
+                CanEditPrice = false,
+                IsViewOnly = customerAccess.IsViewOnly
+            };
+            changed = true;
+            info ??= "تمت إضافة صلاحية «متابعات الزبائن» وفق صلاحيات العملاء.";
+        }
+
         foreach (var (name, _) in ScreenPermissionRegistry.AllScreens)
         {
             if (byScreen.ContainsKey(name))
                 continue;
+
+            if (name == ScreenPermissionRegistry.InternalChat)
+            {
+                byScreen[name] = isAdmin ? CreateFull(name) : CreateInternalChat();
+                changed = true;
+                info ??= "أصبحت المحادثات الداخلية متاحة بين مستخدمي قيد. يمكن للمدير إيقافها من شاشة الصلاحيات.";
+                continue;
+            }
 
             byScreen[name] = isAdmin && !IsExplicitBranchScopeScreen(name)
                 ? CreateFull(name)

@@ -109,8 +109,15 @@
             </materialDesign:Card>
 
             <StackPanel Grid.Row="3" Orientation="Horizontal">
-                <Button Content="حفظ الإعدادات" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}"
-                        Padding="28,12" materialDesign:ButtonAssist.CornerRadius="10"/>
+                <Button Command="{Binding SaveCommand}"
+                        Style="{StaticResource PrimaryButton}"
+                        Height="36" Padding="16,0"
+                        IsEnabled="{Binding CanEdit}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="ContentSave" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="حفظ الإعدادات" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                    </StackPanel>
+                </Button>
                 <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="16,0,0,0"
                            Foreground="#2E7D32" FontWeight="SemiBold"/>
             </StackPanel>

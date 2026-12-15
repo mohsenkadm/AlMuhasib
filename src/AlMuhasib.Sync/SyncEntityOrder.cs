@@ -10,6 +10,7 @@ public static class SyncEntityOrder
         SyncEntityType.PricingType,
         SyncEntityType.ProductPrice,
         SyncEntityType.BusinessSettings,
+        SyncEntityType.SharedFeatureSettings,
         SyncEntityType.ExchangeRate,
         SyncEntityType.Warehouse,
         SyncEntityType.Customer,

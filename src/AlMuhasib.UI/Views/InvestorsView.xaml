@@ -108,8 +108,8 @@
 
                         <StackPanel Grid.Row="3" Orientation="Horizontal">
                             <Button Command="{Binding SaveInvestorCommand}"
-                                    Style="{StaticResource MaterialDesignRaisedButton}"
-                                    md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,0">
+                                    Style="{StaticResource ToolbarAddButton}"
+                                    Margin="0,0,8,0">
                                 <Button.Content>
                                     <TextBlock>
                                         <TextBlock.Style>

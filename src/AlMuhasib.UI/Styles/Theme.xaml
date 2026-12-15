@@ -92,6 +92,16 @@
     </Style>
     <SolidColorBrush x:Key="DashboardTasksPanelBrush" Color="#F8FAFC"/>
     <SolidColorBrush x:Key="DashboardTasksPanelBorderBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="TaskColumnNewBrush" Color="#FFF8E1"/>
+    <SolidColorBrush x:Key="TaskColumnNewForegroundBrush" Color="#F9A825"/>
+    <SolidColorBrush x:Key="TaskColumnProgressBrush" Color="#E3F2FD"/>
+    <SolidColorBrush x:Key="TaskColumnProgressForegroundBrush" Color="#1565C0"/>
+    <SolidColorBrush x:Key="TaskColumnDoneBrush" Color="#E8F5E9"/>
+    <SolidColorBrush x:Key="TaskColumnDoneForegroundBrush" Color="#2E7D32"/>
+    <SolidColorBrush x:Key="TaskColumnLateBrush" Color="#FFEBEE"/>
+    <SolidColorBrush x:Key="TaskColumnLateForegroundBrush" Color="#C62828"/>
+    <SolidColorBrush x:Key="TaskColumnCancelBrush" Color="#ECEFF1"/>
+    <SolidColorBrush x:Key="TaskColumnCancelForegroundBrush" Color="#546E7A"/>
     <SolidColorBrush x:Key="DashboardAlertsPanelBrush" Color="#FFFBF0"/>
     <SolidColorBrush x:Key="DashboardAlertsPanelBorderBrush" Color="#FFE0B2"/>
     <SolidColorBrush x:Key="DashboardItemBrush" Color="#FFFFFF"/>
@@ -198,6 +208,17 @@
     <SolidColorBrush x:Key="SearchResultHoverBrush" Color="#E8F4FD"/>
     <SolidColorBrush x:Key="SearchResultTitleBrush" Color="#263238"/>
     <SolidColorBrush x:Key="SearchResultSubtitleBrush" Color="#757575"/>
+    <!-- اقتراحات المواد: القيم الفاتحة هنا، والوضع الداكن يبدّلها من ThemeService -->
+    <SolidColorBrush x:Key="ProductSuggestionItemBackgroundBrush" Color="#FAFCFE"/>
+    <SolidColorBrush x:Key="ProductSuggestionItemBorderBrush" Color="#E3ECF5"/>
+    <SolidColorBrush x:Key="ProductSuggestionItemHoverBrush" Color="#EEF5FF"/>
+    <SolidColorBrush x:Key="ProductSuggestionNameBrush" Color="#1A237E"/>
+    <SolidColorBrush x:Key="ProductSuggestionScientificBrush" Color="#607D8B"/>
+    <SolidColorBrush x:Key="ProductSuggestionChassisBrush" Color="#5D4037"/>
+    <SolidColorBrush x:Key="ProductSuggestionStockBackgroundBrush" Color="#E3F2FD"/>
+    <SolidColorBrush x:Key="ProductSuggestionStockForegroundBrush" Color="#1565C0"/>
+    <SolidColorBrush x:Key="ProductSuggestionPriceBackgroundBrush" Color="#FFF8E1"/>
+    <SolidColorBrush x:Key="ProductSuggestionPriceForegroundBrush" Color="#F57F17"/>
 
     <!-- Table action + panel close (runtime overrides via ThemeService) -->
     <SolidColorBrush x:Key="TableEditIconBackgroundBrush" Color="#E3F2FD"/>
@@ -212,10 +233,10 @@
     <SolidColorBrush x:Key="TableViewIconBorderBrush" Color="#80CBC4"/>
     <SolidColorBrush x:Key="TableViewIconForegroundBrush" Color="#00695C"/>
     <SolidColorBrush x:Key="TableViewIconHoverBackgroundBrush" Color="#B2DFDB"/>
-    <SolidColorBrush x:Key="TablePrintIconBackgroundBrush" Color="#FFF3E0"/>
-    <SolidColorBrush x:Key="TablePrintIconBorderBrush" Color="#FFCC80"/>
-    <SolidColorBrush x:Key="TablePrintIconForegroundBrush" Color="#EF6C00"/>
-    <SolidColorBrush x:Key="TablePrintIconHoverBackgroundBrush" Color="#FFE0B2"/>
+    <SolidColorBrush x:Key="TablePrintIconBackgroundBrush" Color="#E3F2FD"/>
+    <SolidColorBrush x:Key="TablePrintIconBorderBrush" Color="#90CAF9"/>
+    <SolidColorBrush x:Key="TablePrintIconForegroundBrush" Color="#1565C0"/>
+    <SolidColorBrush x:Key="TablePrintIconHoverBackgroundBrush" Color="#BBDEFB"/>
     <SolidColorBrush x:Key="TableSecondaryIconBackgroundBrush" Color="#ECEFF1"/>
     <SolidColorBrush x:Key="TableSecondaryIconBorderBrush" Color="#B0BEC5"/>
     <SolidColorBrush x:Key="TableSecondaryIconForegroundBrush" Color="#455A64"/>
@@ -406,6 +427,66 @@
         </DoubleAnimationUsingKeyFrames>
     </Storyboard>
 
+    <!-- مربع أيقونة وشارة رقم موحّدان: يتبعان الفاتح والداكن -->
+    <Style x:Key="ModernPageHero" TargetType="Border">
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="22,18"/>
+        <Setter Property="Margin" Value="0,0,0,14"/>
+        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
+    <Style x:Key="ModernIconTile" TargetType="Border">
+        <Setter Property="Width" Value="52"/>
+        <Setter Property="Height" Value="52"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource DashboardKpiBlueLightBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,16,0"/>
+    </Style>
+
+    <Style x:Key="ModernHeroIcon" TargetType="materialDesign:PackIcon">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Foreground" Value="{DynamicResource DashboardKpiBlueBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="ModernStatChip" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource DashboardKpiBlueLightBrush}"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="ModernHeroTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="22"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
+
+    <Style x:Key="ModernHeroSubtitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Margin" Value="0,5,0,0"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <Style x:Key="ModernStatValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource DashboardKpiBlueBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="ModernStatCaption" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
     <!-- ══════════════════════════════════════════════════════════════
          PAGE BASE STYLE
     ══════════════════════════════════════════════════════════════ -->
@@ -413,7 +494,7 @@
     <Style x:Key="PageStyle" TargetType="UserControl">
         <Setter Property="FlowDirection" Value="RightToLeft"/>
         <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
-        <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
         <Setter Property="FontSize" Value="{StaticResource NormalFontSize}"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -464,7 +545,7 @@
     <Style x:Key="PosPageStyle" TargetType="UserControl">
         <Setter Property="FlowDirection" Value="RightToLeft"/>
         <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
-        <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}"/>
         <Setter Property="FontSize" Value="{StaticResource NormalFontSize}"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -608,6 +689,17 @@
         <Setter Property="Foreground" Value="{StaticResource PrimaryHueMidBrush}"/>
         <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
         <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+
+    <!-- زر الإضافة الموحّد: ارتفاع الزر الأساسي 32، والزيادة 10٪ حتى لا يُقص خط القاهرة -->
+    <Style x:Key="ToolbarAddButton" TargetType="Button"
+           BasedOn="{StaticResource MaterialDesignRaisedButton}">
+        <Setter Property="Height" Value="35.2"/>
+        <Setter Property="MinHeight" Value="35.2"/>
+        <Setter Property="Padding" Value="24,0"/>
+        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
 
     <!-- ══════════════════════════════════════════════════════════════
@@ -832,6 +924,7 @@
                                            Text="{Binding Title}"
                                            VerticalAlignment="Center" Margin="10,0,6,0"
                                            FontSize="13.5" FontWeight="Medium"
+                                           TextTrimming="CharacterEllipsis"
                                            Foreground="#CFD8DC"
                                            Visibility="{Binding DataContext.IsSidebarExpanded,
                                                RelativeSource={RelativeSource AncestorType=ScrollViewer},
@@ -890,7 +983,9 @@
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Title}"
                                        VerticalAlignment="Center" Margin="10,0,0,0"
-                                       FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource HintForegroundBrush}"
+                                       FontSize="13" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource HintForegroundBrush}"
                                        Visibility="{Binding DataContext.IsSidebarExpanded,
                                            RelativeSource={RelativeSource AncestorType=ScrollViewer},
                                            Converter={StaticResource SidebarBoolToVis}}"/>
@@ -949,7 +1044,9 @@
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Title}"
                                        VerticalAlignment="Center" Margin="10,0,0,0"
-                                       FontSize="13" FontWeight="SemiBold" Foreground="#B0BEC5"
+                                       FontSize="13" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="#B0BEC5"
                                        Visibility="{Binding DataContext.IsSidebarExpanded,
                                            RelativeSource={RelativeSource AncestorType=ScrollViewer},
                                            Converter={StaticResource SidebarBoolToVis}}"/>
@@ -1008,6 +1105,7 @@
                                                          VerticalAlignment="Center"/>
                                 <TextBlock x:Name="ChildText" Text="{Binding Title}"
                                            Margin="10,0,0,0" FontSize="12.5" Foreground="#B0BEC5"
+                                           TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center"
                                            Visibility="{Binding DataContext.IsSidebarExpanded,
                                                RelativeSource={RelativeSource AncestorType=ScrollViewer},
@@ -1832,8 +1930,8 @@
                     </TextBlock.Style>
                 </TextBlock>
             </StackPanel>
-            <Border Background="{DynamicResource NotepadPaperBrush}" CornerRadius="8" Padding="8,6"
-                    BorderBrush="#F9A825" BorderThickness="1">
+            <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="8" Padding="8,6"
+                    BorderBrush="{DynamicResource HighlightBorderBrush}" BorderThickness="1">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -1846,7 +1944,7 @@
                 </Border.Style>
                 <StackPanel Orientation="Horizontal">
                     <materialDesign:PackIcon Kind="GiftOutline" Width="16" Height="16"
-                                             Foreground="#E65100" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                             Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#E65100">
                         <Run Text="هدية — "/><Run Text="{Binding ItemName}"/>
                     </TextBlock>
@@ -1862,7 +1960,7 @@
                 Width="34" Height="34"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
                 ToolTip="تفاصيل المنتج"
-                Foreground="#EF6C00">
+                Foreground="{DynamicResource DashboardKpiBlueBrush}">
             <materialDesign:PackIcon Kind="PackageVariant" Width="18" Height="18"/>
         </Button>
     </DataTemplate>
@@ -3726,13 +3824,13 @@
     <SolidColorBrush x:Key="TitleBarIconAccentBrush" Color="#1565C0"/>
     <SolidColorBrush x:Key="TitleBarIconTealBrush" Color="#00796B"/>
     <SolidColorBrush x:Key="TitleBarIconGreenBrush" Color="#2E7D32"/>
-    <SolidColorBrush x:Key="TitleBarIconAmberBrush" Color="#EF6C00"/>
+    <SolidColorBrush x:Key="TitleBarIconAmberBrush" Color="#1565C0"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeBlueBg" Color="#E3F2FD"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeBlueFg" Color="#1565C0"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeGreenBg" Color="#E8F5E9"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeGreenFg" Color="#2E7D32"/>
-    <SolidColorBrush x:Key="TitleBarIconBadgeAmberBg" Color="#FFF3E0"/>
-    <SolidColorBrush x:Key="TitleBarIconBadgeAmberFg" Color="#EF6C00"/>
+    <SolidColorBrush x:Key="TitleBarIconBadgeAmberBg" Color="#E3F2FD"/>
+    <SolidColorBrush x:Key="TitleBarIconBadgeAmberFg" Color="#1565C0"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeTealBg" Color="#E0F2F1"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeTealFg" Color="#00796B"/>
     <SolidColorBrush x:Key="TitleBarIconBadgeNeutralBg" Color="#ECEFF1"/>
@@ -3754,7 +3852,7 @@
     <SolidColorBrush x:Key="TrialChipBackgroundBrush" Color="#FFF4E5"/>
     <SolidColorBrush x:Key="TrialChipBorderBrush" Color="#FFB74D"/>
     <SolidColorBrush x:Key="TrialChipForegroundBrush" Color="#E65100"/>
-    <SolidColorBrush x:Key="TrialChipIconBrush" Color="#EF6C00"/>
+    <SolidColorBrush x:Key="TrialChipIconBrush" Color="#1565C0"/>
 
     <Style x:Key="AppTitleBar" TargetType="Border">
         <Setter Property="Height" Value="52"/>
@@ -4732,12 +4830,39 @@
     </Style>
 
     <!-- Personal workspace: task filter chips -->
-    <Style x:Key="TaskFilterChip" TargetType="Button" BasedOn="{StaticResource OutlinedButton}">
-        <Setter Property="Padding" Value="12,5"/>
-        <Setter Property="FontSize" Value="11.5"/>
-        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="16"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+    <Style x:Key="TaskFilterChip" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Chip" CornerRadius="16" Padding="14,7" BorderThickness="1"
+                            Background="{DynamicResource BackgroundBrush}"
+                            BorderBrush="{DynamicResource SubtleBorderBrush}"
+                            SnapsToDevicePixels="True">
+                        <TextBlock x:Name="Label" Text="{TemplateBinding Content}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource HighlightBorderBrush}"/>
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                            <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}"/>
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource PrimaryHueMidForegroundBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Personal workspace: notepad paper -->

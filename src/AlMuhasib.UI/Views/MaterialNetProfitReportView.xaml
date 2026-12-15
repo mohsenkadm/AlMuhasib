@@ -45,7 +45,7 @@
                                                 ShowDetailButton="True" DetailCommand="{Binding ShowAmountDetailsCommand}" DetailCommandParameter="net"/>
                     <controls:AnimatedStatCard Title="قيمة المخزون" TextValue="{Binding TotalStockValue}" Icon="Warehouse" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0" ValueForeground="#1565C0"
                                                 ShowDetailButton="True" DetailCommand="{Binding ShowAmountDetailsCommand}" DetailCommandParameter="stock"/>
-                    <controls:AnimatedStatCard Title="عدد الأصناف" TextValue="{Binding ProductCount}" Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                    <controls:AnimatedStatCard Title="عدد الأصناف" TextValue="{Binding ProductCount}" Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                     <controls:AnimatedStatCard Title="متوسط الهامش" TextValue="{Binding AverageMarginPercent}" Icon="Percent" IconBackground="{DynamicResource PrimaryHueLightBrush}" IconForeground="#6A1B9A" ValueForeground="#6A1B9A"/>
                 </UniformGrid>
 

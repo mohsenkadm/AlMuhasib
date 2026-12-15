@@ -736,20 +736,37 @@ public partial class ReportService
 
         var unappliedQ = context.Vouchers.AsNoTracking()
             .Where(v => v.CustomerId != null
-                        && (multiCurrency || v.Currency == AccountingCurrency.IQD)
                         && v.Date < asOfEnd
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt)
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)));
+                        && (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt
+                            || v.VoucherType == VoucherType.Payment));
         if (customerId.HasValue) unappliedQ = unappliedQ.Where(v => v.CustomerId == customerId.Value);
-        var unappliedReceipts = await unappliedQ
-            .Select(v => new { CustomerId = v.CustomerId!.Value, v.Amount, v.Currency })
-            .ToListAsync();
+        var unappliedReceipts = (await unappliedQ
+            .Select(v => new
+            {
+                CustomerId = v.CustomerId!.Value,
+                v.VoucherType, v.Amount, v.Currency, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync())
+            .Select(v =>
+            {
+                var effect = VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                    v.VoucherType, v.Currency, v.Amount, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    true, v.SupplierId != null, v.EmployeeId != null),
+                    v.InvoiceId.HasValue || v.InstallmentId.HasValue);
+                return new { v.CustomerId, Amount = effect.UnappliedCredit, Currency = effect.Currency };
+            })
+            .Where(v => v.Amount > 0)
+            .ToList();
+        var agingUnapplied = unappliedReceipts
+            .Where(v => multiCurrency || v.Currency == AccountingCurrency.IQD)
+            .ToList();
 
         var iqdCredit = SupplierBalanceHelper.ApplyUnappliedPaymentsToAgingRows(
             creditRows.Where(r => r.Currency == AccountingCurrency.IQD).ToList(),
-            unappliedReceipts.Where(v => v.Currency == AccountingCurrency.IQD).Select(v => (v.CustomerId, v.Amount)),
+            agingUnapplied.Where(v => v.Currency == AccountingCurrency.IQD).Select(v => (v.CustomerId, v.Amount)),
             r => r.CustomerId,
             r => r.RemainingAmount,
             (r, rem) =>
@@ -761,7 +778,7 @@ public partial class ReportService
         var usdCredit = multiCurrency
             ? SupplierBalanceHelper.ApplyUnappliedPaymentsToAgingRows(
                 creditRows.Where(r => r.Currency == AccountingCurrency.USD).ToList(),
-                unappliedReceipts.Where(v => v.Currency == AccountingCurrency.USD).Select(v => (v.CustomerId, v.Amount)),
+                agingUnapplied.Where(v => v.Currency == AccountingCurrency.USD).Select(v => (v.CustomerId, v.Amount)),
                 r => r.CustomerId,
                 r => r.RemainingAmount,
                 (r, rem) =>
@@ -819,26 +836,9 @@ public partial class ReportService
                         && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD
                         && (!customerId.HasValue || i.InstallmentPlan.CustomerId == customerId.Value))
             .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
-        var unappliedDebtUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.CustomerId != null
-                        && v.VoucherType == VoucherType.DebtReceipt
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date < asOfEnd
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker))
-                        && (!customerId.HasValue || v.CustomerId == customerId.Value))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
-        var unappliedReceiptsUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.CustomerId != null
-                        && v.VoucherType == VoucherType.Receipt
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date < asOfEnd
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker))
-                        && (!customerId.HasValue || v.CustomerId == customerId.Value))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+        var unappliedUsdEffects = unappliedReceipts.Where(v => v.Currency == AccountingCurrency.USD).Sum(v => v.Amount);
+        var unappliedDebtUsd = 0m;
+        var unappliedReceiptsUsd = unappliedUsdEffects;
 
         return new ReceivablesAgingReportResult
         {
@@ -891,14 +891,32 @@ public partial class ReportService
         var paymentQ = context.Vouchers.AsNoTracking()
             .Where(v => v.SupplierId != null
                         && v.VoucherType == VoucherType.Payment
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date < asOfEnd
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)));
+                        && v.Date < asOfEnd);
         if (supplierId.HasValue) paymentQ = paymentQ.Where(v => v.SupplierId == supplierId.Value);
-        var unappliedPayments = await paymentQ
-            .Select(v => new { SupplierId = v.SupplierId!.Value, v.Amount })
-            .ToListAsync();
+        var unappliedPaymentEffects = (await paymentQ
+            .Select(v => new
+            {
+                SupplierId = v.SupplierId!.Value,
+                v.VoucherType, v.Amount, v.Currency, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync())
+            .Select(v =>
+            {
+                var effect = VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                    v.VoucherType, v.Currency, v.Amount, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    v.CustomerId != null, true, v.EmployeeId != null),
+                    v.InvoiceId.HasValue);
+                return new { v.SupplierId, Amount = effect.UnappliedCredit, Currency = effect.Currency };
+            })
+            .Where(v => v.Amount > 0)
+            .ToList();
+        var unappliedPayments = unappliedPaymentEffects
+            .Where(v => v.Currency == AccountingCurrency.IQD)
+            .Select(v => new { v.SupplierId, v.Amount })
+            .ToList();
 
         rows = SupplierBalanceHelper.ApplyUnappliedPaymentsToAgingRows(
             rows,
@@ -922,15 +940,9 @@ public partial class ReportService
                         && i.Date < asOfEnd
                         && (!supplierId.HasValue || i.SupplierId == supplierId.Value))
             .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
-        var unappliedUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.SupplierId != null
-                        && v.VoucherType == VoucherType.Payment
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date < asOfEnd
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker))
-                        && (!supplierId.HasValue || v.SupplierId == supplierId.Value))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+        var unappliedUsd = unappliedPaymentEffects
+            .Where(v => v.Currency == AccountingCurrency.USD)
+            .Sum(v => v.Amount);
 
         return new PayablesAgingReportResult
         {
@@ -2150,30 +2162,37 @@ public partial class ReportService
         var saleReturnCredits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
             (await saleReturnQ.Select(i => new { i.RemainingAmount, i.Currency, i.FxRate }).ToListAsync())
             .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedDebtQ = context.Vouchers.Where(v =>
-            v.CustomerId != null &&
-            v.VoucherType == VoucherType.DebtReceipt &&
-            v.Date <= endOfDay &&
-            !v.InvoiceId.HasValue &&
-            !v.InstallmentId.HasValue &&
-            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)) &&
-            (foldInUsd || v.Currency == AccountingCurrency.IQD));
-        var unappliedDebt = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedDebtQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedReceiptsQ = context.Vouchers.Where(v =>
-            v.CustomerId != null &&
-            v.VoucherType == VoucherType.Receipt &&
-            v.Date <= endOfDay &&
-            !v.InvoiceId.HasValue &&
-            !v.InstallmentId.HasValue &&
-            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)) &&
-            (foldInUsd || v.Currency == AccountingCurrency.IQD));
-        var unappliedReceipts = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedReceiptsQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+        var equityCustomerRows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.CustomerId != null &&
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment) &&
+                        v.Date <= endOfDay)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync();
+        var equityCustomerEffects = equityCustomerRows.Select(v => (
+            v.FxRate,
+            Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                true, v.SupplierId != null, v.EmployeeId != null),
+                v.InvoiceId.HasValue || v.InstallmentId.HasValue))).ToList();
+        var unappliedCustomerEquity = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+            equityCustomerEffects
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
+        var customerDebitsEquity = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+            equityCustomerEffects
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.CustomerDebit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
         var creditAr = CustomerBalanceHelper.ComputeOutstandingBalance(
-            creditRemaining, 0, unappliedDebt, unappliedReceipts + saleReturnCredits);
+            creditRemaining, 0, 0, unappliedCustomerEquity + saleReturnCredits, customerDebitsEquity);
         var installmentRows = await context.Installments
             .Where(i => i.RemainingAmount > 0 &&
                         (foldInUsd || i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD))
@@ -2217,16 +2236,27 @@ public partial class ReportService
         var supplierReturnCredits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
             (await supplierReturnQ.Select(i => new { i.RemainingAmount, i.Currency, i.FxRate }).ToListAsync())
             .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedSupplierQ = context.Vouchers.Where(v =>
-            v.SupplierId != null
-            && v.VoucherType == VoucherType.Payment
-            && v.Date <= endOfDay
-            && !v.InvoiceId.HasValue
-            && (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker))
-            && (foldInUsd || v.Currency == AccountingCurrency.IQD));
+        var equitySupplierRows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.SupplierId != null && v.VoucherType == VoucherType.Payment && v.Date <= endOfDay)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync();
         var unappliedSupplierPayments = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedSupplierQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+            equitySupplierRows
+                .Select(v => (
+                    Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                        v.VoucherType, v.Currency, v.Amount, v.Notes,
+                        v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                        v.CustomerId != null, true, v.EmployeeId != null),
+                        v.InvoiceId.HasValue),
+                    v.FxRate))
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
         var payables = SupplierBalanceHelper.ComputeOutstandingPayables(
             supplierCreditRemaining, unappliedSupplierPayments + supplierReturnCredits);
 
@@ -2406,40 +2436,178 @@ public partial class ReportService
         };
     }
 
+    private static readonly object ExecutiveSummaryCacheLock = new();
+    private static readonly TimeSpan ExecutiveSummaryCacheDuration = TimeSpan.FromMinutes(2);
+    private static (string Key, DateTimeOffset CreatedAt, ExecutiveBusinessSummaryResult Result)? _executiveSummaryCache;
+
+    private sealed class ExecutiveInventorySnapshot
+    {
+        public WarehouseProductProfitReportResult Stock { get; init; } = new();
+        public int BelowMinimumCount { get; init; }
+        public List<NameAmountPoint> BelowMinimumDetail { get; init; } = [];
+    }
+
+    private async Task<T> WithNewContextAsync<T>(Func<AppDbContext, Task<T>> work)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        return await work(context);
+    }
+
+    /// <summary>
+    /// مخزون خفيف للملخص التنفيذي: بدون تحميل تاريخ المشتريات الكامل لحساب متوسط الكلفة.
+    /// يستخدم كلفة الوحدة المخزّنة + أسعار البيع فقط.
+    /// </summary>
+    private async Task<ExecutiveInventorySnapshot> GetExecutiveInventorySnapshotAsync(int detailLimit = 40)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        var stocks = await context.WarehouseStocks.AsNoTracking()
+            .Where(ws => ws.Quantity > 0)
+            .Select(ws => new
+            {
+                ws.ProductId,
+                ProductName = ws.Product != null ? ws.Product.Name : "—",
+                WarehouseName = ws.Warehouse != null ? ws.Warehouse.Name : "—",
+                ws.Quantity,
+                ws.UnitCost
+            })
+            .ToListAsync();
+
+        var productIds = stocks.Select(s => s.ProductId).Distinct().ToList();
+        var salePriceByProduct = new Dictionary<int, decimal>();
+        if (productIds.Count > 0)
+        {
+            var prices = await context.ProductPrices.AsNoTracking()
+                .Where(pp => productIds.Contains(pp.ProductId))
+                .Select(pp => new { pp.ProductId, pp.SalePrice })
+                .ToListAsync();
+            salePriceByProduct = prices
+                .GroupBy(p => p.ProductId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Where(x => x.SalePrice > 0).Select(x => x.SalePrice).DefaultIfEmpty(0m).First());
+        }
+
+        var rows = stocks.Select(s =>
+        {
+            var avg = s.UnitCost;
+            var sale = salePriceByProduct.GetValueOrDefault(s.ProductId);
+            return new WarehouseProductProfitRow
+            {
+                ProductId = s.ProductId,
+                ProductName = s.ProductName,
+                WarehouseName = s.WarehouseName,
+                Quantity = s.Quantity,
+                AverageCost = avg,
+                SalePrice = sale,
+                PotentialProfit = Math.Round(s.Quantity * (sale - avg), 0)
+            };
+        }).ToList();
+
+        var stock = new WarehouseProductProfitReportResult
+        {
+            TotalPotentialProfit = rows.Sum(r => r.PotentialProfit),
+            TotalSaleValue = rows.Sum(r => Math.Round(r.Quantity * r.SalePrice, 0)),
+            TotalCostValue = rows.Sum(r => Math.Round(r.Quantity * r.AverageCost, 0)),
+            TotalQuantity = rows.Sum(r => r.Quantity),
+            ProductCount = rows.Select(r => r.ProductId).Distinct().Count(),
+            Rows = rows
+        };
+
+        var belowMinimumDetail = await context.WarehouseStocks.AsNoTracking()
+            .Where(ws => ws.MinQuantity > 0 && ws.Quantity < ws.MinQuantity)
+            .OrderBy(ws => ws.Quantity - ws.MinQuantity)
+            .Take(detailLimit)
+            .Select(ws => new NameAmountPoint
+            {
+                Name = (ws.Product != null ? ws.Product.Name : "—") +
+                       (ws.Warehouse != null ? " · " + ws.Warehouse.Name : ""),
+                Amount = ws.Quantity
+            })
+            .ToListAsync();
+
+        var belowMinimumCount = await context.WarehouseStocks.AsNoTracking()
+            .CountAsync(ws => ws.MinQuantity > 0 && ws.Quantity < ws.MinQuantity);
+
+        return new ExecutiveInventorySnapshot
+        {
+            Stock = stock,
+            BelowMinimumCount = belowMinimumCount,
+            BelowMinimumDetail = belowMinimumDetail
+        };
+    }
+
     public async Task<ExecutiveBusinessSummaryResult> GetExecutiveBusinessSummaryAsync(DateTime? from, DateTime? to)
     {
+        var cacheKey = $"{from:yyyy-MM-dd}|{to:yyyy-MM-dd}";
+        lock (ExecutiveSummaryCacheLock)
+        {
+            if (_executiveSummaryCache is { } cached
+                && cached.Key == cacheKey
+                && DateTimeOffset.UtcNow - cached.CreatedAt < ExecutiveSummaryCacheDuration)
+                return cached.Result;
+        }
+
         var asOf = to?.Date ?? DateTime.Today;
         var endExclusive = EndOfDay(to);
         var asOfEndOfDay = asOf.Date.AddDays(1).AddTicks(-1);
+        const int detailLimit = 40;
 
         var bsTask = GetStatementOfFinancialPositionReportAsync(asOf);
         var profitTask = GetProfitReportAsync(from, to);
-        var stockTask = GetWarehouseProductProfitReportAsync(null, includeZero: false);
+        var stockTask = GetExecutiveInventorySnapshotAsync(detailLimit);
         var cashTask = GetCashBalancesSummaryReportAsync();
-        await Task.WhenAll(bsTask, profitTask, stockTask, cashTask);
+
+        var salesIqdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = InvoiceFilters.ForProfitAndSalesTotals(ctx.Invoices, ctx.InstallmentPlans);
+            if (from.HasValue) q = q.Where(i => i.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => i.Date < endExclusive.Value);
+            return await q.Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.CustomerId })
+                .ToListAsync();
+        });
+        var salesUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = InvoiceFilters.ForProfitAndSalesTotals(
+                ctx.Invoices, ctx.InstallmentPlans, AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(i => i.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => i.Date < endExclusive.Value);
+            return await q.Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.CustomerId })
+                .ToListAsync();
+        });
+        var purchaseIqdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = InvoiceFilters.ForPurchasesTotals(ctx.Invoices.AsNoTracking());
+            if (from.HasValue) q = q.Where(i => i.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => i.Date < endExclusive.Value);
+            return await q.Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.SupplierId })
+                .ToListAsync();
+        });
+        var purchaseUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = InvoiceFilters.ForPurchasesTotals(ctx.Invoices.AsNoTracking(), AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(i => i.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => i.Date < endExclusive.Value);
+            return await q.Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.SupplierId })
+                .ToListAsync();
+        });
+
+        await Task.WhenAll(
+            bsTask, profitTask, stockTask, cashTask,
+            salesIqdTask, salesUsdTask, purchaseIqdTask, purchaseUsdTask);
 
         var bs = await bsTask;
         var profit = await profitTask;
-        var stock = await stockTask;
+        var inventorySnap = await stockTask;
+        var stock = inventorySnap.Stock;
         var cash = await cashTask;
+        var salesInvoices = await salesIqdTask;
+        var salesUsdInvoices = await salesUsdTask;
+        var purchaseInvoices = await purchaseIqdTask;
+        var purchaseUsdInvoices = await purchaseUsdTask;
 
         await using var context = await _contextFactory.CreateDbContextAsync();
 
-        var salesQ = InvoiceFilters.ForProfitAndSalesTotals(context.Invoices, context.InstallmentPlans);
-        if (from.HasValue) salesQ = salesQ.Where(i => i.Date >= from.Value);
-        if (endExclusive.HasValue) salesQ = salesQ.Where(i => i.Date < endExclusive.Value);
-
-        var salesUsdQ = InvoiceFilters.ForProfitAndSalesTotals(
-            context.Invoices, context.InstallmentPlans, AccountingCurrency.USD);
-        if (from.HasValue) salesUsdQ = salesUsdQ.Where(i => i.Date >= from.Value);
-        if (endExclusive.HasValue) salesUsdQ = salesUsdQ.Where(i => i.Date < endExclusive.Value);
-
-        var salesInvoices = await salesQ
-            .Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.CustomerId })
-            .ToListAsync();
-        var salesUsdInvoices = await salesUsdQ
-            .Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.CustomerId })
-            .ToListAsync();
         var salesByMethod = salesInvoices
             .GroupBy(i => i.PaymentMethod)
             .Select(g => new
@@ -2469,20 +2637,6 @@ public partial class ReportService
         var installmentSalesUsd = salesUsdByMethod.FirstOrDefault(x => x.Method == PaymentMethod.Installment)?.Amount ?? 0;
         var totalSalesUsd = salesUsdByMethod.Sum(x => x.Amount);
 
-        var purchaseQ = InvoiceFilters.ForPurchasesTotals(context.Invoices.AsNoTracking());
-        if (from.HasValue) purchaseQ = purchaseQ.Where(i => i.Date >= from.Value);
-        if (endExclusive.HasValue) purchaseQ = purchaseQ.Where(i => i.Date < endExclusive.Value);
-
-        var purchaseUsdQ = InvoiceFilters.ForPurchasesTotals(context.Invoices.AsNoTracking(), AccountingCurrency.USD);
-        if (from.HasValue) purchaseUsdQ = purchaseUsdQ.Where(i => i.Date >= from.Value);
-        if (endExclusive.HasValue) purchaseUsdQ = purchaseUsdQ.Where(i => i.Date < endExclusive.Value);
-
-        var purchaseInvoices = await purchaseQ
-            .Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.SupplierId })
-            .ToListAsync();
-        var purchaseUsdInvoices = await purchaseUsdQ
-            .Select(i => new { i.PaymentMethod, i.InvoiceType, i.NetAmount, i.SupplierId })
-            .ToListAsync();
         var purchasesByMethod = purchaseInvoices
             .GroupBy(i => i.PaymentMethod)
             .Select(g => new
@@ -2524,199 +2678,231 @@ public partial class ReportService
             .Distinct()
             .Count();
 
-        var receiptQ = context.Vouchers.AsNoTracking()
-            .Where(v => (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt)
-                        && v.Currency == AccountingCurrency.IQD);
-        if (from.HasValue) receiptQ = receiptQ.Where(v => v.Date >= from.Value);
-        if (endExclusive.HasValue) receiptQ = receiptQ.Where(v => v.Date < endExclusive.Value);
-        var receiptAmount = await receiptQ.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        // تجميعات مستقلة بالتوازي (كل استعلام على DbContext منفصل)
+        var receiptAmountTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Vouchers.AsNoTracking()
+                .Where(v => (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt)
+                            && v.Currency == AccountingCurrency.IQD);
+            if (from.HasValue) q = q.Where(v => v.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(v => v.Date < endExclusive.Value);
+            return await q.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        });
+        var receiptAmountUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Vouchers.AsNoTracking()
+                .Where(v => (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt)
+                            && v.Currency == AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(v => v.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(v => v.Date < endExclusive.Value);
+            return await q.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        });
+        var paymentAmountTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Vouchers.AsNoTracking()
+                .Where(v => v.VoucherType == VoucherType.Payment && v.Currency == AccountingCurrency.IQD);
+            if (from.HasValue) q = q.Where(v => v.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(v => v.Date < endExclusive.Value);
+            return await q.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        });
+        var paymentAmountUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Vouchers.AsNoTracking()
+                .Where(v => v.VoucherType == VoucherType.Payment && v.Currency == AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(v => v.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(v => v.Date < endExclusive.Value);
+            return await q.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        });
+        var collectedInstallmentsTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Installments.AsNoTracking()
+                .Where(i => i.PaidAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD);
+            if (from.HasValue) q = q.Where(i => (i.PaymentDate ?? i.DueDate) >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => (i.PaymentDate ?? i.DueDate) < endExclusive.Value);
+            return await q.SumAsync(i => (decimal?)i.PaidAmount) ?? 0;
+        });
+        var collectedInstallmentsUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Installments.AsNoTracking()
+                .Where(i => i.PaidAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(i => (i.PaymentDate ?? i.DueDate) >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(i => (i.PaymentDate ?? i.DueDate) < endExclusive.Value);
+            return await q.SumAsync(i => (decimal?)i.PaidAmount) ?? 0;
+        });
+        var overdueIqdTask = WithNewContextAsync(async ctx =>
+        {
+            var rows = await ctx.Installments.AsNoTracking()
+                .Where(i => i.Status != InstallmentStatus.Paid
+                            && i.DueDate < asOf
+                            && i.RemainingAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD)
+                .Select(i => i.RemainingAmount)
+                .ToListAsync();
+            return (Count: rows.Count, Amount: rows.Sum());
+        });
+        var overdueUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var rows = await ctx.Installments.AsNoTracking()
+                .Where(i => i.Status != InstallmentStatus.Paid
+                            && i.DueDate < asOf
+                            && i.RemainingAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD)
+                .Select(i => i.RemainingAmount)
+                .ToListAsync();
+            return (Count: rows.Count, Amount: rows.Sum());
+        });
+        var transfersIqdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Transfers.AsNoTracking().Where(t => t.Currency == AccountingCurrency.IQD);
+            if (from.HasValue) q = q.Where(t => t.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(t => t.Date < endExclusive.Value);
+            var rows = await q.Select(t => t.Amount).ToListAsync();
+            return (Count: rows.Count, Amount: rows.Sum());
+        });
+        var transfersUsdTask = WithNewContextAsync(async ctx =>
+        {
+            var q = ctx.Transfers.AsNoTracking().Where(t => t.Currency == AccountingCurrency.USD);
+            if (from.HasValue) q = q.Where(t => t.Date >= from.Value);
+            if (endExclusive.HasValue) q = q.Where(t => t.Date < endExclusive.Value);
+            return await q.SumAsync(t => (decimal?)t.Amount) ?? 0;
+        });
 
-        var receiptUsdQ = context.Vouchers.AsNoTracking()
-            .Where(v => (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt)
-                        && v.Currency == AccountingCurrency.USD);
-        if (from.HasValue) receiptUsdQ = receiptUsdQ.Where(v => v.Date >= from.Value);
-        if (endExclusive.HasValue) receiptUsdQ = receiptUsdQ.Where(v => v.Date < endExclusive.Value);
-        var receiptAmountUsd = await receiptUsdQ.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        var customerCreditRemainingTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment)
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && !i.IsCreditPaid
+                            && i.Currency == AccountingCurrency.IQD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var saleReturnCreditsTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.SaleReturn
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && i.Currency == AccountingCurrency.IQD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var customerSettlementTask = WithNewContextAsync(ctx => LoadCustomerSettlementTotalsAsync(ctx, asOfEndOfDay));
 
-        var paymentQ = context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment && v.Currency == AccountingCurrency.IQD);
-        if (from.HasValue) paymentQ = paymentQ.Where(v => v.Date >= from.Value);
-        if (endExclusive.HasValue) paymentQ = paymentQ.Where(v => v.Date < endExclusive.Value);
-        var paymentAmount = await paymentQ.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        var customerCreditRemainingUsdTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment)
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && !i.IsCreditPaid
+                            && i.Currency == AccountingCurrency.USD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var saleReturnCreditsUsdTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.SaleReturn
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && i.Currency == AccountingCurrency.USD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
 
-        var paymentUsdQ = context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment && v.Currency == AccountingCurrency.USD);
-        if (from.HasValue) paymentUsdQ = paymentUsdQ.Where(v => v.Date >= from.Value);
-        if (endExclusive.HasValue) paymentUsdQ = paymentUsdQ.Where(v => v.Date < endExclusive.Value);
-        var paymentAmountUsd = await paymentUsdQ.SumAsync(v => (decimal?)v.Amount) ?? 0;
+        var supplierCreditRemainingTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.Purchase
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && !i.IsCreditPaid
+                            && i.Currency == AccountingCurrency.IQD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var supplierReturnCreditsTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && i.Currency == AccountingCurrency.IQD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var supplierSettlementTask = WithNewContextAsync(ctx => LoadSupplierSettlementTotalsAsync(ctx, asOfEndOfDay));
 
-        var instPaidQ = context.Installments.AsNoTracking()
-            .Where(i => i.PaidAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD);
-        if (from.HasValue) instPaidQ = instPaidQ.Where(i => (i.PaymentDate ?? i.DueDate) >= from.Value);
-        if (endExclusive.HasValue) instPaidQ = instPaidQ.Where(i => (i.PaymentDate ?? i.DueDate) < endExclusive.Value);
-        var collectedInstallments = await instPaidQ.SumAsync(i => (decimal?)i.PaidAmount) ?? 0;
+        var supplierCreditRemainingUsdTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.Purchase
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && !i.IsCreditPaid
+                            && i.Currency == AccountingCurrency.USD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var supplierReturnCreditsUsdTask = WithNewContextAsync(async ctx =>
+            await ctx.Invoices.AsNoTracking()
+                .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
+                            && i.PaymentMethod == PaymentMethod.Credit
+                            && i.Currency == AccountingCurrency.USD
+                            && i.Date <= asOfEndOfDay)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
 
-        var instPaidUsdQ = context.Installments.AsNoTracking()
-            .Where(i => i.PaidAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD);
-        if (from.HasValue) instPaidUsdQ = instPaidUsdQ.Where(i => (i.PaymentDate ?? i.DueDate) >= from.Value);
-        if (endExclusive.HasValue) instPaidUsdQ = instPaidUsdQ.Where(i => (i.PaymentDate ?? i.DueDate) < endExclusive.Value);
-        var collectedInstallmentsUsd = await instPaidUsdQ.SumAsync(i => (decimal?)i.PaidAmount) ?? 0;
+        var installmentReceivablesTask = WithNewContextAsync(async ctx =>
+            await ctx.Installments.AsNoTracking()
+                .Where(i => i.RemainingAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
+        var installmentReceivablesUsdTask = WithNewContextAsync(async ctx =>
+            await ctx.Installments.AsNoTracking()
+                .Where(i => i.RemainingAmount > 0
+                            && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD)
+                .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0);
 
-        var overdueQ = context.Installments.AsNoTracking()
-            .Where(i => i.Status != InstallmentStatus.Paid
-                        && i.DueDate < asOf
-                        && i.RemainingAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD);
-        var overdueCount = await overdueQ.CountAsync();
-        var overdueAmount = await overdueQ.SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
+        await Task.WhenAll(
+            receiptAmountTask, receiptAmountUsdTask, paymentAmountTask, paymentAmountUsdTask,
+            collectedInstallmentsTask, collectedInstallmentsUsdTask,
+            overdueIqdTask, overdueUsdTask, transfersIqdTask, transfersUsdTask,
+            customerCreditRemainingTask, saleReturnCreditsTask, customerSettlementTask,
+            customerCreditRemainingUsdTask, saleReturnCreditsUsdTask,
+            supplierCreditRemainingTask, supplierReturnCreditsTask, supplierSettlementTask,
+            supplierCreditRemainingUsdTask, supplierReturnCreditsUsdTask,
+            installmentReceivablesTask, installmentReceivablesUsdTask);
 
-        var overdueUsdQ = context.Installments.AsNoTracking()
-            .Where(i => i.Status != InstallmentStatus.Paid
-                        && i.DueDate < asOf
-                        && i.RemainingAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD);
-        var overdueCountUsd = await overdueUsdQ.CountAsync();
-        var overdueAmountUsd = await overdueUsdQ.SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
+        var receiptAmount = await receiptAmountTask;
+        var receiptAmountUsd = await receiptAmountUsdTask;
+        var paymentAmount = await paymentAmountTask;
+        var paymentAmountUsd = await paymentAmountUsdTask;
+        var collectedInstallments = await collectedInstallmentsTask;
+        var collectedInstallmentsUsd = await collectedInstallmentsUsdTask;
+        var overdueIqd = await overdueIqdTask;
+        var overdueCount = overdueIqd.Count;
+        var overdueAmount = overdueIqd.Amount;
+        var overdueUsd = await overdueUsdTask;
+        var overdueCountUsd = overdueUsd.Count;
+        var overdueAmountUsd = overdueUsd.Amount;
+        var transfersIqd = await transfersIqdTask;
+        var transfersCount = transfersIqd.Count;
+        var transfersAmount = transfersIqd.Amount;
+        var transfersAmountUsd = await transfersUsdTask;
 
-        var transferQ = context.Transfers.AsNoTracking()
-            .Where(t => t.Currency == AccountingCurrency.IQD);
-        if (from.HasValue) transferQ = transferQ.Where(t => t.Date >= from.Value);
-        if (endExclusive.HasValue) transferQ = transferQ.Where(t => t.Date < endExclusive.Value);
-        var transfersCount = await transferQ.CountAsync();
-        var transfersAmount = await transferQ.SumAsync(t => (decimal?)t.Amount) ?? 0;
+        var customerCreditRemaining = await customerCreditRemainingTask;
+        var saleReturnCredits = await saleReturnCreditsTask;
+        var customerSettlement = await customerSettlementTask;
+        var unappliedDebt = 0m;
+        var unappliedReceipts = customerSettlement.IqdUnapplied;
+        var customerReceivables = Math.Max(0,
+            customerCreditRemaining + customerSettlement.IqdDebit - unappliedDebt - unappliedReceipts - saleReturnCredits);
 
-        var transferUsdQ = context.Transfers.AsNoTracking()
-            .Where(t => t.Currency == AccountingCurrency.USD);
-        if (from.HasValue) transferUsdQ = transferUsdQ.Where(t => t.Date >= from.Value);
-        if (endExclusive.HasValue) transferUsdQ = transferUsdQ.Where(t => t.Date < endExclusive.Value);
-        var transfersAmountUsd = await transferUsdQ.SumAsync(t => (decimal?)t.Amount) ?? 0;
-
-        // رصيد الآجل للعملاء = متبقي فواتير الآجل − سندات قبض/دين غير مطبّقة − مرتجع آجل
-        var customerCreditRemaining = await context.Invoices.AsNoTracking()
-            .Where(i => (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment)
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && !i.IsCreditPaid
-                        && i.Currency == AccountingCurrency.IQD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-
-        var saleReturnCredits = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.SaleReturn
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && i.Currency == AccountingCurrency.IQD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-
-        var unappliedDebt = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
-
-        var unappliedReceipts = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Receipt
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
-
-        var customerReceivables = Math.Max(0, customerCreditRemaining - unappliedDebt - unappliedReceipts - saleReturnCredits);
-
-        var customerCreditRemainingUsd = await context.Invoices.AsNoTracking()
-            .Where(i => (i.InvoiceType == InvoiceType.Sale || i.InvoiceType == InvoiceType.Installment)
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && !i.IsCreditPaid
-                        && i.Currency == AccountingCurrency.USD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-        var saleReturnCreditsUsd = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.SaleReturn
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && i.Currency == AccountingCurrency.USD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-        var unappliedDebtUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
-        var unappliedReceiptsUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Receipt
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
+        var customerCreditRemainingUsd = await customerCreditRemainingUsdTask;
+        var saleReturnCreditsUsd = await saleReturnCreditsUsdTask;
+        var unappliedDebtUsd = 0m;
+        var unappliedReceiptsUsd = customerSettlement.UsdUnapplied;
         var customerReceivablesUsd = Math.Max(0,
-            customerCreditRemainingUsd - unappliedDebtUsd - unappliedReceiptsUsd - saleReturnCreditsUsd);
+            customerCreditRemainingUsd + customerSettlement.UsdDebit - unappliedDebtUsd - unappliedReceiptsUsd - saleReturnCreditsUsd);
 
-        // رصيد الآجل للموردين = متبقي مشتريات الآجل − سندات صرف غير مطبّقة − مرتجع آجل
-        var supplierCreditRemaining = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.Purchase
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && !i.IsCreditPaid
-                        && i.Currency == AccountingCurrency.IQD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-
-        var supplierReturnCredits = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && i.Currency == AccountingCurrency.IQD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-
-        var unappliedSupplierPayments = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment
-                        && v.SupplierId != null
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
-
+        var supplierCreditRemaining = await supplierCreditRemainingTask;
+        var supplierReturnCredits = await supplierReturnCreditsTask;
+        var supplierSettlement = await supplierSettlementTask;
+        var unappliedSupplierPayments = supplierSettlement.IqdUnapplied;
         var supplierPayables = SupplierBalanceHelper.ComputeOutstandingPayables(
             supplierCreditRemaining, unappliedSupplierPayments + supplierReturnCredits);
 
-        var supplierCreditRemainingUsd = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.Purchase
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && !i.IsCreditPaid
-                        && i.Currency == AccountingCurrency.USD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-        var supplierReturnCreditsUsd = await context.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
-                        && i.PaymentMethod == PaymentMethod.Credit
-                        && i.Currency == AccountingCurrency.USD
-                        && i.Date <= asOfEndOfDay)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-        var unappliedSupplierPaymentsUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment
-                        && v.SupplierId != null
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0;
+        var supplierCreditRemainingUsd = await supplierCreditRemainingUsdTask;
+        var supplierReturnCreditsUsd = await supplierReturnCreditsUsdTask;
+        var unappliedSupplierPaymentsUsd = supplierSettlement.UsdUnapplied;
         var supplierPayablesUsd = SupplierBalanceHelper.ComputeOutstandingPayables(
             supplierCreditRemainingUsd, unappliedSupplierPaymentsUsd + supplierReturnCreditsUsd);
 
-        var installmentReceivables = await context.Installments.AsNoTracking()
-            .Where(i => i.RemainingAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.IQD)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
-        var installmentReceivablesUsd = await context.Installments.AsNoTracking()
-            .Where(i => i.RemainingAmount > 0
-                        && i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD)
-            .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0;
+        var installmentReceivables = await installmentReceivablesTask;
+        var installmentReceivablesUsd = await installmentReceivablesUsdTask;
 
         var customerBalanceMap = new Dictionary<int, decimal>();
         var creditByCustomer = await context.Invoices.AsNoTracking()
@@ -2731,27 +2917,18 @@ public partial class ReportService
             .Select(g => new { CustomerId = g.Key, Amount = g.Sum(x => x.RemainingAmount) })
             .ToListAsync();
 
-        var unappliedDebtByCustomer = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt
-                        && v.CustomerId != null
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.CustomerId!.Value)
-            .Select(g => new { CustomerId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
-
-        var unappliedReceiptByCustomer = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Receipt
-                        && v.CustomerId != null
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.CustomerId!.Value)
-            .Select(g => new { CustomerId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
+        var customerPartyEffects = await LoadCustomerEffectsByPartyAsync(context, asOfEndOfDay);
+        var unappliedDebtByCustomer = new List<(int CustomerId, decimal Amount)>();
+        var unappliedReceiptByCustomer = customerPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.IQD && x.Unapplied > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (CustomerId: g.Key, Amount: g.Sum(x => x.Unapplied)))
+            .ToList();
+        var customerDebitByCustomer = customerPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.IQD && x.Debit > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (CustomerId: g.Key, Amount: g.Sum(x => x.Debit)))
+            .ToList();
 
         var returnCreditByCustomer = await context.Invoices.AsNoTracking()
             .Where(i => i.InvoiceType == InvoiceType.SaleReturn
@@ -2781,6 +2958,8 @@ public partial class ReportService
             customerBalanceMap[row.CustomerId] = customerBalanceMap.GetValueOrDefault(row.CustomerId) - row.Amount;
         foreach (var row in unappliedReceiptByCustomer)
             customerBalanceMap[row.CustomerId] = customerBalanceMap.GetValueOrDefault(row.CustomerId) - row.Amount;
+        foreach (var row in customerDebitByCustomer)
+            customerBalanceMap[row.CustomerId] = customerBalanceMap.GetValueOrDefault(row.CustomerId) + row.Amount;
         foreach (var row in returnCreditByCustomer)
             customerBalanceMap[row.CustomerId] = customerBalanceMap.GetValueOrDefault(row.CustomerId) - row.Amount;
 
@@ -2815,26 +2994,17 @@ public partial class ReportService
         foreach (var row in installmentByCustomerUsd)
             customerBalanceMapUsd[row.CustomerId] = customerBalanceMapUsd.GetValueOrDefault(row.CustomerId) + row.Amount;
 
-        var unappliedDebtByCustomerUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.DebtReceipt
-                        && v.CustomerId != null
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.CustomerId!.Value)
-            .Select(g => new { CustomerId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
-        var unappliedReceiptByCustomerUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Receipt
-                        && v.CustomerId != null
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && !v.InstallmentId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.CustomerId!.Value)
-            .Select(g => new { CustomerId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
+        var unappliedDebtByCustomerUsd = new List<(int CustomerId, decimal Amount)>();
+        var unappliedReceiptByCustomerUsd = customerPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.USD && x.Unapplied > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (CustomerId: g.Key, Amount: g.Sum(x => x.Unapplied)))
+            .ToList();
+        var customerDebitByCustomerUsd = customerPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.USD && x.Debit > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (CustomerId: g.Key, Amount: g.Sum(x => x.Debit)))
+            .ToList();
         var returnCreditByCustomerUsd = await context.Invoices.AsNoTracking()
             .Where(i => i.InvoiceType == InvoiceType.SaleReturn
                         && i.PaymentMethod == PaymentMethod.Credit
@@ -2849,6 +3019,8 @@ public partial class ReportService
             customerBalanceMapUsd[row.CustomerId] = customerBalanceMapUsd.GetValueOrDefault(row.CustomerId) - row.Amount;
         foreach (var row in unappliedReceiptByCustomerUsd)
             customerBalanceMapUsd[row.CustomerId] = customerBalanceMapUsd.GetValueOrDefault(row.CustomerId) - row.Amount;
+        foreach (var row in customerDebitByCustomerUsd)
+            customerBalanceMapUsd[row.CustomerId] = customerBalanceMapUsd.GetValueOrDefault(row.CustomerId) + row.Amount;
         foreach (var row in returnCreditByCustomerUsd)
             customerBalanceMapUsd[row.CustomerId] = customerBalanceMapUsd.GetValueOrDefault(row.CustomerId) - row.Amount;
 
@@ -2870,16 +3042,12 @@ public partial class ReportService
             .Select(g => new { SupplierId = g.Key, Amount = g.Sum(x => x.RemainingAmount) })
             .ToListAsync();
 
-        var unappliedPayBySupplier = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment
-                        && v.SupplierId != null
-                        && v.Currency == AccountingCurrency.IQD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.SupplierId!.Value)
-            .Select(g => new { SupplierId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
+        var supplierPartyEffects = await LoadSupplierEffectsByPartyAsync(context, asOfEndOfDay);
+        var unappliedPayBySupplier = supplierPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.IQD && x.Unapplied > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (SupplierId: g.Key, Amount: g.Sum(x => x.Unapplied)))
+            .ToList();
 
         var returnCreditBySupplier = await context.Invoices.AsNoTracking()
             .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
@@ -2919,16 +3087,11 @@ public partial class ReportService
         foreach (var row in creditBySupplierUsd)
             supplierBalanceMapUsd[row.SupplierId] = row.Amount;
 
-        var unappliedPayBySupplierUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.VoucherType == VoucherType.Payment
-                        && v.SupplierId != null
-                        && v.Currency == AccountingCurrency.USD
-                        && v.Date <= asOfEndOfDay
-                        && !v.InvoiceId.HasValue
-                        && (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .GroupBy(v => v.SupplierId!.Value)
-            .Select(g => new { SupplierId = g.Key, Amount = g.Sum(x => x.Amount) })
-            .ToListAsync();
+        var unappliedPayBySupplierUsd = supplierPartyEffects
+            .Where(x => x.Currency == AccountingCurrency.USD && x.Unapplied > 0)
+            .GroupBy(x => x.PartyId)
+            .Select(g => (SupplierId: g.Key, Amount: g.Sum(x => x.Unapplied)))
+            .ToList();
         var returnCreditBySupplierUsd = await context.Invoices.AsNoTracking()
             .Where(i => i.InvoiceType == InvoiceType.PurchaseReturn
                         && i.PaymentMethod == PaymentMethod.Credit
@@ -2949,8 +3112,7 @@ public partial class ReportService
         var suppliersWithBalanceUsd = supplierBalanceMapUsd.Count(kv => kv.Value > 0);
         var highestSupplierBalanceUsd = supplierBalanceMapUsd.Count > 0 ? supplierBalanceMapUsd.Values.Max() : 0;
 
-        var belowMinimum = await context.WarehouseStocks.AsNoTracking()
-            .CountAsync(ws => ws.MinQuantity > 0 && ws.Quantity < ws.MinQuantity);
+        var belowMinimum = inventorySnap.BelowMinimumCount;
 
         var operating = CompanyProfitMath.Operating(
             profit.GrossProfit, profit.OtherIncome, profit.TotalExpenses, profit.TotalBankFees);
@@ -2968,65 +3130,69 @@ public partial class ReportService
         var operatingUsd = totalSalesUsd - profit.TotalExpensesUsd;
         var netProfitUsd = operatingUsd; // إفصاح دولار: مبيعات − مصروفات دولار (بدون خلط مع تكلفة الدينار)
 
-        const int detailLimit = 40;
-
-        var activeCustomersDetailIqd = await salesQ
+        var activeCustomerIds = salesInvoices
             .Where(i => i.CustomerId != null)
-            .GroupBy(i => new { i.CustomerId, Name = i.Customer != null ? i.Customer.Name : "—" })
-            .Select(g => new { g.Key.CustomerId, g.Key.Name, Amount = g.Sum(x => x.NetAmount) })
-            .ToListAsync();
-        var activeCustomersDetailUsd = await salesUsdQ
-            .Where(i => i.CustomerId != null)
-            .GroupBy(i => new { i.CustomerId, Name = i.Customer != null ? i.Customer.Name : "—" })
-            .Select(g => new { g.Key.CustomerId, g.Key.Name, Amount = g.Sum(x => x.NetAmount) })
-            .ToListAsync();
-        var activeCustomersDetail = activeCustomersDetailIqd
-            .Select(x => x.CustomerId!.Value)
-            .Concat(activeCustomersDetailUsd.Select(x => x.CustomerId!.Value))
+            .Select(i => i.CustomerId!.Value)
+            .Concat(salesUsdInvoices.Where(i => i.CustomerId != null).Select(i => i.CustomerId!.Value))
             .Distinct()
-            .Select(id =>
-            {
-                var iqd = activeCustomersDetailIqd.FirstOrDefault(x => x.CustomerId == id);
-                var usd = activeCustomersDetailUsd.FirstOrDefault(x => x.CustomerId == id);
-                return new NameAmountPoint
-                {
-                    Name = iqd?.Name ?? usd?.Name ?? $"عميل #{id}",
-                    Amount = iqd?.Amount ?? 0,
-                    AmountUsd = usd?.Amount ?? 0
-                };
-            })
-            .OrderByDescending(x => x.Amount + x.AmountUsd)
+            .ToList();
+        var activeCustomerAmountIqd = salesInvoices
+            .Where(i => i.CustomerId != null)
+            .GroupBy(i => i.CustomerId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => InvoiceFilters.SignedNetAmount(x.InvoiceType, x.NetAmount)));
+        var activeCustomerAmountUsd = salesUsdInvoices
+            .Where(i => i.CustomerId != null)
+            .GroupBy(i => i.CustomerId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => InvoiceFilters.SignedNetAmount(x.InvoiceType, x.NetAmount)));
+        var topActiveCustomerIds = activeCustomerIds
+            .OrderByDescending(id =>
+                activeCustomerAmountIqd.GetValueOrDefault(id) + activeCustomerAmountUsd.GetValueOrDefault(id))
             .Take(detailLimit)
             .ToList();
-
-        var activeSuppliersDetailIqd = await purchaseQ
-            .Where(i => i.SupplierId != null)
-            .GroupBy(i => new { i.SupplierId, Name = i.Supplier != null ? i.Supplier.Name : "—" })
-            .Select(g => new { g.Key.SupplierId, g.Key.Name, Amount = g.Sum(x => x.NetAmount) })
-            .ToListAsync();
-        var activeSuppliersDetailUsd = await purchaseUsdQ
-            .Where(i => i.SupplierId != null)
-            .GroupBy(i => new { i.SupplierId, Name = i.Supplier != null ? i.Supplier.Name : "—" })
-            .Select(g => new { g.Key.SupplierId, g.Key.Name, Amount = g.Sum(x => x.NetAmount) })
-            .ToListAsync();
-        var activeSuppliersDetail = activeSuppliersDetailIqd
-            .Select(x => x.SupplierId!.Value)
-            .Concat(activeSuppliersDetailUsd.Select(x => x.SupplierId!.Value))
-            .Distinct()
-            .Select(id =>
+        var activeCustomerNames = topActiveCustomerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await context.Customers.AsNoTracking()
+                .Where(c => topActiveCustomerIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name);
+        var activeCustomersDetail = topActiveCustomerIds
+            .Select(id => new NameAmountPoint
             {
-                var iqd = activeSuppliersDetailIqd.FirstOrDefault(x => x.SupplierId == id);
-                var usd = activeSuppliersDetailUsd.FirstOrDefault(x => x.SupplierId == id);
-                return new NameAmountPoint
-                {
-                    Name = iqd?.Name ?? usd?.Name ?? $"مورد #{id}",
-                    Amount = iqd?.Amount ?? 0,
-                    AmountUsd = usd?.Amount ?? 0
-                };
-            })
-            .OrderByDescending(x => x.Amount + x.AmountUsd)
+                Name = activeCustomerNames.GetValueOrDefault(id, $"عميل #{id}"),
+                Amount = activeCustomerAmountIqd.GetValueOrDefault(id),
+                AmountUsd = activeCustomerAmountUsd.GetValueOrDefault(id)
+            }).ToList();
+
+        var activeSupplierIds = purchaseInvoices
+            .Where(i => i.SupplierId != null)
+            .Select(i => i.SupplierId!.Value)
+            .Concat(purchaseUsdInvoices.Where(i => i.SupplierId != null).Select(i => i.SupplierId!.Value))
+            .Distinct()
+            .ToList();
+        var activeSupplierAmountIqd = purchaseInvoices
+            .Where(i => i.SupplierId != null)
+            .GroupBy(i => i.SupplierId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => InvoiceFilters.SignedNetAmount(x.InvoiceType, x.NetAmount)));
+        var activeSupplierAmountUsd = purchaseUsdInvoices
+            .Where(i => i.SupplierId != null)
+            .GroupBy(i => i.SupplierId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => InvoiceFilters.SignedNetAmount(x.InvoiceType, x.NetAmount)));
+        var topActiveSupplierIds = activeSupplierIds
+            .OrderByDescending(id =>
+                activeSupplierAmountIqd.GetValueOrDefault(id) + activeSupplierAmountUsd.GetValueOrDefault(id))
             .Take(detailLimit)
             .ToList();
+        var activeSupplierNames = topActiveSupplierIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await context.Suppliers.AsNoTracking()
+                .Where(s => topActiveSupplierIds.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, s => s.Name);
+        var activeSuppliersDetail = topActiveSupplierIds
+            .Select(id => new NameAmountPoint
+            {
+                Name = activeSupplierNames.GetValueOrDefault(id, $"مورد #{id}"),
+                Amount = activeSupplierAmountIqd.GetValueOrDefault(id),
+                AmountUsd = activeSupplierAmountUsd.GetValueOrDefault(id)
+            }).ToList();
 
         var customerIdsWithBalance = customerBalanceMap.Where(kv => kv.Value > 0).Select(kv => kv.Key)
             .Concat(customerBalanceMapUsd.Where(kv => kv.Value > 0).Select(kv => kv.Key))
@@ -3145,17 +3311,7 @@ public partial class ReportService
             .Take(detailLimit)
             .ToList();
 
-        var belowMinimumDetail = await context.WarehouseStocks.AsNoTracking()
-            .Where(ws => ws.MinQuantity > 0 && ws.Quantity < ws.MinQuantity)
-            .OrderBy(ws => ws.Quantity - ws.MinQuantity)
-            .Take(detailLimit)
-            .Select(ws => new NameAmountPoint
-            {
-                Name = (ws.Product != null ? ws.Product.Name : "—") +
-                       (ws.Warehouse != null ? " · " + ws.Warehouse.Name : ""),
-                Amount = ws.Quantity
-            })
-            .ToListAsync();
+        var belowMinimumDetail = inventorySnap.BelowMinimumDetail;
 
         var cashBoxesDetail = cash.Rows
             .Where(r => r.AccountType == "قاصة")
@@ -3190,7 +3346,7 @@ public partial class ReportService
             })
             .ToList();
 
-        return new ExecutiveBusinessSummaryResult
+        var result = new ExecutiveBusinessSummaryResult
         {
             DateFrom = from,
             DateTo = to ?? asOf,
@@ -3203,7 +3359,8 @@ public partial class ReportService
             SupplierPayables = supplierPayables,
             SupplierCreditInvoiceRemaining = supplierCreditRemaining,
             SupplierUnappliedPayments = unappliedSupplierPayments,
-            InventoryCostValue = stock.TotalCostValue > 0 ? stock.TotalCostValue : bs.Inventory,
+            // الميزانية أدق لتكلفة المخزون؛ لقطة المخزون السريعة تستخدم UnitCost للبيع/الربح المحتمل فقط
+            InventoryCostValue = bs.Inventory > 0 ? bs.Inventory : stock.TotalCostValue,
             InventoryQuantity = stock.TotalQuantity,
             CashBoxesBalance = cash.CashBoxesTotal,
             BankBalance = cash.BanksTotal,
@@ -3308,6 +3465,13 @@ public partial class ReportService
             BanksDetail = banksDetail,
             TopStockByValueDetail = topStockByValue
         };
+
+        lock (ExecutiveSummaryCacheLock)
+        {
+            _executiveSummaryCache = (cacheKey, DateTimeOffset.UtcNow, result);
+        }
+
+        return result;
     }
 
     public async Task<DailyOperationsReportResult> GetDailyOperationsReportAsync(
@@ -3665,5 +3829,105 @@ public partial class ReportService
             return query;
         var strict = ReportCurrencyScopeHelper.ToStrictFilter(scope);
         return strict is null ? query : query.Where(v => v.Currency == strict.Value);
+    }
+
+    private static async Task<(decimal IqdUnapplied, decimal IqdDebit, decimal UsdUnapplied, decimal UsdDebit)>
+        LoadCustomerSettlementTotalsAsync(AppDbContext context, DateTime asOfEndOfDay)
+    {
+        var rows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.CustomerId != null
+                        && v.Date <= asOfEndOfDay
+                        && (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                            v.VoucherType == VoucherType.Payment))
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync();
+        var effects = rows.Select(v => VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+            v.VoucherType, v.Currency, v.Amount, v.Notes,
+            v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+            true, v.SupplierId != null, v.EmployeeId != null),
+            v.InvoiceId.HasValue || v.InstallmentId.HasValue)).ToList();
+        return (
+            effects.Where(e => e.Currency == AccountingCurrency.IQD).Sum(e => e.UnappliedCredit),
+            effects.Where(e => e.Currency == AccountingCurrency.IQD).Sum(e => e.CustomerDebit),
+            effects.Where(e => e.Currency == AccountingCurrency.USD).Sum(e => e.UnappliedCredit),
+            effects.Where(e => e.Currency == AccountingCurrency.USD).Sum(e => e.CustomerDebit));
+    }
+
+    private static async Task<(decimal IqdUnapplied, decimal UsdUnapplied)>
+        LoadSupplierSettlementTotalsAsync(AppDbContext context, DateTime asOfEndOfDay)
+    {
+        var rows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.SupplierId != null && v.VoucherType == VoucherType.Payment && v.Date <= asOfEndOfDay)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync();
+        var effects = rows.Select(v => VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+            v.VoucherType, v.Currency, v.Amount, v.Notes,
+            v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+            v.CustomerId != null, true, v.EmployeeId != null),
+            v.InvoiceId.HasValue)).ToList();
+        return (
+            effects.Where(e => e.Currency == AccountingCurrency.IQD).Sum(e => e.UnappliedCredit),
+            effects.Where(e => e.Currency == AccountingCurrency.USD).Sum(e => e.UnappliedCredit));
+    }
+
+    private static async Task<List<(int PartyId, AccountingCurrency Currency, decimal Unapplied, decimal Debit)>>
+        LoadCustomerEffectsByPartyAsync(AppDbContext context, DateTime asOfEndOfDay)
+    {
+        var rows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.CustomerId != null
+                        && v.Date <= asOfEndOfDay
+                        && (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                            v.VoucherType == VoucherType.Payment))
+            .Select(v => new
+            {
+                CustomerId = v.CustomerId!.Value,
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync();
+        return rows.Select(v =>
+        {
+            var effect = VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                true, v.SupplierId != null, v.EmployeeId != null),
+                v.InvoiceId.HasValue || v.InstallmentId.HasValue);
+            return (v.CustomerId, effect.Currency, effect.UnappliedCredit, effect.CustomerDebit);
+        }).ToList();
+    }
+
+    private static async Task<List<(int PartyId, AccountingCurrency Currency, decimal Unapplied)>>
+        LoadSupplierEffectsByPartyAsync(AppDbContext context, DateTime asOfEndOfDay)
+    {
+        var rows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.SupplierId != null && v.VoucherType == VoucherType.Payment && v.Date <= asOfEndOfDay)
+            .Select(v => new
+            {
+                SupplierId = v.SupplierId!.Value,
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync();
+        return rows.Select(v =>
+        {
+            var effect = VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId != null, true, v.EmployeeId != null),
+                v.InvoiceId.HasValue);
+            return (v.SupplierId, effect.Currency, effect.UnappliedCredit);
+        }).ToList();
     }
 }

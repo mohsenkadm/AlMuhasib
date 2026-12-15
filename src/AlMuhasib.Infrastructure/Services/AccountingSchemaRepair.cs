@@ -45,6 +45,8 @@ public static class AccountingSchemaRepair
                 ALTER TABLE [dbo].[Vouchers] ADD [ReconciledBy] nvarchar(100) NULL;
             """, cancellationToken);
 
+        await TryExecAsync(db, Data.Migrations.VoucherSettlementSchema.EnsureSql, cancellationToken);
+
         await TryExecAsync(db, """
             IF COL_LENGTH(N'dbo.BusinessSettings', N'PeriodLockEnabled') IS NULL
                 ALTER TABLE [dbo].[BusinessSettings] ADD [PeriodLockEnabled] bit NOT NULL
@@ -251,6 +253,18 @@ public static class AccountingSchemaRepair
                AND COL_LENGTH(N'dbo.MaintenanceRecords', N'PreviousSerialNumber') IS NULL
                 ALTER TABLE [dbo].[MaintenanceRecords] ADD [PreviousSerialNumber] nvarchar(100) NULL;
             """, cancellationToken);
+
+        var userTaskSchemaReady = true;
+        foreach (var sql in UserTaskSchema.Statements)
+        {
+            if (!await TryExecAsync(db, sql, cancellationToken))
+                userTaskSchemaReady = false;
+        }
+
+        if (userTaskSchemaReady)
+            await TryExecAsync(db, UserTaskSchema.StampHistorySql, cancellationToken);
+        await TryExecAsync(db, CustomerFollowUpSchema.EnsureSql, cancellationToken);
+        await TryExecAsync(db, DocumentArchiveSchemaSql.CreateTables, cancellationToken);
     }
 
     public static async Task<bool> IsVoucherSchemaReadyAsync(
@@ -260,7 +274,7 @@ public static class AccountingSchemaRepair
         try
         {
             _ = await db.Vouchers.AsNoTracking()
-                .Select(v => new { v.InvoiceId, v.InstallmentId, v.IsReconciled, v.SyncId })
+                .Select(v => new { v.InvoiceId, v.InstallmentId, v.IsReconciled, v.SyncId, v.AppliedAmount, v.SettlementAmount })
                 .Take(1)
                 .ToListAsync(cancellationToken);
 
@@ -287,15 +301,17 @@ public static class AccountingSchemaRepair
         "تعذر التحقق من مخطط قاعدة البيانات المطلوب لحفظ السندات.\n\n" +
         "أعد تشغيل البرنامج بعد التحديث. إذا استمر الخطأ، خذ نسخة احتياطية وتواصل مع الدعم.";
 
-    private static async Task TryExecAsync(AppDbContext db, string sql, CancellationToken cancellationToken)
+    private static async Task<bool> TryExecAsync(AppDbContext db, string sql, CancellationToken cancellationToken)
     {
         try
         {
             await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+            return true;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[AccountingSchemaRepair] SQL skipped/failed: {ex.Message}");
+            return false;
         }
     }
 }

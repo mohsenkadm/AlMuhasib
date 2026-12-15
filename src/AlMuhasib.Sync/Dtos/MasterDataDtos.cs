@@ -77,6 +77,13 @@ public sealed class BusinessSettingsSyncDto : SyncDtoBase
     public bool MultiCurrencyEnabled { get; set; }
 }
 
+public sealed class SharedFeatureSettingsSyncDto : SyncDtoBase
+{
+    public string SettingsJson { get; set; } = "{}";
+    public long Revision { get; set; }
+    public string? LastModifiedMachine { get; set; }
+}
+
 public sealed class WarehouseSyncDto : SyncDtoBase
 {
     public string Name { get; set; } = string.Empty;

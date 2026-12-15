@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace AlMuhasib.Core.Entities;
 
 /// <summary>العملاء</summary>
@@ -42,4 +44,8 @@ public class Customer : BranchScopedEntity
     public ICollection<InstallmentPlan> InstallmentPlans { get; set; } = [];
     public ICollection<Voucher> Vouchers { get; set; } = [];
     public ICollection<CustomerAttachment> Attachments { get; set; } = [];
+
+    /// <summary>عدد المتابعات المفتوحة للعرض فقط، لا يُحفظ في قاعدة البيانات.</summary>
+    [NotMapped]
+    public int OpenFollowUpCount { get; set; }
 }

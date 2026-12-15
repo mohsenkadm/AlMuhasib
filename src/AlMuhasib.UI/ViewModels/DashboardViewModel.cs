@@ -290,7 +290,8 @@ public partial class DashboardViewModel : ViewModelBase
     public DashboardViewModel(IDashboardService dashboardService, ISmartAlertService smartAlertService,
         MainWindowViewModel mainWindow, ICurrentUserService currentUserService,
         IUnitOfWork unitOfWork, IPricingTypeService pricingTypeService,
-        IFeatureFlagService featureFlags)
+        IFeatureFlagService featureFlags,
+        IUserPreferencesService userPreferences)
     {
         _dashboardService = dashboardService;
         _smartAlertService = smartAlertService;
@@ -299,6 +300,7 @@ public partial class DashboardViewModel : ViewModelBase
         _unitOfWork = unitOfWork;
         _pricingTypeService = pricingTypeService;
         _featureFlags = featureFlags;
+        _userPreferences = userPreferences;
         PageTitle = "لوحة التحكم";
         IsBusy = true;
         IsLoaded = false;
@@ -357,6 +359,13 @@ public partial class DashboardViewModel : ViewModelBase
         {
             DisplayDate = DateTime.Now.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
         }
+    }
+
+    [RelayCommand]
+    private async Task OpenMonthlyStoryAsync(DashboardStoryRingItem? ring)
+    {
+        var start = ring?.SlideKind;
+        await _mainWindow.OpenMonthlyBusinessStoryAsync(start);
     }
 
     [RelayCommand]

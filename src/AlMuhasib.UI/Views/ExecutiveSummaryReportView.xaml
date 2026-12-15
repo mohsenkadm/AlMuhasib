@@ -137,7 +137,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Background="#80FFFFFF"
+        <Border Style="{StaticResource PageLoading}"
                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"

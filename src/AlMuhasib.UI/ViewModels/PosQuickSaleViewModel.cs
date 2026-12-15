@@ -41,9 +41,11 @@ public partial class PosQuickSaleViewModel : ViewModelBase
     private Dictionary<string, Product> _barcodeIndex = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<int, decimal> _lastSalePrices = [];
     private Dictionary<int, (decimal SaleIqd, decimal SaleUsd)> _catalogListPrices = [];
+    private readonly Dictionary<(int ProductId, int PricingTypeId), (decimal SaleIqd, decimal SaleUsd)> _catalogPricesByType = [];
     private Dictionary<int, int> _defaultPricingTypeByProduct = [];
     private Dictionary<int, decimal> _warehouseQtyByProduct = [];
     private readonly bool _pricingEnabled;
+    private bool _suppressPosLookupReload;
 
     public ObservableCollection<PosProductTile> FilteredProducts { get; } = [];
     public ObservableCollection<Category> Categories { get; } = [];
@@ -180,11 +182,27 @@ public partial class PosQuickSaleViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var products = (await _productService.GetVisibleInCurrentBranchAsync()).OrderBy(p => p.Name).ToList();
-            _allProducts = products;
-            RebuildBarcodeIndex();
+            var productsTask = _productService.GetPosCatalogAsync();
+            var categoriesTask = _categoryService.GetVisibleInCurrentBranchAsync();
+            var warehousesTask = _unitOfWork.Warehouses.GetAllAsync();
+            var cashBoxesTask = _unitOfWork.CashBoxes.GetAllAsync();
+            var customersTask = _unitOfWork.Customers.GetAllAsync();
+            var lastPricesTask = _invoiceService.GetLastPositiveUnitPricesAsync();
+            var recentTask = _invoiceService.GetRecentSalesAsync(10);
+            var heldTask = _unitOfWork.Invoices.FindAsync(i => i.HoldStatus == InvoiceHoldStatus.Held);
+            var pricingTypesTask = ShowProductPricing
+                ? _unitOfWork.PricingTypes.GetAllAsync()
+                : Task.FromResult(Enumerable.Empty<PricingType>());
 
-            var allCategories = (await _categoryService.GetVisibleInCurrentBranchAsync()).OrderBy(c => c.Name).ToList();
+            await Task.WhenAll(
+                productsTask, categoriesTask, warehousesTask, cashBoxesTask, customersTask,
+                lastPricesTask, recentTask, heldTask, pricingTypesTask);
+
+            _allProducts = productsTask.Result.ToList();
+            RebuildBarcodeIndex();
+            _lastSalePrices = new Dictionary<int, decimal>(lastPricesTask.Result);
+
+            var allCategories = categoriesTask.Result.OrderBy(c => c.Name).ToList();
             _categoriesById = allCategories.ToDictionary(c => c.Id);
             Categories.Clear();
             CategoryChips.Clear();
@@ -197,37 +215,61 @@ public partial class PosQuickSaleViewModel : ViewModelBase
             }
             SelectedCategoryChip = CategoryChips.FirstOrDefault();
 
-            await LoadSuggestedPricesAsync();
-            if (_pricingEnabled)
-                await LoadCatalogPricesAsync();
-
             Warehouses.Clear();
-            foreach (var w in await _unitOfWork.Warehouses.GetAllAsync())
+            foreach (var w in warehousesTask.Result)
                 Warehouses.Add(w);
 
             RefreshMultiCurrencyVisibility();
-            SelectedPosCurrency = AccountingCurrency.IQD;
-            SeedCashBoxes(await _unitOfWork.CashBoxes.GetAllAsync());
+            SeedCashBoxes(cashBoxesTask.Result);
+
+            PosCustomers.Clear();
+            foreach (var customer in customersTask.Result)
+                PosCustomers.Add(customer);
+
+            HeldInvoices.Clear();
+            foreach (var held in heldTask.Result.OrderByDescending(i => i.HeldAt))
+                HeldInvoices.Add(held);
+            HeldInvoiceCount = HeldInvoices.Count;
+
+            RecentInvoices.Clear();
+            foreach (var invoice in recentTask.Result)
+                RecentInvoices.Add(invoice);
+
+            BulkPricingTypes.Clear();
+            if (ShowProductPricing)
+            {
+                foreach (var pricingType in pricingTypesTask.Result
+                             .OrderByDescending(t => t.IsDefault)
+                             .ThenBy(t => t.Name))
+                    BulkPricingTypes.Add(pricingType);
+            }
 
             var prefs = _userPreferences.Current;
-            SelectedWarehouse = Warehouses.FirstOrDefault(w => w.Id == prefs.DefaultPosWarehouseId)
-                                ?? Warehouses.FirstOrDefault();
+            var catalogTask = _pricingEnabled ? LoadCatalogPricesAsync() : Task.CompletedTask;
+            _suppressPosLookupReload = true;
+            try
+            {
+                if (ShowProductPricing)
+                    SelectedBulkPricingType ??= BulkPricingTypes.FirstOrDefault();
+                SelectedPosCurrency = AccountingCurrency.IQD;
+                SelectedWarehouse = Warehouses.FirstOrDefault(w => w.Id == prefs.DefaultPosWarehouseId)
+                                    ?? Warehouses.FirstOrDefault();
 
-            var preferredCash = _allCashBoxes.FirstOrDefault(c => c.Id == prefs.DefaultPosCashBoxId)
-                                ?? _allCashBoxes.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD)
-                                ?? _allCashBoxes.FirstOrDefault();
-            RefreshFilteredCashBoxes(preferKeepSelection: false);
-            if (preferredCash is not null &&
-                (!ShowMultiCurrency || preferredCash.Currency == AccountingCurrency.IQD))
-                SelectedCashBox = FilteredCashBoxes.FirstOrDefault(c => c.Id == preferredCash.Id)
-                                  ?? FilteredCashBoxes.FirstOrDefault();
+                var preferredCash = _allCashBoxes.FirstOrDefault(c => c.Id == prefs.DefaultPosCashBoxId)
+                                    ?? _allCashBoxes.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD)
+                                    ?? _allCashBoxes.FirstOrDefault();
+                RefreshFilteredCashBoxes(preferKeepSelection: false);
+                if (preferredCash is not null &&
+                    (!ShowMultiCurrency || preferredCash.Currency == AccountingCurrency.IQD))
+                    SelectedCashBox = FilteredCashBoxes.FirstOrDefault(c => c.Id == preferredCash.Id)
+                                      ?? FilteredCashBoxes.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressPosLookupReload = false;
+            }
 
-            await LoadPosCustomersAsync();
-            await LoadHeldInvoicesAsync();
-            await LoadBulkPricingTypesAsync();
-            await LoadRecentInvoicesAsync();
-            await LoadWarehouseStockAsync();
-
+            await Task.WhenAll(catalogTask, LoadWarehouseStockAsync());
             RefreshFilteredProducts();
             RefreshCurrencyAmountSuffix();
             await RefreshFxAndEquivalentAsync();
@@ -269,40 +311,57 @@ public partial class PosQuickSaleViewModel : ViewModelBase
 
     partial void OnSelectedWarehouseChanged(Warehouse? value)
     {
+        if (_suppressPosLookupReload)
+            return;
         PersistPosDefaults();
         _ = ReloadWarehouseStockAndProductsAsync();
     }
 
     partial void OnSelectedCashBoxChanged(CashBox? value)
     {
+        if (_suppressPosLookupReload)
+            return;
         PersistPosDefaults();
-        // POS stays IQD; do not switch document currency from cash-box currency.
-        SelectedPosCurrency = AccountingCurrency.IQD;
-        RefreshCurrencyAmountSuffix();
-        RefreshFilteredProducts();
-        RequoteCartForCashBoxCurrency();
-        _ = RefreshFxAndEquivalentAsync();
     }
 
     partial void OnPaidAmountChanged(decimal value) => RecalcChange();
 
-    private AccountingCurrency PosDocumentCurrency => AccountingCurrency.IQD;
+    private AccountingCurrency PosDocumentCurrency =>
+        ShowMultiCurrency ? SelectedPosCurrency : AccountingCurrency.IQD;
 
     private void RefreshCurrencyAmountSuffix()
     {
         CurrencyAmountSuffix = AccountingCurrencyHelper.GetLabel(PosDocumentCurrency);
+        foreach (var line in CartLines)
+            line.DocumentCurrency = PosDocumentCurrency;
         OnPropertyChanged(nameof(InvoiceDiscountValueHint));
         OnPropertyChanged(nameof(PaidAmountHint));
+        NotifyPosAmountTexts();
     }
 
     private decimal ResolveSuggestedPrice(int productId)
     {
-        if (_pricingEnabled && _catalogListPrices.TryGetValue(productId, out var catalog))
+        if (_pricingEnabled)
         {
-            var list = ProductListPriceHelper.ResolveListPrice(
-                catalog.SaleIqd, catalog.SaleUsd, PosDocumentCurrency);
-            if (list > 0 || PosDocumentCurrency == AccountingCurrency.USD)
-                return list;
+            var typeId = SelectedBulkPricingType?.Id
+                         ?? (_defaultPricingTypeByProduct.TryGetValue(productId, out var defaultTypeId)
+                             ? defaultTypeId
+                             : (int?)null);
+            if (typeId is int tid && _catalogPricesByType.TryGetValue((productId, tid), out var typed))
+            {
+                var typedPrice = ProductListPriceHelper.ResolveListPrice(
+                    typed.SaleIqd, typed.SaleUsd, PosDocumentCurrency);
+                if (typedPrice > 0 || PosDocumentCurrency == AccountingCurrency.USD)
+                    return typedPrice;
+            }
+
+            if (_catalogListPrices.TryGetValue(productId, out var catalog))
+            {
+                var list = ProductListPriceHelper.ResolveListPrice(
+                    catalog.SaleIqd, catalog.SaleUsd, PosDocumentCurrency);
+                if (list > 0 || PosDocumentCurrency == AccountingCurrency.USD)
+                    return list;
+            }
         }
 
         if (PosDocumentCurrency == AccountingCurrency.USD)
@@ -311,16 +370,25 @@ public partial class PosQuickSaleViewModel : ViewModelBase
         return _lastSalePrices.GetValueOrDefault(productId);
     }
 
+    private string FormatPosAmount(decimal amount) =>
+        AccountingCurrencyHelper.FormatNumber(amount, PosDocumentCurrency);
+
     private void RequoteCartForCashBoxCurrency()
     {
         if (!ShowMultiCurrency)
             return;
 
         foreach (var line in CartLines.Where(l => !l.IsOfferGift && l.ProductId > 0))
+        {
+            line.DocumentCurrency = PosDocumentCurrency;
             line.UnitPrice = ResolveSuggestedPrice(line.ProductId);
+        }
 
         RecalcCartTotals();
     }
+
+    private void StampLineCurrency(PosCartLine line) =>
+        line.DocumentCurrency = PosDocumentCurrency;
 
     [RelayCommand]
     private async Task AddProductFromSearch()
@@ -1008,10 +1076,12 @@ public partial class PosQuickSaleViewModel : ViewModelBase
         FilteredProducts.Clear();
         foreach (var p in query.Take(80))
         {
+            var price = ResolveSuggestedPrice(p.Id);
             FilteredProducts.Add(new PosProductTile
             {
                 Product = p,
-                Price = ResolveSuggestedPrice(p.Id),
+                Price = price,
+                PriceText = FormatPosAmount(price),
                 AvailableQuantity = _warehouseQtyByProduct.GetValueOrDefault(p.Id)
             });
         }
@@ -1023,25 +1093,18 @@ public partial class PosQuickSaleViewModel : ViewModelBase
             chip.RefreshThemeBrushes();
     }
 
-    private async Task LoadSuggestedPricesAsync()
-    {
-        _lastSalePrices = new Dictionary<int, decimal>();
-        var saleItems = (await _unitOfWork.InvoiceItems.FindAsync(i => i.ProductId != null)).ToList();
-        foreach (var product in _allProducts)
-        {
-            var lastSale = saleItems
-                .Where(i => i.ProductId == product.Id && i.UnitPrice > 0)
-                .OrderByDescending(i => i.Id)
-                .FirstOrDefault();
-            _lastSalePrices[product.Id] = lastSale?.UnitPrice ?? 0;
-        }
-    }
-
     private async Task LoadCatalogPricesAsync()
     {
         _defaultPricingTypeByProduct.Clear();
         _catalogListPrices.Clear();
+        _catalogPricesByType.Clear();
         var prices = await _productPriceService.GetByProductIdsAsync(_allProducts.Select(p => p.Id));
+        foreach (var price in prices)
+        {
+            if (price.PricingTypeId > 0)
+                _catalogPricesByType[(price.ProductId, price.PricingTypeId)] = (price.SalePrice, price.SalePriceUsd);
+        }
+
         foreach (var group in prices.GroupBy(p => p.ProductId))
         {
             var preferred = group.FirstOrDefault(p => p.PricingType?.IsDefault == true) ?? group.First();
@@ -1089,7 +1152,25 @@ public partial class PosQuickSaleViewModel : ViewModelBase
             Math.Max(0m, SubTotal - InvoiceDiscountAmount - loyaltyDiscount), currency);
         CartLineCount = CartLines.Count;
         RecalcChange();
+        NotifyPosAmountTexts();
         RefreshIqdEquivalentOnly();
+    }
+
+    public string SubTotalText => AccountingCurrencyHelper.FormatNumber(SubTotal, PosDocumentCurrency);
+    public string GrandTotalText => AccountingCurrencyHelper.FormatNumber(GrandTotal, PosDocumentCurrency);
+    public string InvoiceDiscountAmountText => AccountingCurrencyHelper.FormatNumber(InvoiceDiscountAmount, PosDocumentCurrency);
+    public string PaidAmountText => AccountingCurrencyHelper.FormatNumber(PaidAmount, PosDocumentCurrency);
+    public string ChangeAmountText => AccountingCurrencyHelper.FormatNumber(ChangeAmount, PosDocumentCurrency);
+    public string CreditRemainingText => AccountingCurrencyHelper.FormatNumber(CreditRemainingAmount, PosDocumentCurrency);
+
+    private void NotifyPosAmountTexts()
+    {
+        OnPropertyChanged(nameof(SubTotalText));
+        OnPropertyChanged(nameof(GrandTotalText));
+        OnPropertyChanged(nameof(InvoiceDiscountAmountText));
+        OnPropertyChanged(nameof(PaidAmountText));
+        OnPropertyChanged(nameof(ChangeAmountText));
+        OnPropertyChanged(nameof(CreditRemainingText));
     }
 
     private void RecalcChange()
@@ -1100,6 +1181,7 @@ public partial class PosQuickSaleViewModel : ViewModelBase
         ShowCreditRemaining = CreditRemainingAmount > 0;
         if (ShowCreditRemaining && CreditDueDate is null)
             CreditDueDate = DateTime.Today.AddMonths(1);
+        NotifyPosAmountTexts();
     }
 
     private List<InvoiceItemRow> BuildCartProfitRows() =>

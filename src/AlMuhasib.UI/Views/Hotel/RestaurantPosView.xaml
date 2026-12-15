@@ -82,11 +82,11 @@
         </Border>
 
         <!-- Read-only banner -->
-        <Border Grid.Row="1" Background="{DynamicResource DashboardKpiOrangeLightBrush}" BorderBrush="#FFE082" BorderThickness="1" CornerRadius="8"
+        <Border Grid.Row="1" Background="{DynamicResource DashboardKpiBlueLightBrush}" BorderBrush="{DynamicResource HighlightBorderBrush}" BorderThickness="1" CornerRadius="8"
                 Padding="12,8" Margin="0,0,0,8" VerticalAlignment="Top" Panel.ZIndex="5"
                 Visibility="{Binding ShowReadOnlyBanner, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel Orientation="Horizontal">
-                <md:PackIcon Kind="LockOutline" Foreground="#E65100" VerticalAlignment="Center"/>
+                <md:PackIcon Kind="LockOutline" Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding StatusMessage}" Margin="8,0,0,0" Foreground="#6D4C41" VerticalAlignment="Center"/>
             </StackPanel>
         </Border>

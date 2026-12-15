@@ -273,6 +273,15 @@ public static class ModernInvoiceDocumentBuilder
             AddCompactTotals(doc, amountEntries, contentWidth, compact, baseFont, scale);
         }
 
+        var barcode = SalesInvoiceBarcodeVisual.CreateBlock(
+            m.SalesBarcode,
+            Math.Min(contentWidth * 0.7, 340 * scale) * 0.6,
+            72 * scale * 0.6,
+            ScaleThickness(new Thickness(0, compact ? 6 : 8, 0, 0), scale),
+            contentWidth);
+        if (barcode is not null)
+            doc.Blocks.Add(barcode);
+
         if (!string.IsNullOrWhiteSpace(m.Notes))
         {
             var notes = new Paragraph

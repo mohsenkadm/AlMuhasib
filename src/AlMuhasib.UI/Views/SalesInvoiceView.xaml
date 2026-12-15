@@ -154,16 +154,56 @@
                     </Grid>
                 </Border>
 
-                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource NotepadPaperBrush}"
-                        BorderBrush="#FFB300" BorderThickness="1"
+                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource DashboardKpiBlueLightBrush}"
+                        BorderBrush="{DynamicResource HighlightBorderBrush}" BorderThickness="1"
                         Visibility="{Binding HasInvoiceWarnings, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
                         <materialDesign:PackIcon Kind="AlertOutline" Width="20" Height="20"
-                                                 Foreground="#F57C00" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                 Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBlock Text="{Binding InvoiceWarningsBanner}" TextWrapping="Wrap"
                                    Foreground="#E65100" FontSize="12.5" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
+
+                <materialDesign:Card Style="{StaticResource ElevatedCard}" UniformCornerRadius="12"
+                                     Padding="16,12"
+                                     Margin="0,0,0,16"
+                                     materialDesign:ElevationAssist.Elevation="Dp1"
+                                     Visibility="{Binding IsReturnMode, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <materialDesign:PackIcon Grid.Column="0" Kind="BarcodeScan" Width="22" Height="22"
+                                                 VerticalAlignment="Center" Margin="0,8,10,0"
+                                                 Foreground="{DynamicResource DashboardKpiGreenBrush}"/>
+                        <TextBox x:Name="ReturnInvoiceBarcodeBox"
+                                 Grid.Column="1"
+                                 Text="{Binding ReturnInvoiceBarcode, UpdateSourceTrigger=PropertyChanged}"
+                                 materialDesign:HintAssist.Hint="امسح باركود فاتورة المبيعات أو اكتبه ثم Enter"
+                                 materialDesign:HintAssist.IsFloating="True"
+                                 Style="{StaticResource FilledTextBox}"
+                                 FontFamily="Consolas"
+                                 FontSize="15"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                 b:EnterKeyCommandBehavior.Command="{Binding LoadReturnFromSalesBarcodeCommand}"
+                                 ToolTip="قارئ الباركود يكتب الرقم ثم Enter. يمكن كتابة الرقم يدوياً أيضاً."/>
+                        <Button Grid.Column="2"
+                                Command="{Binding LoadReturnFromSalesBarcodeCommand}"
+                                Style="{StaticResource AccentButton}"
+                                Height="36"
+                                Margin="12,10,0,0"
+                                Padding="16,0"
+                                VerticalAlignment="Center"
+                                materialDesign:ButtonAssist.CornerRadius="8"
+                                ToolTip="البحث عن فاتورة المبيعات وتعبئة المرتجع">
+                            <TextBlock Text="جلب الفاتورة" FontSize="13"/>
+                        </Button>
+                    </Grid>
+                </materialDesign:Card>
 
                 <!-- ═══════════════════════════════════════════ -->
                 <!-- HEADER SECTION                                 -->
@@ -1160,6 +1200,15 @@
                                     <StackPanel Orientation="Horizontal">
                                         <materialDesign:PackIcon Kind="BackupRestore" Width="18" Height="18" VerticalAlignment="Center"/>
                                         <TextBlock Text="مرتجع مبيعات" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding OpenDocumentArchiveCommand}" Style="{StaticResource OutlinedButton}"
+                                        Height="40" Padding="16,0" Margin="0,0,8,4"
+                                        materialDesign:ButtonAssist.CornerRadius="10"
+                                        ToolTip="إرفاق صورة أو مستند بهذه الفاتورة المحفوظة">
+                                    <StackPanel Orientation="Horizontal">
+                                        <materialDesign:PackIcon Kind="Paperclip" Width="18" Height="18" VerticalAlignment="Center"/>
+                                        <TextBlock Text="مرفقات" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                                 <Button Command="{Binding SaveInvoiceCommand}" Style="{StaticResource SuccessButton}"

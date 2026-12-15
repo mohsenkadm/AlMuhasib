@@ -2,7 +2,9 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using AlMuhasib.Core.Interfaces.Services;
@@ -49,6 +51,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => UpdateMaximizeIcon();
         Loaded += OnFirstLoaded;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ApplyInterfaceChrome();
         _viewModel.OpenTabs.CollectionChanged += OnOpenTabsChanged;
         _viewModel.SplitLayoutChanged += OnSplitLayoutChanged;
         PreviewKeyDown += OnPreviewKeyDown;
@@ -206,7 +209,10 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Escape && _viewModel.IsTasksPanelOpen)
         {
-            _viewModel.CloseTasksPanelCommand.Execute(null);
+            if (_viewModel.IsTaskEditorOpen)
+                _viewModel.CloseTaskEditorCommand.Execute(null);
+            else
+                _viewModel.CloseTasksPanelCommand.Execute(null);
             e.Handled = true;
             return;
         }
@@ -286,6 +292,37 @@ public partial class MainWindow : Window
         UpdateFabScale();
     }
 
+    private void RefreshSimpleDashboard()
+    {
+        foreach (var tab in _viewModel.OpenTabs)
+        {
+            if (tab.ViewModelType == typeof(DashboardViewModel))
+                tab.ReleaseCachedView();
+        }
+
+        ScheduleSyncTabViews();
+    }
+
+    private void ApplyInterfaceChrome()
+    {
+        if (TitleBarSearchColumn is null)
+            return;
+
+        if (CaptionButtons is not null)
+            CaptionButtons.Visibility = Visibility.Visible;
+
+        if (_viewModel.IsSimpleInterface)
+        {
+            TitleBarSearchColumn.Width = new GridLength(0);
+            TitleBarSearchColumn.MaxWidth = 0;
+        }
+        else
+        {
+            TitleBarSearchColumn.Width = new GridLength(1, GridUnitType.Star);
+            TitleBarSearchColumn.MaxWidth = 420;
+        }
+    }
+
     private void UpdateFabScale()
     {
         if (ActualWidth <= 1 || ActualHeight <= 1)
@@ -304,6 +341,12 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName is nameof(MainWindowViewModel.MainContentZoom))
             UpdateFabScale();
+
+        if (e.PropertyName is nameof(MainWindowViewModel.IsSimpleInterface))
+        {
+            ApplyInterfaceChrome();
+            RefreshSimpleDashboard();
+        }
 
         if (e.PropertyName is nameof(MainWindowViewModel.SelectedTab)
             or nameof(MainWindowViewModel.SecondaryTab)
@@ -497,6 +540,49 @@ public partial class MainWindow : Window
 
     private void KeyboardShortcutsCard_Click(object sender, MouseButtonEventArgs e) =>
         e.Handled = true;
+
+    private double _sidebarResizeOriginScreenX;
+    private double _sidebarResizeStartWidth;
+
+    private void SidebarResize_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount < 2)
+            return;
+
+        _viewModel.ResetSidebarWidth();
+        _viewModel.CommitSidebarWidth();
+        e.Handled = true;
+    }
+
+    private void SidebarResize_DragStarted(object sender, DragStartedEventArgs e)
+    {
+        _sidebarResizeStartWidth = _viewModel.SidebarExpandedWidth;
+        _sidebarResizeOriginScreenX = PointToScreen(Mouse.GetPosition(this)).X;
+    }
+
+    private void SidebarResize_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        var zoom = _viewModel.MainContentZoom;
+        if (zoom < 0.25)
+            zoom = 1;
+
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (dpi < 0.25)
+            dpi = 1;
+
+        var currentScreenX = PointToScreen(Mouse.GetPosition(this)).X;
+        // القائمة على يمين الشاشة: السحب لليسار (X أصغر) يوسّعها، والسحب لليمين يضيّقها.
+        var delta = (_sidebarResizeOriginScreenX - currentScreenX) / dpi / zoom;
+        _viewModel.SetSidebarExpandedWidth(_sidebarResizeStartWidth + delta);
+    }
+
+    private void SidebarResize_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        if (e.Canceled)
+            _viewModel.SetSidebarExpandedWidth(_sidebarResizeStartWidth);
+
+        _viewModel.CommitSidebarWidth();
+    }
 
     /// <summary>
     /// GridSplitter writes local Width values that break bindings; always reset via ClearValue.

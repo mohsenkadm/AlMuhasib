@@ -35,6 +35,9 @@ public interface ICashBankService
     Task<(IEnumerable<Voucher> Items, int TotalCount)> GetPagedVouchersAsync(
         int page, int pageSize, VoucherType? type = null, DateTime? fromDate = null,
         DateTime? toDate = null, string? searchTerm = null);
+    Task<VoucherListStats> GetVoucherListStatsAsync(
+        VoucherType? type = null, DateTime? fromDate = null,
+        DateTime? toDate = null, string? searchTerm = null);
     Task<IReadOnlyList<Invoice>> GetOpenCreditInvoicesForCustomerAsync(int customerId);
     Task<IReadOnlyList<Installment>> GetOpenInstallmentsForCustomerAsync(int customerId);
 

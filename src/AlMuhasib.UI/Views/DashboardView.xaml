@@ -25,6 +25,7 @@
         <converters:CurrencyFormatConverter x:Key="CurrencyFormat" />
         <converters:TaskPriorityToBrushConverter x:Key="TaskPriorityBrush" />
         <converters:TaskPriorityToLightBrushConverter x:Key="TaskPriorityLightBrush" />
+        <converters:BytesToImageSourceConverter x:Key="BytesToImage" />
 
         <!-- ─── Color Palette ─────────────────────────────── -->
         <Color x:Key="PrimaryColor">#1565C0</Color>
@@ -604,34 +605,143 @@
 
         <!-- ═══════════════════════════════════════════════════ -->
         <!-- MAIN CONTENT (shown after loading)                 -->
+        <!-- الستوري خارج ScrollViewer حتى لا يُقصّ -->
         <!-- ═══════════════════════════════════════════════════ -->
-        <ScrollViewer x:Name="DashboardScroll"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Padding="0,0,8,0"
-                      Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVis}}">
-            <ScrollViewer.Style>
-                <Style TargetType="ScrollViewer" BasedOn="{StaticResource ThinScrollViewer}">
-                    <Setter Property="Opacity" Value="0"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsLoaded}" Value="True">
-                            <DataTrigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                         From="0" To="1" Duration="0:0:0.35">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </DataTrigger.EnterActions>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ScrollViewer.Style>
-            <Grid x:Name="DashboardContent" Margin="24,20,16,24">
+        <Grid Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVis}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Instagram Stories — صف ثابت فوق منطقة التمرير والكارد الأزرق -->
+            <Border Grid.Row="0"
+                    Margin="24,8,16,10"
+                    Padding="0,4,0,4"
+                    MinHeight="98"
+                    Background="Transparent"
+                    ClipToBounds="False"
+                    Visibility="{Binding ShowMonthlyStoryRing, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              Height="98"
+                              CanContentScroll="False"
+                              Focusable="False"
+                              Padding="0"
+                              ClipToBounds="False">
+                    <ItemsControl ItemsSource="{Binding StoryRings}"
+                                  Height="98"
+                                  ClipToBounds="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Top"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.OpenMonthlyStoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Cursor="Hand" Focusable="False"
+                                        ToolTip="{Binding Title}"
+                                        Background="Transparent" BorderThickness="0"
+                                        Padding="0" Margin="0,0,14,0" Width="76" Height="98"
+                                        VerticalAlignment="Top" HorizontalAlignment="Center">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid Width="76" Height="98" ClipToBounds="False">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="68"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0" Width="64" Height="64"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                      Margin="0,2,0,0" ClipToBounds="False">
+                                                    <Ellipse StrokeThickness="2.5">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Stroke">
+                                                                    <Setter.Value>
+                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                            <GradientStop Color="#F58529" Offset="0"/>
+                                                                            <GradientStop Color="#DD2A7B" Offset="0.4"/>
+                                                                            <GradientStop Color="#8134AF" Offset="0.7"/>
+                                                                            <GradientStop Color="#515BD4" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSeen}" Value="True">
+                                                                        <Setter Property="Stroke">
+                                                                            <Setter.Value>
+                                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                    <GradientStop Color="#6B7280" Offset="0"/>
+                                                                                    <GradientStop Color="#9CA3AF" Offset="1"/>
+                                                                                </LinearGradientBrush>
+                                                                            </Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <Ellipse Margin="5" Fill="{DynamicResource CardBrush}"
+                                                             Stroke="{DynamicResource SubtleBorderBrush}" StrokeThickness="1"/>
+                                                    <materialDesign:PackIcon Kind="{Binding Icon}"
+                                                                             Width="26" Height="26"
+                                                                             HorizontalAlignment="Center"
+                                                                             VerticalAlignment="Center"
+                                                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </Grid>
+                                                <TextBlock Grid.Row="1" Text="{Binding Title}"
+                                                           FontSize="11" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                           Margin="0,4,0,0" TextAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" MaxWidth="74"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Opacity" Value="0.9"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter Property="Opacity" Value="0.75"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <ScrollViewer x:Name="DashboardScroll"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,8,0">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer" BasedOn="{StaticResource ThinScrollViewer}">
+                        <Setter Property="Opacity" Value="0"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLoaded}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                             From="0" To="1" Duration="0:0:0.35">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+            <Grid x:Name="DashboardContent" Margin="24,0,16,24" ClipToBounds="False">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -1264,11 +1374,11 @@
                                                DetailCommand="{Binding ShowPurchasesSourceDetailsCommand}"
                                                ShowSecondaryValue="{Binding ShowUsdStats}"
                                                SecondaryValue="{Binding TodayPurchasesUsdText}">
-                        <Border Background="{DynamicResource DashboardKpiOrangeLightBrush}" CornerRadius="10" Padding="8,6"
+                        <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="10" Padding="8,6"
                                 Visibility="{Binding ShowOpeningStockPurchasesHint, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Warehouse" Width="14" Height="14"
-                                                         Foreground="#E65100" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBlock Text="{Binding OpeningStockPurchasesHint}"
                                            FontSize="11" FontWeight="SemiBold" Foreground="#E65100"
                                            TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -1835,7 +1945,8 @@
                                                DetailCommand="{Binding ShowInventoryValueDetailsCommand}" />
                 </Grid>
             </Grid>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
 
         <!-- ═══════════════════════════════════════════════════ -->
         <!-- SNACKBAR                                           -->

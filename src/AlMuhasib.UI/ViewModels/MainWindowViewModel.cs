@@ -15,7 +15,9 @@ using AlMuhasib.UI.Helpers;
 using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Modules;
 using AlMuhasib.UI.Services;
+using AlMuhasib.UI.Services.InvoiceDesign;
 using AlMuhasib.UI.Windows;
+using AlMuhasib.Core.Models.MonthlyBusinessStory;
 using AlMuhasib.Core.Models.Ux;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -85,8 +87,46 @@ public partial class MainWindowViewModel : ObservableObject
 
     public bool HasCurrentBranch => !string.IsNullOrWhiteSpace(CurrentBranchName);
 
+    public const double SidebarExpandedMin = 220;
+    public const double SidebarExpandedMax = 480;
+    public const double SidebarExpandedDefault = 280;
+    public const double SidebarCollapsedWidth = 76;
+
     [ObservableProperty]
     private bool _isSidebarExpanded = true;
+
+    [ObservableProperty]
+    private double _sidebarExpandedWidth = SidebarExpandedDefault;
+
+    public double SidebarWidth =>
+        IsSidebarExpanded
+            ? Math.Clamp(SidebarExpandedWidth, SidebarExpandedMin, SidebarExpandedMax)
+            : SidebarCollapsedWidth;
+
+    partial void OnIsSidebarExpandedChanged(bool value) =>
+        OnPropertyChanged(nameof(SidebarWidth));
+
+    partial void OnSidebarExpandedWidthChanged(double value) =>
+        OnPropertyChanged(nameof(SidebarWidth));
+
+    public void SetSidebarExpandedWidth(double width) =>
+        SidebarExpandedWidth = Math.Clamp(width, SidebarExpandedMin, SidebarExpandedMax);
+
+    public void ResetSidebarWidth() =>
+        SetSidebarExpandedWidth(SidebarExpandedDefault);
+
+    public void CommitSidebarWidth() =>
+        _userPreferences.Update(p => p.SidebarExpandedWidth = SidebarWidthWhenExpanded());
+
+    private double SidebarWidthWhenExpanded() =>
+        Math.Clamp(SidebarExpandedWidth, SidebarExpandedMin, SidebarExpandedMax);
+
+    private void LoadSidebarWidthFromPreferences()
+    {
+        var saved = _userPreferences.Current.SidebarExpandedWidth;
+        if (saved >= SidebarExpandedMin && saved <= SidebarExpandedMax)
+            SidebarExpandedWidth = saved;
+    }
 
     [ObservableProperty]
     private NavigationMenuItem? _selectedMenuItem;
@@ -227,8 +267,13 @@ public partial class MainWindowViewModel : ObservableObject
         VoiceCommandCatalog voiceCommandCatalog,
         VoiceCommandMatcher voiceCommandMatcher,
         VoiceCommandExecutor voiceCommandExecutor,
-        IDesktopLicenseService desktopLicense)
+        IDesktopLicenseService desktopLicense,
+        AppPageCatalog pageCatalog,
+        InterfaceExperienceController interfaceExperience)
     {
+        _pageCatalog = pageCatalog;
+        _interfaceExperience = interfaceExperience;
+        interfaceExperience.Changed += OnInterfaceExperienceChanged;
         _navigationService = navigationService;
         _serviceProvider = serviceProvider;
         _moduleRegistry = moduleRegistry;
@@ -270,6 +315,7 @@ public partial class MainWindowViewModel : ObservableObject
         InitializeMenu();
         _themeService.ApplyFromPreferences();
         LoadMainContentZoomFromPreferences();
+        LoadSidebarWidthFromPreferences();
         ApplyMenuVisibilityFromPreferences();
         LoadWorkspaceProfile();
         LoadRecentMenuSearches();
@@ -289,6 +335,7 @@ public partial class MainWindowViewModel : ObservableObject
         InvoiceNavigationBridge.EditSalesInvoiceAsync = EditSalesInvoiceAsync;
         InvoiceNavigationBridge.EditPurchaseInvoiceAsync = EditPurchaseInvoiceAsync;
         InvoiceNavigationBridge.EditInstallmentInvoiceAsync = EditInstallmentInvoiceAsync;
+        PrepareInterfaceChooserIfNeeded();
     }
 
     private async Task CopyToSalesInvoiceAsync(int invoiceId)
@@ -656,6 +703,13 @@ public partial class MainWindowViewModel : ObservableObject
         if (item.ViewModelType is not null && !TryAuthorizeScreen(item.ScreenName, out _))
             return;
 
+        // قصة الشهر: نافذة بملء الشاشة وليست تبويباً.
+        if (item.ViewModelType == typeof(MonthlyBusinessStoryViewModel))
+        {
+            _ = OpenMonthlyBusinessStoryAsync();
+            return;
+        }
+
         // Clear selection across all items including children
         foreach (var m in MenuItems)
         {
@@ -894,6 +948,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         ApplyWorkspaceProfile();
         CanUseAiAssistant = _serviceProvider.GetService<IAssistantAccessGuard>()?.CanOpen == true;
+        ReloadSimpleTiles();
     }
 
     private void ResetMenuVisibilityOnLogout()
@@ -930,6 +985,23 @@ public partial class MainWindowViewModel : ObservableObject
         CanUseAiAssistant = false;
     }
 
+    public Task OpenMonthlyBusinessStoryAsync() =>
+        OpenMonthlyBusinessStoryAsync(null);
+
+    public async Task OpenMonthlyBusinessStoryAsync(StorySlideKind? startSlide)
+    {
+        try
+        {
+            await _serviceProvider.GetRequiredService<IMonthlyBusinessStoryLauncher>()
+                .OpenAsync(startSlide: startSlide);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[MonthlyStory] open failed: {ex}");
+            _toast.ShowError("تعذّر فتح قصة الشهر");
+        }
+    }
+
     /// <summary>Opens a tab for startup, wizard, or external callers.</summary>
     public async Task OpenTabAsync(
         Type viewModelType,
@@ -958,6 +1030,24 @@ public partial class MainWindowViewModel : ObservableObject
                 _recentActivity.Record($"فتح: {title}", screenName, screenName, viewModelType);
             }
 
+            return;
+        }
+
+        if (viewModelType == typeof(MonthlyBusinessStoryViewModel))
+        {
+            await OpenMonthlyBusinessStoryAsync();
+            return;
+        }
+
+        // مصمم قوالب الفواتير: نافذة مستقلة بملء الشاشة (معرض القوالب ثم المصمم).
+        if (viewModelType == typeof(ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel))
+        {
+            var studio = _serviceProvider.GetRequiredService<IInvoiceDesignStudioService>();
+            studio.Open();
+            var screenName = string.IsNullOrWhiteSpace(permissionScreenName)
+                ? ScreenPermissionRegistry.GetScreenName(viewModelType)
+                : permissionScreenName;
+            _recentActivity.Record($"فتح: {title}", screenName, screenName, viewModelType);
             return;
         }
 
@@ -1371,6 +1461,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>يفتح لوحة التحكم ثم التبويبات المثبتة المحفوظة في التفضيلات.</summary>
     public async Task OpenInitialSessionTabsAsync()
     {
+        await EnsureInterfaceChoiceAsync();
         await OpenTabAsync(ActiveDashboardType, "لوحة التحكم", PackIconKind.ViewDashboard, activateIfExists: false);
 
         foreach (var key in _userPreferences.Current.PinnedMenuScreens)
@@ -1462,6 +1553,7 @@ public partial class MainWindowViewModel : ObservableObject
         ExitSplitView();
         TabWindowManager.Instance.ForceCloseAllDetached();
         _serviceProvider.GetService<IModuleDocumentWindowService>()?.ForceCloseAll();
+        _serviceProvider.GetService<IInvoiceDesignStudioService>()?.ForceClose();
         foreach (var tab in OpenTabs.ToList())
         {
             OpenTabs.Remove(tab);
@@ -1513,6 +1605,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         RefreshMenuVisibility();
+        RefreshInternalChatAvailability();
     }
 
     private static async Task RefreshInvestorsLookupSafeAsync(IInvestorLookupHost host)
@@ -2062,6 +2155,7 @@ public partial class MainWindowViewModel : ObservableObject
         CloseAllTabs();
         ResetPersonalWorkspaceSession();
         ResetMenuVisibilityOnLogout();
+        _serviceProvider.GetService<InternalChatNotifier>()?.Stop();
         _serviceProvider.GetService<AiChatViewModel>()?.ResetForLogout();
         _aiChatWindow?.RequestClose();
         _currentUserService.Clear();

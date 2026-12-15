@@ -884,7 +884,8 @@ public partial class ReportService : IReportService
 
         var vQ = context.Vouchers.AsNoTracking()
             .Where(v => v.CustomerId == customerId &&
-                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt));
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment));
         if (from.HasValue) vQ = vQ.Where(v => v.Date >= from.Value);
         if (to.HasValue) vQ = vQ.Where(v => v.Date < EndOfDay(to));
         var vouchers = await vQ.OrderBy(v => v.Date).ToListAsync();
@@ -918,18 +919,35 @@ public partial class ReportService : IReportService
                         i.PaymentMethod == PaymentMethod.Credit)
             .Select(i => new { i.Currency, i.RemainingAmount })
             .ToListAsync();
-        var allReceiptRows = await context.Vouchers.AsNoTracking()
+        var customerVoucherRows = await context.Vouchers.AsNoTracking()
             .Where(v => v.CustomerId == customerId &&
-                        v.VoucherType == VoucherType.Receipt &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .Select(v => new { v.Currency, v.Amount })
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment))
+            .Select(v => new CustomerBalanceVoucherRow
+            {
+                VoucherType = v.VoucherType,
+                Amount = v.Amount,
+                Notes = v.Notes,
+                Currency = v.Currency,
+                SettlementCurrency = v.SettlementCurrency,
+                SettlementAmount = v.SettlementAmount,
+                AppliedAmount = v.AppliedAmount,
+                HasCustomer = true,
+                HasSupplier = v.SupplierId != null,
+                HasEmployee = v.EmployeeId != null
+            })
             .ToListAsync();
-        var allUnappliedDebtRows = await context.Vouchers.AsNoTracking()
-            .Where(v => v.CustomerId == customerId &&
-                        v.VoucherType == VoucherType.DebtReceipt &&
-                        (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-            .Select(v => new { v.Currency, v.Amount })
-            .ToListAsync();
+        var customerEffects = customerVoucherRows
+            .Select(v => VoucherSettlementMath.Describe(v.ToBalanceInput()))
+            .ToList();
+        var allReceiptRows = customerEffects
+            .Where(e => e.UnappliedCredit > 0)
+            .Select(e => new { e.Currency, Amount = e.UnappliedCredit })
+            .ToList();
+        var customerDebitRows = customerEffects
+            .Where(e => e.CustomerDebit > 0)
+            .Select(e => (e.Currency, e.CustomerDebit))
+            .ToList();
 
         var installmentRemainingByCurrency = planIds.Count == 0
             ? new List<(AccountingCurrency Currency, decimal Amount)>()
@@ -947,8 +965,9 @@ public partial class ReportService : IReportService
         var dualBalance = CustomerBalanceHelper.ComputeOutstandingBalances(
             allCreditRows.Select(r => (r.Currency, r.RemainingAmount)),
             installmentRemainingByCurrency,
-            allUnappliedDebtRows.Select(r => (r.Currency, r.Amount)),
-            receiptAdvancesWithReturns);
+            [],
+            receiptAdvancesWithReturns,
+            customerDebitRows);
 
         var unpaidInstallmentIqd = installmentRemainingByCurrency
             .Where(x => x.Currency == AccountingCurrency.IQD)
@@ -978,7 +997,13 @@ public partial class ReportService : IReportService
                 VoucherType = v.VoucherType,
                 Amount = v.Amount,
                 Notes = v.Notes,
-                Currency = v.Currency
+                Currency = v.Currency,
+                SettlementCurrency = v.SettlementCurrency,
+                SettlementAmount = v.SettlementAmount,
+                AppliedAmount = v.AppliedAmount,
+                HasCustomer = true,
+                HasSupplier = v.SupplierId != null,
+                HasEmployee = v.EmployeeId != null
             }),
             installmentPayments.Select(i => new CustomerBalanceInstallmentPaymentRow
             {
@@ -1040,22 +1065,51 @@ public partial class ReportService : IReportService
 
         foreach (var voucher in pending)
         {
-            var snapshot = creditInvoices
-                .Select(i => (i.Id, i.Date, i.NetAmount, i.PaidAmount, i.RemainingAmount, i.Currency))
+            if (!VoucherSettlementMath.ShouldRepairLegacyUnmarked(voucher.Notes, voucher.AppliedAmount))
+                continue;
+            if (voucher.InvoiceId is int linkedId && creditInvoices.All(i => i.Id != linkedId))
+                continue;
+
+            var openDocs = creditInvoices
+                .Where(i => voucher.InvoiceId is not int only || i.Id == only)
+                .Select(i => new SettlementOpenDocument
+                {
+                    Id = i.Id,
+                    Date = i.Date,
+                    NetAmount = i.NetAmount,
+                    PaidAmount = i.PaidAmount,
+                    RemainingAmount = i.RemainingAmount,
+                    Currency = i.Currency
+                })
                 .ToList();
-            var updates = CustomerBalanceHelper.AllocateToCreditInvoices(
-                snapshot, voucher.Amount, voucher.Currency);
-            foreach (var u in updates)
+
+            var plan = VoucherSettlementMath.Build(new VoucherSettlementRequest
             {
-                var inv = creditInvoices.First(i => i.Id == u.Id);
-                inv.PaidAmount = u.PaidAmount;
-                inv.RemainingAmount = u.RemainingAmount;
-                inv.IsCreditPaid = u.IsCreditPaid;
+                VoucherType = voucher.VoucherType,
+                CashCurrency = voucher.Currency,
+                CashAmount = voucher.Amount,
+                FxRate = voucher.Currency == AccountingCurrency.IQD ? 1m : voucher.FxRate,
+                SettlementCurrency = voucher.Currency,
+                HasCustomer = true,
+                LinkedInvoiceId = voucher.InvoiceId,
+                Invoices = openDocs
+            });
+
+            foreach (var slice in plan.Slices)
+            {
+                var inv = creditInvoices.First(i => i.Id == slice.TargetId);
+                inv.PaidAmount += slice.Amount;
+                inv.RemainingAmount = Math.Max(0, inv.NetAmount - inv.PaidAmount);
+                inv.IsCreditPaid = inv.RemainingAmount <= 0;
                 inv.UpdatedAt = DateTime.UtcNow;
                 inv.UpdatedBy = "balance-repair";
             }
 
-            voucher.Notes = CustomerBalanceHelper.MarkDebtReceiptApplied(voucher.Notes);
+            voucher.SettlementCurrency = plan.SettlementCurrency;
+            voucher.SettlementAmount = plan.SettlementAmount;
+            voucher.AppliedAmount = plan.AppliedAmount;
+            voucher.AllocationJson = VoucherSettlementMath.SerializeSlices(plan.Slices);
+            voucher.Notes = VoucherSettlementMath.StampNotes(voucher.Notes, plan, voucher.Currency);
             voucher.UpdatedAt = DateTime.UtcNow;
             voucher.UpdatedBy = "balance-repair";
         }
@@ -1126,19 +1180,25 @@ public partial class ReportService : IReportService
                 });
             }
 
-            var vQ = context.Vouchers.Where(v => v.SupplierId == supplierId &&
-                                                v.VoucherType == VoucherType.Payment &&
-                                                v.Currency == currency &&
-                                                (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)));
+            var vQ = context.Vouchers.AsNoTracking().Where(v => v.SupplierId == supplierId &&
+                                                v.VoucherType == VoucherType.Payment);
             if (from.HasValue) vQ = vQ.Where(v => v.Date >= from.Value);
             if (to.HasValue) vQ = vQ.Where(v => v.Date < EndOfDay(to));
             foreach (var v in await vQ.OrderBy(v => v.Date).ToListAsync())
             {
+                if (v.AppliedAmount is null && v.InvoiceId.HasValue)
+                    continue;
+                var effect = VoucherSettlementMath.Describe(new VoucherBalanceInput(
+                    v.VoucherType, v.Currency, v.Amount, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    v.CustomerId.HasValue, true, v.EmployeeId.HasValue));
+                if (effect.Currency != currency || effect.UnappliedCredit <= 0)
+                    continue;
                 currencyRows.Add(new SupplierStatementRow
                 {
                     Date = v.Date,
                     Description = $"سند صرف {v.VoucherNumber}",
-                    Debit = v.Amount,
+                    Debit = effect.UnappliedCredit,
                     Currency = currency
                 });
             }
@@ -1173,13 +1233,23 @@ public partial class ReportService : IReportService
                         i.Currency == AccountingCurrency.IQD &&
                         i.RemainingAmount > 0)
             .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
-        var unappliedIqd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.SupplierId == supplierId &&
-                        v.VoucherType == VoucherType.Payment &&
-                        v.Currency == AccountingCurrency.IQD &&
-                        !v.InvoiceId.HasValue &&
-                        (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+        var supplierPayments = await context.Vouchers.AsNoTracking()
+            .Where(v => v.SupplierId == supplierId && v.VoucherType == VoucherType.Payment)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.Notes, v.SettlementCurrency,
+                v.SettlementAmount, v.AppliedAmount, v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync();
+        decimal UnappliedFor(AccountingCurrency currency) => supplierPayments
+            .Where(v => !(v.AppliedAmount is null && v.InvoiceId.HasValue))
+            .Select(v => VoucherSettlementMath.Describe(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId.HasValue, true, v.EmployeeId.HasValue)))
+            .Where(e => e.Currency == currency)
+            .Sum(e => e.UnappliedCredit);
+        var unappliedIqd = UnappliedFor(AccountingCurrency.IQD);
 
         var creditRemainingUsd = await context.Invoices.AsNoTracking()
             .Where(i => i.SupplierId == supplierId &&
@@ -1195,17 +1265,11 @@ public partial class ReportService : IReportService
                         i.Currency == AccountingCurrency.USD &&
                         i.RemainingAmount > 0)
             .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
-        var unappliedUsd = await context.Vouchers.AsNoTracking()
-            .Where(v => v.SupplierId == supplierId &&
-                        v.VoucherType == VoucherType.Payment &&
-                        v.Currency == AccountingCurrency.USD &&
-                        !v.InvoiceId.HasValue &&
-                        (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)))
-            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+        var unappliedUsd = UnappliedFor(AccountingCurrency.USD);
 
-        var balanceIqd = SupplierBalanceHelper.ComputeOutstandingPayables(
+        var balanceIqd = SupplierBalanceHelper.ComputeSignedPayables(
             creditRemainingIqd, unappliedIqd + returnCreditsIqd);
-        var balanceUsd = SupplierBalanceHelper.ComputeOutstandingPayables(
+        var balanceUsd = SupplierBalanceHelper.ComputeSignedPayables(
             creditRemainingUsd, unappliedUsd + returnCreditsUsd);
 
         if (iqdRows.Count > 0 && Math.Abs(iqdRows[^1].RunningBalance - balanceIqd) >= 0.01m)
@@ -1250,37 +1314,49 @@ public partial class ReportService : IReportService
 
         foreach (var voucher in pending)
         {
-            var snapshot = creditInvoices
-                .Select(i => (i.Id, i.Date, i.NetAmount, i.PaidAmount, i.RemainingAmount, i.Currency))
-                .ToList();
-            var updates = SupplierBalanceHelper.AllocateToPurchaseInvoices(
-                snapshot, voucher.Amount, voucher.Currency);
-            if (updates.Count == 0)
+            if (!VoucherSettlementMath.ShouldRepairLegacyUnmarked(voucher.Notes, voucher.AppliedAmount))
                 continue;
 
-            foreach (var u in updates)
+            var openDocs = creditInvoices
+                .Select(i => new SettlementOpenDocument
+                {
+                    Id = i.Id,
+                    Date = i.Date,
+                    NetAmount = i.NetAmount,
+                    PaidAmount = i.PaidAmount,
+                    RemainingAmount = i.RemainingAmount,
+                    Currency = i.Currency
+                })
+                .ToList();
+
+            var plan = VoucherSettlementMath.Build(new VoucherSettlementRequest
             {
-                var inv = creditInvoices.First(i => i.Id == u.Id);
-                inv.PaidAmount = u.PaidAmount;
-                inv.RemainingAmount = u.RemainingAmount;
-                inv.IsCreditPaid = u.IsCreditPaid;
+                VoucherType = voucher.VoucherType,
+                CashCurrency = voucher.Currency,
+                CashAmount = voucher.Amount,
+                FxRate = voucher.Currency == AccountingCurrency.IQD ? 1m : voucher.FxRate,
+                SettlementCurrency = voucher.Currency,
+                HasSupplier = true,
+                Invoices = openDocs
+            });
+
+            foreach (var slice in plan.Slices)
+            {
+                var inv = creditInvoices.First(i => i.Id == slice.TargetId);
+                inv.PaidAmount += slice.Amount;
+                inv.RemainingAmount = Math.Max(0, inv.NetAmount - inv.PaidAmount);
+                inv.IsCreditPaid = inv.RemainingAmount <= 0;
                 inv.UpdatedAt = DateTime.UtcNow;
                 inv.UpdatedBy = "balance-repair";
             }
 
-            var appliedTotal = updates.Sum(u =>
-            {
-                var before = snapshot.First(s => s.Id == u.Id);
-                return before.RemainingAmount - u.RemainingAmount;
-            });
-
-            // علّم كمطبّق فقط إذا استُهلك المبلغ بالكامل على فواتير
-            if (appliedTotal >= voucher.Amount - 0.001m)
-            {
-                voucher.Notes = SupplierBalanceHelper.MarkPaymentApplied(voucher.Notes);
-                voucher.UpdatedAt = DateTime.UtcNow;
-                voucher.UpdatedBy = "balance-repair";
-            }
+            voucher.SettlementCurrency = plan.SettlementCurrency;
+            voucher.SettlementAmount = plan.SettlementAmount;
+            voucher.AppliedAmount = plan.AppliedAmount;
+            voucher.AllocationJson = VoucherSettlementMath.SerializeSlices(plan.Slices);
+            voucher.Notes = VoucherSettlementMath.StampNotes(voucher.Notes, plan, voucher.Currency);
+            voucher.UpdatedAt = DateTime.UtcNow;
+            voucher.UpdatedBy = "balance-repair";
         }
 
         await context.SaveChangesAsync();
@@ -2180,16 +2256,27 @@ public partial class ReportService : IReportService
         var supplierReturnCredits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
             (await supplierReturnQ.Select(i => new { i.RemainingAmount, i.Currency, i.FxRate }).ToListAsync())
             .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedSupplierQ = context.Vouchers.Where(v =>
-            v.SupplierId != null &&
-            v.VoucherType == VoucherType.Payment &&
-            v.Date <= endOfDay &&
-            !v.InvoiceId.HasValue &&
-            (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)) &&
-            (foldInUsd || v.Currency == AccountingCurrency.IQD));
+        var supplierSheetRows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.SupplierId != null && v.VoucherType == VoucherType.Payment && v.Date <= endOfDay)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.CustomerId, v.EmployeeId, v.InvoiceId
+            })
+            .ToListAsync();
         var unappliedSupplierPayments = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedSupplierQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+            supplierSheetRows
+                .Select(v => (
+                    Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                        v.VoucherType, v.Currency, v.Amount, v.Notes,
+                        v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                        v.CustomerId != null, true, v.EmployeeId != null),
+                        v.InvoiceId.HasValue),
+                    v.FxRate))
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
         decimal supplierPayables = SupplierBalanceHelper.ComputeOutstandingPayables(
             supplierCreditRemaining, unappliedSupplierPayments + supplierReturnCredits);
 
@@ -2244,30 +2331,37 @@ public partial class ReportService : IReportService
         var saleReturnCredits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
             (await saleReturnQ.Select(i => new { i.RemainingAmount, i.Currency, i.FxRate }).ToListAsync())
             .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedDebtQ = context.Vouchers.Where(v =>
-            v.CustomerId != null &&
-            v.VoucherType == VoucherType.DebtReceipt &&
-            v.Date <= endOfDay &&
-            !v.InvoiceId.HasValue &&
-            !v.InstallmentId.HasValue &&
-            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)) &&
-            (foldInUsd || v.Currency == AccountingCurrency.IQD));
-        var unappliedDebt = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedDebtQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
-        var unappliedReceiptsQ = context.Vouchers.Where(v =>
-            v.CustomerId != null &&
-            v.VoucherType == VoucherType.Receipt &&
-            v.Date <= endOfDay &&
-            !v.InvoiceId.HasValue &&
-            !v.InstallmentId.HasValue &&
-            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)) &&
-            (foldInUsd || v.Currency == AccountingCurrency.IQD));
-        var unappliedReceipts = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-            (await unappliedReceiptsQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-            .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+        var customerSheetRows = await context.Vouchers.AsNoTracking()
+            .Where(v => v.CustomerId != null &&
+                        (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                         v.VoucherType == VoucherType.Payment) &&
+                        v.Date <= endOfDay)
+            .Select(v => new
+            {
+                v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+            })
+            .ToListAsync();
+        var customerSheetEffects = customerSheetRows.Select(v => (
+            Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                v.VoucherType, v.Currency, v.Amount, v.Notes,
+                v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                true, v.SupplierId != null, v.EmployeeId != null),
+                v.InvoiceId.HasValue || v.InstallmentId.HasValue),
+            v.FxRate)).ToList();
+        var unappliedCustomer = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+            customerSheetEffects
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
+        var customerPaymentDebits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+            customerSheetEffects
+                .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                .Select(x => (x.Effect.CustomerDebit, x.Effect.Currency, x.FxRate)),
+            foldInUsd);
         decimal customerDebts = CustomerBalanceHelper.ComputeOutstandingBalance(
-            creditRemaining, 0, unappliedDebt, unappliedReceipts + saleReturnCredits);
+            creditRemaining, 0, 0, unappliedCustomer + saleReturnCredits, customerPaymentDebits);
 
         var stocks = await context.WarehouseStocks
             .Include(ws => ws.Product)
@@ -2309,9 +2403,18 @@ public partial class ReportService : IReportService
                 .Where(v => v.EmployeeId != null &&
                             employeeIds.Contains(v.EmployeeId.Value) &&
                             v.Date <= endOfDay)
-                .Select(v => new { EmployeeId = v.EmployeeId!.Value, v.Currency, v.VoucherType, v.Amount, v.FxRate })
+                .Select(v => new
+                {
+                    EmployeeId = v.EmployeeId!.Value, v.Currency, v.VoucherType, v.Amount, v.FxRate,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount
+                })
                 .ToListAsync())
-              .Select(v => (v.EmployeeId, v.Currency, Type: v.VoucherType, v.Amount, v.FxRate))
+              .Select(v =>
+              {
+                  var ledger = VoucherSettlementMath.EmployeeLedgerAmount(
+                      v.Currency, v.Amount, v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount);
+                  return (v.EmployeeId, ledger.Currency, Type: v.VoucherType, ledger.Amount, v.FxRate);
+              })
               .ToList();
 
         decimal employeeAdvances = 0m;
@@ -2924,32 +3027,39 @@ public partial class ReportService : IReportService
                     .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
             }
 
-            var unappliedDebtQ = context.Vouchers.AsNoTracking()
+            var customerEffectRows = await context.Vouchers.AsNoTracking()
                 .Where(v => v.CustomerId == customer.Id &&
-                            v.VoucherType == VoucherType.DebtReceipt &&
-                            (foldInUsd || v.Currency == AccountingCurrency.IQD) &&
-                            !v.InvoiceId.HasValue &&
-                            !v.InstallmentId.HasValue &&
-                            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)));
-            var unappliedDebt = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-                (await unappliedDebtQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-                .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+                            (v.VoucherType == VoucherType.Receipt || v.VoucherType == VoucherType.DebtReceipt ||
+                             v.VoucherType == VoucherType.Payment))
+                .Select(v => new
+                {
+                    v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    v.SupplierId, v.EmployeeId, v.InvoiceId, v.InstallmentId
+                })
+                .ToListAsync();
+            var customerEffects = customerEffectRows.Select(v => (
+                Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                    v.VoucherType, v.Currency, v.Amount, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    true, v.SupplierId != null, v.EmployeeId != null),
+                    v.InvoiceId.HasValue || v.InstallmentId.HasValue),
+                v.FxRate)).ToList();
 
-            var unappliedReceiptsQ = context.Vouchers.AsNoTracking()
-                .Where(v => v.CustomerId == customer.Id &&
-                            v.VoucherType == VoucherType.Receipt &&
-                            (foldInUsd || v.Currency == AccountingCurrency.IQD) &&
-                            !v.InvoiceId.HasValue &&
-                            !v.InstallmentId.HasValue &&
-                            (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)));
-            var unappliedReceipts = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-                (await unappliedReceiptsQ.Select(v => new { v.Amount, v.Currency, v.FxRate }).ToListAsync())
-                .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+            var unappliedFolded = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+                customerEffects
+                    .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                    .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+                foldInUsd);
+            var debitsFolded = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
+                customerEffects
+                    .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                    .Select(x => (x.Effect.CustomerDebit, x.Effect.Currency, x.FxRate)),
+                foldInUsd);
 
             var outstanding = CustomerBalanceHelper.ComputeOutstandingBalance(
-                outstandingCredit, outstandingInstallments, unappliedDebt, unappliedReceipts);
+                outstandingCredit, outstandingInstallments, 0, unappliedFolded, debitsFolded);
 
-            // بدون MultiCurrency: إفصاح دولار منفصل؛ مع الطيّ يُدمج في المستحق بالدينار
             var outstandingUsd = 0m;
             if (!foldInUsd)
             {
@@ -2967,24 +3077,10 @@ public partial class ReportService : IReportService
                                     i.InstallmentPlan!.Invoice!.Currency == AccountingCurrency.USD)
                         .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
                 }
-                var unappliedDebtUsd = await context.Vouchers.AsNoTracking()
-                    .Where(v => v.CustomerId == customer.Id &&
-                                v.VoucherType == VoucherType.DebtReceipt &&
-                                v.Currency == AccountingCurrency.USD &&
-                                !v.InvoiceId.HasValue &&
-                                !v.InstallmentId.HasValue &&
-                                (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-                    .SumAsync(v => (decimal?)v.Amount) ?? 0m;
-                var unappliedReceiptsUsd = await context.Vouchers.AsNoTracking()
-                    .Where(v => v.CustomerId == customer.Id &&
-                                v.VoucherType == VoucherType.Receipt &&
-                                v.Currency == AccountingCurrency.USD &&
-                                !v.InvoiceId.HasValue &&
-                                !v.InstallmentId.HasValue &&
-                                (v.Notes == null || !v.Notes.Contains(CustomerBalanceHelper.DebtReceiptAppliedMarker)))
-                    .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+                var unappliedUsd = customerEffects.Where(x => x.Effect.Currency == AccountingCurrency.USD).Sum(x => x.Effect.UnappliedCredit);
+                var debitsUsd = customerEffects.Where(x => x.Effect.Currency == AccountingCurrency.USD).Sum(x => x.Effect.CustomerDebit);
                 outstandingUsd = CustomerBalanceHelper.ComputeOutstandingBalance(
-                    outstandingCreditUsd, outstandingInstallmentsUsd, unappliedDebtUsd, unappliedReceiptsUsd);
+                    outstandingCreditUsd, outstandingInstallmentsUsd, 0, unappliedUsd, debitsUsd);
             }
 
             if (invoiceCount == 0 && collected == 0 && outstanding == 0 && outstandingUsd == 0)
@@ -3071,16 +3167,27 @@ public partial class ReportService : IReportService
                     .ToListAsync())
                 .Select(r => (r.RemainingAmount, r.Currency, r.FxRate)), foldInUsd);
 
+            var supplierEffectRows = await context.Vouchers.AsNoTracking()
+                .Where(v => v.SupplierId == supplier.Id && v.VoucherType == VoucherType.Payment)
+                .Select(v => new
+                {
+                    v.VoucherType, v.Currency, v.Amount, v.FxRate, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    v.CustomerId, v.EmployeeId, v.InvoiceId
+                })
+                .ToListAsync();
+            var supplierEffects = supplierEffectRows.Select(v => (
+                Effect: VoucherSettlementMath.DescribeForReport(new VoucherBalanceInput(
+                    v.VoucherType, v.Currency, v.Amount, v.Notes,
+                    v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount,
+                    v.CustomerId != null, true, v.EmployeeId != null),
+                    v.InvoiceId.HasValue),
+                v.FxRate)).ToList();
             var unappliedPayments = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
-                (await context.Vouchers.AsNoTracking()
-                    .Where(v => v.SupplierId == supplier.Id &&
-                                v.VoucherType == VoucherType.Payment &&
-                                (foldInUsd || v.Currency == AccountingCurrency.IQD) &&
-                                !v.InvoiceId.HasValue &&
-                                (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)))
-                    .Select(v => new { v.Amount, v.Currency, v.FxRate })
-                    .ToListAsync())
-                .Select(r => (r.Amount, r.Currency, r.FxRate)), foldInUsd);
+                supplierEffects
+                    .Where(x => foldInUsd || x.Effect.Currency == AccountingCurrency.IQD)
+                    .Select(x => (x.Effect.UnappliedCredit, x.Effect.Currency, x.FxRate)),
+                foldInUsd);
 
             var returnCredits = FinancialReportIqdFoldIn.SumAmountsInBaseIqd(
                 (await context.Invoices.AsNoTracking()
@@ -3107,13 +3214,9 @@ public partial class ReportService : IReportService
                                 i.Currency == AccountingCurrency.USD &&
                                 i.RemainingAmount > 0)
                     .SumAsync(i => (decimal?)i.RemainingAmount) ?? 0m;
-                var unappliedPaymentsUsd = await context.Vouchers.AsNoTracking()
-                    .Where(v => v.SupplierId == supplier.Id &&
-                                v.VoucherType == VoucherType.Payment &&
-                                v.Currency == AccountingCurrency.USD &&
-                                !v.InvoiceId.HasValue &&
-                                (v.Notes == null || !v.Notes.Contains(SupplierBalanceHelper.PaymentAppliedMarker)))
-                    .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+                var unappliedPaymentsUsd = supplierEffects
+                    .Where(x => x.Effect.Currency == AccountingCurrency.USD)
+                    .Sum(x => x.Effect.UnappliedCredit);
                 var returnCreditsUsd = await context.Invoices.AsNoTracking()
                     .Where(i => i.SupplierId == supplier.Id &&
                                 i.InvoiceType == InvoiceType.PurchaseReturn &&

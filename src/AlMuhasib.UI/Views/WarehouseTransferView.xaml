@@ -54,8 +54,8 @@
                                                IconForeground="#1565C0" ValueForeground="#1565C0"/>
                     <controls:AnimatedStatCard Title="إجمالي الكميات" TextValue="{Binding TotalQuantityText}"
                                                Icon="Counter"
-                                               IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                                               IconForeground="#EF6C00" ValueForeground="#EF6C00"/>
+                                               IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                               IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#EF6C00"/>
                     <controls:AnimatedStatCard Title="منتجات مميزة" TextValue="{Binding DistinctProductsText}"
                                                Icon="PackageVariant"
                                                IconBackground="{DynamicResource AccentLightBrush}"
@@ -174,6 +174,7 @@
                           SelectionUnit="Cell"
                           MinHeight="220"
                           b:InvoiceDataGridBehavior.Enable="True"
+                          b:InvoiceDataGridBehavior.QuantityEnterMovesDown="True"
                           b:InvoiceDataGridBehavior.AddRowCommand="{Binding AddRowCommand}">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="#" Width="50" IsReadOnly="True">
@@ -204,7 +205,7 @@
                                                VerticalAlignment="Center"
                                                FontWeight="SemiBold"
                                                FontSize="14"
-                                               Foreground="#1565C0"/>
+                                               Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

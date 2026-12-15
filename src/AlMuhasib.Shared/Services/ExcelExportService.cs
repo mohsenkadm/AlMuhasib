@@ -67,14 +67,20 @@ public class ExcelExportService : IExportService
         await File.WriteAllBytesAsync(filePath, bytes);
     }
 
-    public void ExportToExcel(string filePath, string sheetName, string[] columns, IList<object[]> rows)
+    public void ExportToExcel(
+        string filePath,
+        string sheetName,
+        string[] columns,
+        IList<object[]> rows,
+        bool adjustToContents = true)
     {
-        ExportToExcel(filePath, [(sheetName, columns, rows)]);
+        ExportToExcel(filePath, [(sheetName, columns, rows)], adjustToContents);
     }
 
     public void ExportToExcel(
         string filePath,
-        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets)
+        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets,
+        bool adjustToContents = true)
     {
         if (sheets is null || sheets.Count == 0)
             throw new ArgumentException("At least one sheet is required.", nameof(sheets));
@@ -121,7 +127,13 @@ public class ExcelExportService : IExportService
                 }
             }
 
-            worksheet.Columns().AdjustToContents();
+            if (adjustToContents)
+                worksheet.Columns().AdjustToContents();
+            else
+            {
+                for (int col = 1; col <= columns.Length; col++)
+                    worksheet.Column(col).Width = 22;
+            }
         }
 
         workbook.SaveAs(filePath);
@@ -365,6 +377,15 @@ public class ExcelExportService : IExportService
         headerGroup.Rows.Add(headerRow);
         headerTable.RowGroups.Add(headerGroup);
         doc.Blocks.Add(headerTable);
+
+        var salesBarcode = SalesInvoiceBarcodeVisual.CreateBlock(
+            m.SalesBarcode,
+            340 * 0.6,
+            72 * 0.6,
+            new Thickness(0, 8, 0, 0),
+            pageSize.Width - pagePadding.Left - pagePadding.Right);
+        if (salesBarcode is not null)
+            doc.Blocks.Add(salesBarcode);
 
         if (!useClearPrint && theme.ShowAccentLine)
         {

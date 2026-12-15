@@ -142,6 +142,7 @@ public sealed class CreateVoucherRequest
     public Guid? BankAccountSyncId { get; set; }
     public DateTime Date { get; set; }
     public string? Notes { get; set; }
+    public AccountingCurrency? SettlementCurrency { get; set; }
 }
 
 public sealed class CreateExpenseRequest

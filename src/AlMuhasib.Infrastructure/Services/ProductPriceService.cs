@@ -123,7 +123,8 @@ public class ProductPriceService : IProductPriceService
         decimal? minSalePrice = null,
         decimal? maxSalePrice = null,
         decimal? minPurchasePrice = null,
-        decimal? maxPurchasePrice = null)
+        decimal? maxPurchasePrice = null,
+        bool pricesInUsd = false)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var query = context.ProductPrices
@@ -145,14 +146,28 @@ public class ProductPriceService : IProductPriceService
             query = query.Where(p => p.PricingTypeId == pricingTypeId.Value);
         if (categoryId.HasValue)
             query = query.Where(p => p.Product.CategoryId == categoryId.Value);
-        if (minSalePrice.HasValue)
-            query = query.Where(p => p.SalePrice >= minSalePrice.Value);
-        if (maxSalePrice.HasValue)
-            query = query.Where(p => p.SalePrice <= maxSalePrice.Value);
-        if (minPurchasePrice.HasValue)
-            query = query.Where(p => p.PurchasePrice >= minPurchasePrice.Value);
-        if (maxPurchasePrice.HasValue)
-            query = query.Where(p => p.PurchasePrice <= maxPurchasePrice.Value);
+        if (pricesInUsd)
+        {
+            if (minSalePrice.HasValue)
+                query = query.Where(p => p.SalePriceUsd >= minSalePrice.Value);
+            if (maxSalePrice.HasValue)
+                query = query.Where(p => p.SalePriceUsd <= maxSalePrice.Value);
+            if (minPurchasePrice.HasValue)
+                query = query.Where(p => p.PurchasePriceUsd >= minPurchasePrice.Value);
+            if (maxPurchasePrice.HasValue)
+                query = query.Where(p => p.PurchasePriceUsd <= maxPurchasePrice.Value);
+        }
+        else
+        {
+            if (minSalePrice.HasValue)
+                query = query.Where(p => p.SalePrice >= minSalePrice.Value);
+            if (maxSalePrice.HasValue)
+                query = query.Where(p => p.SalePrice <= maxSalePrice.Value);
+            if (minPurchasePrice.HasValue)
+                query = query.Where(p => p.PurchasePrice >= minPurchasePrice.Value);
+            if (maxPurchasePrice.HasValue)
+                query = query.Where(p => p.PurchasePrice <= maxPurchasePrice.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {

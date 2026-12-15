@@ -217,7 +217,7 @@
                         </Border.Style>
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <materialDesign:PackIcon Kind="NotebookEditOutline" Width="48" Height="48"
-                                                     Foreground="#F57F17" HorizontalAlignment="Center"/>
+                                                     Foreground="{DynamicResource DashboardKpiBlueBrush}" HorizontalAlignment="Center"/>
                             <TextBlock Text="ابدأ بكتابة ملاحظتك الأولى"
                                        FontSize="14" FontWeight="SemiBold" Margin="0,12,0,12"
                                        HorizontalAlignment="Center" Foreground="#5D4037"/>

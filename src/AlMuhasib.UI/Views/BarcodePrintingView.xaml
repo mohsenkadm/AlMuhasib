@@ -24,27 +24,24 @@
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <Border Grid.Row="0" CornerRadius="14" Margin="0,0,0,14" Padding="20,14">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="#E65100" Offset="0"/>
-                        <GradientStop Color="#EF6C00" Offset="0.55"/>
-                        <GradientStop Color="#FB8C00" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
+            <Border Grid.Row="0" Style="{StaticResource ModernPageHero}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="طباعة الباركودات" FontSize="22" FontWeight="Bold" Foreground="White"/>
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#CCFFFFFF" FontSize="13" Margin="0,4,0,0"
+                    <Border Style="{StaticResource ModernIconTile}">
+                        <md:PackIcon Kind="Barcode" Style="{StaticResource ModernHeroIcon}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="طباعة الباركودات" Style="{StaticResource ModernHeroTitle}"/>
+                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource ModernHeroSubtitle}"
                                    TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Command="{Binding RefreshCommand}"
+                    <Button Grid.Column="2" Command="{Binding RefreshCommand}"
                             Style="{StaticResource OutlinedButton}"
-                            Foreground="White" BorderBrush="#66FFFFFF" VerticalAlignment="Center">
+                            VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="Refresh" Width="18" Height="18" VerticalAlignment="Center"/>
                             <TextBlock Text="تحديث" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -56,30 +53,26 @@
             <!-- Stats + Filters -->
             <StackPanel Grid.Row="1" Margin="0,0,0,12">
                 <UniformGrid Columns="4" Margin="0,0,0,12">
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,8,0" BorderBrush="#E3EAF0" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="إجمالي الفرع" FontSize="12" Opacity="0.7"/>
-                            <TextBlock Text="{Binding TotalProducts}" FontSize="22" FontWeight="Bold" Foreground="#1565C0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,8,0" BorderBrush="#E3EAF0" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="بباركود" FontSize="12" Opacity="0.7"/>
-                            <TextBlock Text="{Binding WithBarcodeCount}" FontSize="22" FontWeight="Bold" Foreground="#2E7D32"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="14,12" Margin="0,0,8,0" BorderBrush="#E3EAF0" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="بدون باركود" FontSize="12" Opacity="0.7"/>
-                            <TextBlock Text="{Binding WithoutBarcodeCount}" FontSize="22" FontWeight="Bold" Foreground="#C62828"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="14,12" BorderBrush="#E3EAF0" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="المعروض الآن" FontSize="12" Opacity="0.7"/>
-                            <TextBlock Text="{Binding FilteredCount}" FontSize="22" FontWeight="Bold" Foreground="#EF6C00"/>
-                        </StackPanel>
-                    </Border>
+                    <controls:AnimatedStatCard Title="إجمالي الفرع" Value="{Binding TotalProducts}"
+                                               Icon="PackageVariant"
+                                               IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                                               IconForeground="{DynamicResource DashboardKpiBlueBrush}"
+                                               ValueForeground="{DynamicResource DashboardKpiBlueBrush}"/>
+                    <controls:AnimatedStatCard Title="بباركود" Value="{Binding WithBarcodeCount}"
+                                               Icon="Barcode"
+                                               IconBackground="{DynamicResource DashboardKpiGreenLightBrush}"
+                                               IconForeground="{DynamicResource DashboardKpiGreenBrush}"
+                                               ValueForeground="{DynamicResource DashboardKpiGreenBrush}"/>
+                    <controls:AnimatedStatCard Title="بدون باركود" Value="{Binding WithoutBarcodeCount}"
+                                               Icon="BarcodeOff"
+                                               IconBackground="{DynamicResource DashboardKpiRedLightBrush}"
+                                               IconForeground="{DynamicResource DashboardKpiRedBrush}"
+                                               ValueForeground="{DynamicResource DashboardKpiRedBrush}"/>
+                    <controls:AnimatedStatCard Title="المعروض الآن" Value="{Binding FilteredCount}"
+                                               Icon="EyeOutline"
+                                               IconBackground="{DynamicResource AccentLightBrush}"
+                                               IconForeground="{DynamicResource AccentBrush}"
+                                               ValueForeground="{DynamicResource AccentBrush}"/>
                 </UniformGrid>
 
                 <md:Card Padding="12">

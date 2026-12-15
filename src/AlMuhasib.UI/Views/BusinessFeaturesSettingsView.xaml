@@ -31,6 +31,8 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Hero -->
@@ -71,8 +73,114 @@
                 </Grid>
             </Border>
 
+            <!-- Font -->
+            <Border x:Name="SectionInterface" Grid.Row="1" Style="{StaticResource SectionCard}" Opacity="0">
+                <Border.RenderTransform>
+                    <TranslateTransform Y="14"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="ViewDashboardVariant" Width="22" Height="22" Foreground="#00695C" VerticalAlignment="Center"/>
+                        <TextBlock Text="نمط الواجهة" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="اختر الواجهة المتقدمة بكل أدواتها، أو الواجهة البسيطة بمربعات كبيرة. التغيير يُطبَّق فوراً لهذا المستخدم ويُحفظ مع بقية الإعدادات."
+                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                    <UniformGrid Columns="2">
+                        <RadioButton GroupName="BusinessInterfaceMode" Margin="0,0,8,0" Cursor="Hand"
+                                     FocusVisualStyle="{x:Null}"
+                                     IsChecked="{Binding IsSimpleInterface, Converter={StaticResource InverseBooleanConverter}, Mode=OneWay}"
+                                     Click="SelectAdvancedInterface">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Card" CornerRadius="14" Padding="14,12"
+                                            Background="{DynamicResource BackgroundBrush}"
+                                            BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="ViewDashboard" Width="20" Height="20" Foreground="#1565C0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="الواجهة المتقدمة" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="الهيدر والبحث وشريط الإجراءات والأزرار العائمة ولوحة التحكم الحالية"
+                                                       Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="#1565C0"/>
+                                            <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource HighlightLightBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+                        <RadioButton GroupName="BusinessInterfaceMode" Margin="8,0,0,0" Cursor="Hand"
+                                     FocusVisualStyle="{x:Null}"
+                                     IsChecked="{Binding IsSimpleInterface, Mode=OneWay}"
+                                     Click="SelectSimpleInterface">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Card" CornerRadius="14" Padding="14,12"
+                                            Background="{DynamicResource BackgroundBrush}"
+                                            BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="ViewGrid" Width="20" Height="20" Foreground="#00695C" VerticalAlignment="Center"/>
+                                                <TextBlock Text="الواجهة البسيطة" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="إخفاء الاختصارات والبحث والأزرار العائمة، ولوحة تحكم من مربعات كبيرة"
+                                                       Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="#00695C"/>
+                                            <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource DashboardKpiTealLightBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+                    </UniformGrid>
+                    <Button Command="{Binding OpenInterfaceTilesCommand}"
+                            HorizontalAlignment="Right" Margin="0,14,0,0"
+                            Style="{StaticResource OutlinedButton}" Padding="14,8" Cursor="Hand"
+                            Visibility="{Binding IsSimpleInterface, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ViewGridPlus" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="تخصيص مربعات لوحة التحكم" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="SectionFont" Grid.Row="2" Style="{StaticResource SectionCard}" Opacity="0">
+                <Border.RenderTransform>
+                    <TranslateTransform Y="14"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <materialDesign:PackIcon Kind="FormatFont" Width="22" Height="22" Foreground="#1565C0" VerticalAlignment="Center"/>
+                        <TextBlock Text="نوع الخط" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Cairo هو الخط الافتراضي. يُطبَّق الاختيار على كل الشاشات بعد الحفظ."
+                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                    <ComboBox ItemsSource="{Binding AvailableFonts}"
+                              SelectedValue="{Binding SelectedUiFontFamily}"
+                              SelectedValuePath="Name"
+                              DisplayMemberPath="Name"
+                              materialDesign:HintAssist.Hint="اختر الخط"
+                              MaxDropDownHeight="320"
+                              HorizontalAlignment="Stretch"/>
+                </StackPanel>
+            </Border>
+
             <!-- Reminders -->
-            <Border x:Name="SectionReminders" Grid.Row="1" Style="{StaticResource SectionCard}" Opacity="0">
+            <Border x:Name="SectionReminders" Grid.Row="3" Style="{StaticResource SectionCard}" Opacity="0">
                 <Border.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </Border.RenderTransform>
@@ -88,7 +196,7 @@
                                                     IsChecked="{Binding InstallmentRemindersEnabled}"/>
                         <controls:FeatureToggleCard Title="تشغيل صوت عند التذكير"
                                                     Description="تنبيه صوتي عند حلول موعد القسط"
-                                                    Icon="VolumeHigh" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00"
+                                                    Icon="VolumeHigh" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding ReminderPlaySound}"/>
                         <controls:FeatureToggleCard Title="عرض تنبيه داخل التطبيق"
                                                     Description="بانر تنبيه في لوحة الإشعارات"
@@ -99,7 +207,7 @@
             </Border>
 
             <!-- Backup -->
-            <Border x:Name="SectionBackup" Grid.Row="2" Style="{StaticResource SectionCard}" Opacity="0">
+            <Border x:Name="SectionBackup" Grid.Row="4" Style="{StaticResource SectionCard}" Opacity="0">
                 <Border.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </Border.RenderTransform>
@@ -150,13 +258,13 @@
             </Border>
 
             <!-- Accounting -->
-            <Border x:Name="SectionAccounting" Grid.Row="3" Style="{StaticResource SectionCard}" Opacity="0">
+            <Border x:Name="SectionAccounting" Grid.Row="5" Style="{StaticResource SectionCard}" Opacity="0">
                 <Border.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </Border.RenderTransform>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <materialDesign:PackIcon Kind="CalculatorVariant" Width="22" Height="22" Foreground="#E65100" VerticalAlignment="Center"/>
+                        <materialDesign:PackIcon Kind="CalculatorVariant" Width="22" Height="22" Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                         <TextBlock Text="تسهيلات محاسبية" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <UniformGrid Columns="2">
@@ -170,7 +278,7 @@
                                                     IsChecked="{Binding PurchaseReturns}"/>
                         <controls:FeatureToggleCard Title="مرتجع مبيعات"
                                                     Description="إرجاع فواتير المبيعات للعملاء واستعادة المخزون"
-                                                    Icon="BackupRestore" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00"
+                                                    Icon="BackupRestore" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding SalesReturns}"/>
                         <controls:FeatureToggleCard Title="نقل بين مخازن"
                                                     Description="تحويل المخزون بين المخازن"
@@ -178,7 +286,7 @@
                                                     IsChecked="{Binding WarehouseTransfers}"/>
                         <controls:FeatureToggleCard Title="بيع المواد بالتعبئة"
                                                     Description="أنواع تعبئة عامة (قطعة/كارتون/متر) وكميات لكل منتج واختيارها في الفواتير"
-                                                    Icon="PackageVariant" IconBackground="{DynamicResource NotepadPaperBrush}" IconForeground="#F9A825"
+                                                    Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding UnitsOfMeasure}"/>
                         <controls:FeatureToggleCard Title="أجور النقل"
                                                     Description="حقل أجور النقل في فواتير البيع والشراء والأقساط مع الظهور في الطباعة"
@@ -210,7 +318,7 @@
                                                     IsChecked="{Binding ProductPricingEnabled}"/>
                         <controls:FeatureToggleCard Title="تحديث سعر الشراء في فاتورة مشتريات"
                                                     Description="عند إنشاء فاتورة مشتريات: حفظ آخر سعر شراء لنوع التسعير المختار على المنتج"
-                                                    Icon="PlaylistEdit" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100"
+                                                    Icon="PlaylistEdit" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding UpdateProductPriceOnPurchase}"/>
                         <controls:FeatureToggleCard Title="تحديث سعر البيع في فاتورة مشتريات"
                                                     Description="عند التفعيل يظهر عمود سعر البيع في فاتورة المشتريات ويُحدَّث سعر البيع لنوع التسعير عند الحفظ"
@@ -222,11 +330,11 @@
                                                     IsChecked="{Binding AddMissingProductsOnPurchase}"/>
                         <controls:FeatureToggleCard Title="مصاريف مشتريات"
                                                     Description="حقل مصاريف مشتريات في فاتورة المشتريات يُضاف إلى إجمالي الفاتورة"
-                                                    Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00"
+                                                    Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding PurchaseExpenses}"/>
                         <controls:FeatureToggleCard Title="تقسيم مصاريف المشتريات على المنتجات"
                                                     Description="عند التفعيل يُقسَّم مبلغ المصاريف بالتساوي على بنود الفاتورة ويُضاف إلى سعر شراء كل منتج"
-                                                    Icon="ChartPie" IconBackground="{DynamicResource NotepadPaperBrush}" IconForeground="#F9A825"
+                                                    Icon="ChartPie" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding AllocatePurchaseExpensesToProducts}"
                                                     IsEnabled="{Binding PurchaseExpenses}"/>
                         <controls:FeatureToggleCard Title="تفعيل إرسال واتساب عبر API"
@@ -243,7 +351,7 @@
                                                     IsChecked="{Binding LoyaltySystem}"/>
                         <controls:FeatureToggleCard Title="عروض المنتجات"
                                                     Description="اشترِ كمية معيّنة من منتج واحصل على منتج آخر مجاناً — تُطبَّق تلقائياً في فاتورة البيع"
-                                                    Icon="Sale" IconBackground="{DynamicResource NotepadPaperBrush}" IconForeground="#F9A825"
+                                                    Icon="Sale" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding ProductOffers}"/>
                         <controls:FeatureToggleCard Title="المندوبين"
                                                     Description="إدارة مندوبي المبيعات وعمولاتهم وأهدافهم وتحصيلاتهم وربطهم بالعملاء والفواتير مع تقارير الأداء"
@@ -259,7 +367,7 @@
                                                     IsChecked="{Binding PriceQuotes}"/>
                         <controls:FeatureToggleCard Title="يجوز البيع بكميات بالسالب"
                                                     Description="عند التفعيل: فاتورة البيع والكاشير والأقساط تسمح بالبيع دون التحقق من رصيد المخزن وقد تصبح الكمية سالبة. عند الإلغاء يبقى المنع الحالي"
-                                                    Icon="PackageVariantMinus" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100"
+                                                    Icon="PackageVariantMinus" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding AllowNegativeStockSales}"/>
                         <controls:FeatureToggleCard Title="تسديد الفواتير الآجلة من التقارير"
                                                     Description="إظهار زر تسديد الفواتير الآجلة في جدولي تقرير المبيعات وتقرير المشتريات — مفعّل افتراضياً"
@@ -269,7 +377,33 @@
                                                     Description="عند التفعيل لا تُحتسب الإيداعات في توزيع الأرباح إلا بعد مرور 15 يوماً — مفعّل افتراضياً. عند الإلغاء يُوزَّع بدون قيد زمني"
                                                     Icon="CalendarClock" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C"
                                                     IsChecked="{Binding InvestorProfitEligibility15Days}"/>
+                        <controls:FeatureToggleCard Title="قصة الشهر"
+                                                    Description="ملخص مرئي للمبيعات والعملاء والمخزون، مع حماية بيانات الأرباح حسب الصلاحية"
+                                                    Icon="ChartTimelineVariant" IconBackground="{DynamicResource DashboardKpiIndigoLightBrush}" IconForeground="#3949AB"
+                                                    IsChecked="{Binding MonthlyBusinessStory}"/>
                     </UniformGrid>
+
+                    <Border Margin="0,12,0,0" Padding="16" CornerRadius="12"
+                            Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource SubtleBorderBrush}"
+                            BorderThickness="1"
+                            Visibility="{Binding MonthlyBusinessStory, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="إعدادات قصة الشهر" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,10"/>
+                            <WrapPanel>
+                                <CheckBox Content="تشغيل تلقائي" IsChecked="{Binding StoryAutoPlay}" Margin="0,0,22,10"/>
+                                <CheckBox Content="تقليل الحركة" IsChecked="{Binding StoryReduceMotion}" Margin="0,0,22,10"/>
+                                <CheckBox Content="السماح بالتصدير" IsChecked="{Binding StoryAllowExport}" Margin="0,0,22,10"/>
+                                <CheckBox Content="عرض تلقائي أول الشهر" IsChecked="{Binding StoryAutoShowOnMonthStart}" Margin="0,0,22,10"/>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="مدة الشريحة (ثانية):" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Slider Minimum="3" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding StorySlideDurationSeconds}" Width="180" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding StorySlideDurationSeconds}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
                     <Border Margin="0,12,0,0" Padding="16" CornerRadius="12"
                             Background="{DynamicResource CardBrush}"
@@ -325,7 +459,7 @@
             </Border>
 
             <!-- Templates -->
-            <Border x:Name="SectionTemplates" Grid.Row="4" Style="{StaticResource SectionCard}" Opacity="0">
+            <Border x:Name="SectionTemplates" Grid.Row="6" Style="{StaticResource SectionCard}" Opacity="0">
                 <Border.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </Border.RenderTransform>
@@ -345,7 +479,7 @@
                                                     IsChecked="{Binding TemplateClothing}"/>
                         <controls:FeatureToggleCard Title="قالب مواد بناء"
                                                     Description="وحدات وزن وحجم"
-                                                    Icon="Hammer" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100"
+                                                    Icon="Hammer" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                                                     IsChecked="{Binding TemplateConstruction}"/>
                         <controls:FeatureToggleCard Title="قالب صيدلية"
                                                     Description="صلاحية ودفعات"
@@ -360,7 +494,7 @@
             </Border>
 
             <!-- Security -->
-            <Border x:Name="SectionSecurity" Grid.Row="5" Style="{StaticResource SectionCard}" Opacity="0">
+            <Border x:Name="SectionSecurity" Grid.Row="7" Style="{StaticResource SectionCard}" Opacity="0">
                 <Border.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </Border.RenderTransform>
@@ -406,7 +540,7 @@
             </Border>
 
             <!-- Save -->
-            <StackPanel x:Name="SavePanel" Grid.Row="6" Opacity="0">
+            <StackPanel x:Name="SavePanel" Grid.Row="8" Opacity="0">
                 <StackPanel.RenderTransform>
                     <TranslateTransform Y="14"/>
                 </StackPanel.RenderTransform>

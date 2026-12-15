@@ -341,6 +341,11 @@ public class CloudDbContext : DbContext
                 .HasMaxLength(10)
                 .HasDefaultValue(AlMuhasib.Core.Enums.AccountingCurrency.IQD);
             e.Property(v => v.FxRate).HasPrecision(18, 4);
+            e.Property(v => v.SettlementCurrency)
+                .HasConversion<string>()
+                .HasMaxLength(10);
+            e.Property(v => v.SettlementAmount).HasPrecision(18, 2);
+            e.Property(v => v.AppliedAmount).HasPrecision(18, 2);
         });
 
         modelBuilder.Entity<CloudExpense>(e =>

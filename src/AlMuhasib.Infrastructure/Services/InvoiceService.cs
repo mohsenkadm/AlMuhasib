@@ -327,6 +327,7 @@ public class InvoiceService : IInvoiceService
             }
 
             await transaction.CommitAsync();
+            MonthlyBusinessStoryCacheHub.Invalidate?.Invoke();
             return invoice;
         }
         catch
@@ -364,6 +365,90 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.InstallmentPlans)
                 .ThenInclude(p => p.Installments)
             .FirstOrDefaultAsync(i => i.Id == id);
+    }
+
+    public async Task<SaleReturnBarcodeMatch?> FindSaleForReturnByNumberAsync(
+        string invoiceNumber,
+        int? excludeReturnInvoiceId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var number = SalesInvoiceBarcode.Normalize(invoiceNumber);
+        if (!SalesInvoiceBarcode.CanEncode(number))
+            return null;
+
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var sale = await SaleForReturnQuery(context)
+            .FirstOrDefaultAsync(
+                i => i.InvoiceType == InvoiceType.Sale && i.InvoiceNumber.ToUpper() == number,
+                cancellationToken);
+        return sale is null
+            ? null
+            : await BuildSaleReturnMatchAsync(context, sale, excludeReturnInvoiceId, cancellationToken);
+    }
+
+    public async Task<SaleReturnBarcodeMatch?> FindSaleForReturnByIdAsync(
+        int saleInvoiceId,
+        int? excludeReturnInvoiceId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (saleInvoiceId <= 0)
+            return null;
+
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var sale = await SaleForReturnQuery(context)
+            .FirstOrDefaultAsync(
+                i => i.Id == saleInvoiceId && i.InvoiceType == InvoiceType.Sale,
+                cancellationToken);
+        return sale is null
+            ? null
+            : await BuildSaleReturnMatchAsync(context, sale, excludeReturnInvoiceId, cancellationToken);
+    }
+
+    private static IQueryable<Invoice> SaleForReturnQuery(AppDbContext context) =>
+        context.Invoices
+            .AsNoTracking()
+            .Include(i => i.Items)
+            .Include(i => i.Customer)
+            .Include(i => i.Driver)
+            .Include(i => i.SalesRepresentative)
+            .Include(i => i.Warehouse)
+            .Include(i => i.CashBox);
+
+    private static async Task<SaleReturnBarcodeMatch> BuildSaleReturnMatchAsync(
+        AppDbContext context,
+        Invoice sale,
+        int? excludeReturnInvoiceId,
+        CancellationToken cancellationToken)
+    {
+        var returns = context.Invoices
+            .AsNoTracking()
+            .Where(i => i.InvoiceType == InvoiceType.SaleReturn && i.RelatedInvoiceId == sale.Id);
+        if (excludeReturnInvoiceId is int excludeId && excludeId > 0)
+            returns = returns.Where(i => i.Id != excludeId);
+
+        var returnedItems = await returns
+            .SelectMany(i => i.Items)
+            .Select(i => new { i.ProductId, i.ItemName, i.UnitPrice, i.Quantity })
+            .ToListAsync(cancellationToken);
+
+        var original = sale.Items
+            .OrderBy(i => i.Id)
+            .Select(i => new SaleReturnQuantityGuard.Line(i.Id, i.ProductId, i.ItemName, i.UnitPrice, i.Quantity))
+            .ToList();
+        var alreadyReturned = returnedItems
+            .Select((item, index) => new SaleReturnQuantityGuard.Line(
+                index + 1,
+                item.ProductId,
+                item.ItemName,
+                item.UnitPrice,
+                item.Quantity))
+            .ToList();
+
+        return new SaleReturnBarcodeMatch
+        {
+            Sale = sale,
+            RemainingQuantityByItemId = SaleReturnQuantityGuard.Remaining(original, alreadyReturned)
+        };
     }
 
     public async Task<(IEnumerable<Invoice> Items, int TotalCount)> GetPagedAsync(
@@ -806,6 +891,7 @@ public class InvoiceService : IInvoiceService
             }
 
             await transaction.CommitAsync();
+            MonthlyBusinessStoryCacheHub.Invalidate?.Invoke();
         }
         catch
         {
@@ -1657,5 +1743,35 @@ public class InvoiceService : IInvoiceService
             .Select(p => (decimal?)p.PurchasePrice)
             .FirstOrDefaultAsync();
         return fromPrice ?? 0m;
+    }
+
+    public async Task<IReadOnlyDictionary<int, decimal>> GetLastPositiveUnitPricesAsync(CancellationToken ct = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        var rows = await context.InvoiceItems
+            .AsNoTracking()
+            .Where(i => i.ProductId != null && i.UnitPrice > 0)
+            .GroupBy(i => i.ProductId!.Value)
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                UnitPrice = g.OrderByDescending(i => i.Id).Select(i => i.UnitPrice).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+
+        return rows.ToDictionary(r => r.ProductId, r => r.UnitPrice);
+    }
+
+    public async Task<IReadOnlyList<Invoice>> GetRecentSalesAsync(int take, CancellationToken ct = default)
+    {
+        take = Math.Clamp(take, 1, 50);
+        await using var context = await _contextFactory.CreateDbContextAsync(ct);
+        return await context.Invoices
+            .AsNoTracking()
+            .Where(i => i.InvoiceType == InvoiceType.Sale && i.HoldStatus != InvoiceHoldStatus.Held)
+            .OrderByDescending(i => i.Date)
+            .ThenByDescending(i => i.Id)
+            .Take(take)
+            .ToListAsync(ct);
     }
 }

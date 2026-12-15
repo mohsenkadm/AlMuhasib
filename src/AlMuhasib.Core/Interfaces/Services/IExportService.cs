@@ -11,12 +11,18 @@ public interface IExportService
     Task ExportToExcelFileAsync<T>(IEnumerable<T> data, string filePath, string sheetName = "Sheet1");
 
     /// <summary>Exports tabular data with custom column headers to an Excel file.</summary>
-    void ExportToExcel(string filePath, string sheetName, string[] columns, IList<object[]> rows);
+    void ExportToExcel(
+        string filePath,
+        string sheetName,
+        string[] columns,
+        IList<object[]> rows,
+        bool adjustToContents = true);
 
     /// <summary>Exports multiple worksheets into one Excel workbook.</summary>
     void ExportToExcel(
         string filePath,
-        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets);
+        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets,
+        bool adjustToContents = true);
 
     /// <summary>Prints tabular data using a FlowDocument with custom title and columns.</summary>
     void PrintTable(string title, string[] columns, IList<object[]> rows, IList<string>? summaryLines = null);
@@ -153,6 +159,12 @@ public class InvoicePrintModel
 
     /// <summary>A4 layout template id: Classic, Compact, or Modern. Null = Classic.</summary>
     public string? A4TemplateId { get; set; }
+
+    /// <summary>
+    /// باركود فاتورة المبيعات (Code 128). فارغ لغير فواتير البيع.
+    /// القيمة هي رقم الفاتورة، لذلك لا تتغير عند إعادة الطباعة.
+    /// </summary>
+    public string? SalesBarcode { get; set; }
 
     /// <summary>قالب بطاقات فاتورة المبيعات: ملون في المعاينة، ومقروء عند الطباعة بدون ألوان.</summary>
     public bool UseSalesCardLayout { get; set; }

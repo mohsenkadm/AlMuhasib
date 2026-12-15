@@ -129,6 +129,12 @@ public partial class MainWindowViewModel
         IsNotificationPanelOpen = false;
         IsNotificationReminderVisible = false;
 
+        if (item.Action == SmartAlertAction.OpenTasks)
+        {
+            await OpenTasksFromNotificationAsync(item.RelatedEntityId);
+            return;
+        }
+
         if (item.Action != SmartAlertAction.None)
             await ExecuteDailyTaskAsync(item.Action);
     }

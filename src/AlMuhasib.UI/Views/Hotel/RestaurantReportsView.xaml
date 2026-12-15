@@ -59,7 +59,7 @@
                     <controls:AnimatedStatCard Title="إيراد المطعم" TextValue="{Binding OverviewRevenue}"
                                                Icon="CashRegister" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C" ValueForeground="#00695C"/>
                     <controls:AnimatedStatCard Title="تكلفة المبيعات" TextValue="{Binding OverviewCogs}"
-                                               Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#E65100" ValueForeground="#E65100"/>
+                                               Icon="PackageVariant" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}" ValueForeground="#E65100"/>
                     <controls:AnimatedStatCard Title="إجمالي الربح" TextValue="{Binding OverviewGrossProfit}"
                                                Icon="ChartLine" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
                     <controls:AnimatedStatCard Title="مشتريات المطبخ" TextValue="{Binding OverviewKitchenPurchases}"

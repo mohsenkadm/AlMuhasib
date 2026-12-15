@@ -95,8 +95,24 @@ public static class ChartThemeConfig
 
     public static SKTypeface ArabicTypeface { get; private set; } = ResolveArabicTypeface();
 
+    private static bool _chartsConfigured;
+
     private static SKTypeface ResolveArabicTypeface()
     {
+        if (!AppFontBootstrap.IsDefaultFamily(AppFontBootstrap.ActiveFamilyName))
+        {
+            try
+            {
+                var selected = SKTypeface.FromFamilyName(AppFontBootstrap.ActiveFamilyName);
+                if (selected is not null)
+                    return selected;
+            }
+            catch
+            {
+                // fall through to bundled Cairo
+            }
+        }
+
         try
         {
             var fontsDir = AppFontBootstrap.FontsDirectory ?? AppFontBootstrap.ResolveFontsDirectory();
@@ -122,11 +138,21 @@ public static class ChartThemeConfig
             ?? SKTypeface.Default;
     }
 
-    /// <summary>Reload typeface after <see cref="AppFontBootstrap.Apply"/> so charts use Cairo.</summary>
+    /// <summary>Reload typeface after the UI font changes so charts follow the same family.</summary>
     public static void RefreshArabicTypeface()
     {
         ArabicTypeface = ResolveArabicTypeface() ?? SKTypeface.Default;
         EnsurePaints();
+        if (!_chartsConfigured)
+            return;
+
+        LiveCharts.Configure(settings =>
+        {
+            settings
+                .AddSkiaSharp()
+                .AddDefaultMappers()
+                .HasGlobalSKTypeface(ArabicTypeface);
+        });
     }
 
     public static SolidColorPaint CreateLabelPaint(SKColor? color = null)
@@ -144,15 +170,8 @@ public static class ChartThemeConfig
 
     public static void Apply()
     {
+        _chartsConfigured = true;
         RefreshArabicTypeface();
-
-        LiveCharts.Configure(settings =>
-        {
-            settings
-                .AddSkiaSharp()
-                .AddDefaultMappers()
-                .HasGlobalSKTypeface(ArabicTypeface ?? SKTypeface.Default);
-        });
     }
 
     // ── Helper: build a SolidColorPaint from palette index ──

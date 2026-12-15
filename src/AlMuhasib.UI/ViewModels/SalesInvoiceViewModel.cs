@@ -1374,6 +1374,16 @@ public partial class SalesInvoiceViewModel : ViewModelBase, IProductQuickSearchH
             return;
         }
 
+        if (IsReturnMode && _relatedInvoiceId is int relatedSaleId)
+        {
+            var quantityError = await DescribeLinkedReturnQuantityErrorAsync(relatedSaleId, validItems);
+            if (quantityError is not null)
+            {
+                InvoiceValidationDialog.ShowBlockingError(quantityError);
+                return;
+            }
+        }
+
         // Stock validation for sales/damage (not returns — returns increase stock; quotes never touch stock).
         // عند التعديل: أضف كميات الفاتورة الأصلية لأنها ستُعاد للمخزن قبل إعادة الخصم.
         // مع AllowNegativeStockSales يُتخطى فحص الرصيد وFEFO المسبق للبيع (التلف يبقى متحققاً).
@@ -1780,6 +1790,9 @@ public partial class SalesInvoiceViewModel : ViewModelBase, IProductQuickSearchH
                 _ => "فاتورة مبيعات"
             },
             InvoiceNumber = _savedInvoice.InvoiceNumber,
+            SalesBarcode = _savedInvoice.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(_savedInvoice.InvoiceNumber)
+                : null,
             Date = _savedInvoice.Date,
             CreditDueDate = _savedInvoice.CreditDueDate,
             PartyLabel = "العميل",
@@ -1867,6 +1880,7 @@ public partial class SalesInvoiceViewModel : ViewModelBase, IProductQuickSearchH
         {
             Title = "نسخة مخزن",
             InvoiceNumber = source.InvoiceNumber,
+            SalesBarcode = source.SalesBarcode,
             Date = source.Date,
             CreditDueDate = source.CreditDueDate,
             PartyLabel = source.PartyLabel,

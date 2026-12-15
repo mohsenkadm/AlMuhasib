@@ -119,7 +119,7 @@
                                                IconForeground="{DynamicResource DashboardKpiRedBrush}"
                                                ValueForeground="{DynamicResource DashboardKpiRedBrush}" Margin="0,0,10,0"/>
                     <controls:AnimatedStatCard Title="السيارات" TextValue="{Binding VehicleCountDisplay}"
-                                               Icon="Car" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
+                                               Icon="Car" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
                                                IconForeground="{DynamicResource DashboardKpiOrangeBrush}"
                                                ValueForeground="{DynamicResource DashboardKpiOrangeBrush}"/>
                 </UniformGrid>

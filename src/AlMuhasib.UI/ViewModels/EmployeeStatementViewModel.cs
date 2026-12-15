@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using AlMuhasib.Core;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Helpers;
@@ -107,10 +108,19 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
 
             vouchers = vouchers.OrderBy(v => v.Date).ThenBy(v => v.Id).ToList();
 
+            var ledgerVouchers = vouchers.Select(v =>
+            {
+                var ledger = VoucherSettlementMath.EmployeeLedgerAmount(
+                    v.Currency, v.Amount, v.SettlementCurrency, v.SettlementAmount, v.AppliedAmount);
+                return (Voucher: v, ledger.Currency, ledger.Amount);
+            }).ToList();
+
             var dual = EmployeeBalanceHelper.ComputeAdvanceBalances(
                 emp.OpeningBalance,
                 emp.OpeningBalanceCurrency,
-                vouchers.Select(v => (v.Currency, v.VoucherType, v.Amount)));
+                ledgerVouchers.Select(v => new EmployeeVoucherAmount(
+                    v.Voucher.Currency, v.Voucher.VoucherType, v.Voucher.Amount,
+                    v.Voucher.SettlementCurrency, v.Voucher.SettlementAmount, v.Voucher.AppliedAmount)));
 
             var rows = new List<EmployeeStatementRow>();
             decimal paymentsIqd = 0, paymentsUsd = 0, receiptsIqd = 0, receiptsUsd = 0;
@@ -118,7 +128,7 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
             foreach (var currency in new[] { AccountingCurrency.IQD, AccountingCurrency.USD })
             {
                 var opening = emp.OpeningBalanceCurrency == currency ? emp.OpeningBalance : 0m;
-                var currencyVouchers = vouchers.Where(v => v.Currency == currency).ToList();
+                var currencyVouchers = ledgerVouchers.Where(v => v.Currency == currency).ToList();
                 if (opening == 0 && currencyVouchers.Count == 0)
                     continue;
 
@@ -135,18 +145,19 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
                     CurrencyLabel = AccountingCurrencyHelper.GetLabel(currency)
                 });
 
-                foreach (var v in currencyVouchers)
+                foreach (var entry in currencyVouchers)
                 {
+                    var v = entry.Voucher;
                     if (EmployeeBalanceHelper.IsEmployeePayment(v.VoucherType))
                     {
-                        if (currency == AccountingCurrency.IQD) paymentsIqd += v.Amount;
-                        else paymentsUsd += v.Amount;
-                        running += v.Amount;
+                        if (currency == AccountingCurrency.IQD) paymentsIqd += entry.Amount;
+                        else paymentsUsd += entry.Amount;
+                        running += entry.Amount;
                         rows.Add(new EmployeeStatementRow
                         {
                             Date = v.Date,
                             Description = "سند دفع (سلفة)",
-                            Debit = v.Amount,
+                            Debit = entry.Amount,
                             Credit = 0,
                             Balance = running,
                             VoucherNumber = v.VoucherNumber,
@@ -157,15 +168,15 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
                     }
                     else if (EmployeeBalanceHelper.IsEmployeeReceipt(v.VoucherType))
                     {
-                        if (currency == AccountingCurrency.IQD) receiptsIqd += v.Amount;
-                        else receiptsUsd += v.Amount;
-                        running -= v.Amount;
+                        if (currency == AccountingCurrency.IQD) receiptsIqd += entry.Amount;
+                        else receiptsUsd += entry.Amount;
+                        running -= entry.Amount;
                         rows.Add(new EmployeeStatementRow
                         {
                             Date = v.Date,
                             Description = "سند قبض من موظف",
                             Debit = 0,
-                            Credit = v.Amount,
+                            Credit = entry.Amount,
                             Balance = running,
                             VoucherNumber = v.VoucherNumber,
                             Notes = v.Notes,

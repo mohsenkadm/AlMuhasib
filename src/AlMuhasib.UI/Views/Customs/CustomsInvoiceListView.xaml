@@ -124,16 +124,15 @@
                     </Border.Background>
                     <DockPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Command="{Binding OpenNewInvoiceCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                                    Background="White" Foreground="#1565C0"
-                                    md:ButtonAssist.CornerRadius="10" Padding="18,8" Margin="0,0,8,0"
-                            IsEnabled="{Binding CanAdd}">
-                        <StackPanel Orientation="Horizontal">
-                                    <md:PackIcon Kind="FileDocumentPlus" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="فاتورة جديدة" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
+                        <Button Command="{Binding OpenNewInvoiceCommand}"
+                                Style="{StaticResource ToolbarAddButton}"
+                                Background="White" Foreground="#1565C0" Margin="0,0,8,0"
+                                IsEnabled="{Binding CanAdd}">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="FileDocumentPlus" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="فاتورة جديدة" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                             <Button Command="{Binding RefreshCommand}"
                                     Style="{StaticResource FlatButton}"
                                     Foreground="White" md:ButtonAssist.CornerRadius="10" Padding="12,8">
@@ -298,7 +297,7 @@
                                                 Style="{StaticResource TableSecondaryIconButton}"
                                                 ToolTip="إضافة مصروف مباشر"
                                                 IsEnabled="{Binding CanAddDirectExpense}">
-                                            <md:PackIcon Kind="CashPlus" Width="18" Height="18" Foreground="#EF6C00"/>
+                                            <md:PackIcon Kind="CashPlus" Width="18" Height="18" Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                         </Button>
                                         <!-- مرفقات -->
                                         <Button Command="{Binding DataContext.ViewInvoiceAttachmentsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"

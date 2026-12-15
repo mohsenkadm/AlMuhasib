@@ -13,36 +13,78 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <md:Card Grid.Row="0" Style="{StaticResource ElevatedCard}" Padding="20" Margin="0,0,0,16">
-            <StackPanel>
-                <TextBlock Text="كشف حساب موظف (سلف)" FontSize="16" FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,12"/>
-                <WrapPanel>
-                    <ComboBox ItemsSource="{Binding FilteredEmployees}"
-                              SelectedItem="{Binding SelectedEmployee}"
-                              IsEditable="True"
-                              Text="{Binding EmployeeSearchText, UpdateSourceTrigger=PropertyChanged}"
-                              DisplayMemberPath="Name"
-                              md:HintAssist.Hint="الموظف"
-                              Style="{StaticResource FilledComboBox}"
-                              Width="260" Margin="0,0,12,8"/>
-                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,12,8"/>
-                    <Button Content="عرض" Command="{Binding LoadDataCommand}"
-                            Style="{StaticResource MaterialDesignRaisedButton}"
-                            md:ButtonAssist.CornerRadius="8" Padding="24,8" Margin="0,0,8,8"/>
-                    <Button Content="واتساب" Command="{Binding ShareWhatsAppCommand}"
-                            Style="{StaticResource FlatButton}" Margin="0,0,8,8"/>
-                    <Button Content="طباعة" Command="{Binding PrintCommand}"
-                            Style="{StaticResource FlatButton}" Margin="0,0,8,8"/>
-                </WrapPanel>
-            </StackPanel>
-        </md:Card>
+        <Border Grid.Row="0" Style="{StaticResource FilterBar}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <ComboBox Grid.Column="0"
+                          ItemsSource="{Binding FilteredEmployees}"
+                          SelectedItem="{Binding SelectedEmployee}"
+                          IsEditable="True"
+                          Text="{Binding EmployeeSearchText, UpdateSourceTrigger=PropertyChanged}"
+                          DisplayMemberPath="Name"
+                          md:HintAssist.Hint="الموظف"
+                          md:HintAssist.IsFloating="True"
+                          Style="{StaticResource FilledComboBox}"
+                          MinWidth="240"
+                          Width="260"
+                          Margin="0,0,12,0"
+                          VerticalAlignment="Center"/>
+
+                <controls:DateRangePicker Grid.Column="1"
+                                          DateFrom="{Binding DateFrom, Mode=TwoWay}"
+                                          DateTo="{Binding DateTo, Mode=TwoWay}"
+                                          Width="280"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,12,0"/>
+
+                <Separator Grid.Column="2"
+                           Width="1"
+                           Margin="8,4"
+                           Background="{DynamicResource SubtleBorderBrush}"/>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding LoadDataCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            Height="36" Padding="16,0" Margin="4,0"
+                            ToolTip="عرض الكشف">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Eye" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="عرض" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ShareWhatsAppCommand}"
+                            Style="{StaticResource OutlinedButton}"
+                            Height="36" Padding="12,0" Margin="4,0"
+                            ToolTip="إرسال الكشف عبر واتساب">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Whatsapp" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="واتساب" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding PrintCommand}"
+                            Style="{StaticResource OutlinedButton}"
+                            Height="36" Padding="12,0" Margin="4,0"
+                            ToolTip="طباعة الكشف">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Printer" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="طباعة" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,16">
             <controls:AnimatedStatCard Title="الموظف" TextValue="{Binding EmployeeName}"
                                        Icon="BadgeAccount" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#1565C0"/>
             <controls:AnimatedStatCard Title="إجمالي الدفع" TextValue="{Binding TotalPayments}"
-                                       Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}" IconForeground="#EF6C00"/>
+                                       Icon="CashMinus" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="{DynamicResource DashboardKpiBlueBrush}"/>
             <controls:AnimatedStatCard Title="إجمالي القبض" TextValue="{Binding TotalReceipts}"
                                        Icon="CashPlus" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32"/>
             <controls:AnimatedStatCard Title="رصيد السلفة" TextValue="{Binding Balance}"

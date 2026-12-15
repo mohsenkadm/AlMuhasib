@@ -1391,6 +1391,10 @@ public sealed partial class SyncEngine : ISyncEngine
         existing.ReconciledAt = dto.ReconciledAt;
         existing.ReconciledBy = dto.ReconciledBy;
         existing.Date = dto.Date;
+        existing.SettlementCurrency = dto.SettlementCurrency;
+        existing.SettlementAmount = dto.SettlementAmount;
+        existing.AppliedAmount = dto.AppliedAmount;
+        existing.AllocationJson = dto.AllocationJson;
         existing.Notes = dto.SettlementCurrency is { } settle
             ? CustomerBalanceHelper.MarkFxSettlement(dto.Notes, settle)
             : dto.Notes;
@@ -1813,7 +1817,10 @@ public sealed partial class SyncEngine : ISyncEngine
             ReconciledAt = v.ReconciledAt,
             ReconciledBy = v.ReconciledBy,
             Date = v.Date, Notes = v.Notes,
-            SettlementCurrency = CustomerBalanceHelper.GetFxSettlementCurrency(v.Notes)
+            SettlementCurrency = v.SettlementCurrency ?? CustomerBalanceHelper.GetFxSettlementCurrency(v.Notes),
+            SettlementAmount = v.SettlementAmount,
+            AppliedAmount = v.AppliedAmount,
+            AllocationJson = v.AllocationJson
         }).ToList();
     }
 

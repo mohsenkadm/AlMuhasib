@@ -278,6 +278,9 @@ public partial class SalesReportViewModel : ReportViewModelBase
         {
             Title = invoice.InvoiceType == InvoiceType.Installment ? "فاتورة أقساط" : "فاتورة مبيعات",
             InvoiceNumber = invoice.InvoiceNumber,
+            SalesBarcode = invoice.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(invoice.InvoiceNumber)
+                : null,
             Date = invoice.Date,
             CreditDueDate = invoice.CreditDueDate,
             PartyLabel = "العميل",

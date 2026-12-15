@@ -63,8 +63,8 @@
                         Title="رسوم بنكية"
                         TextValue="{Binding TotalBankFees}"
                         Icon="Bank"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"
                         ShowDetailButton="True" DetailCommand="{Binding ShowAmountDetailsCommand}" DetailCommandParameter="fees"/>
                     <controls:AnimatedStatCard

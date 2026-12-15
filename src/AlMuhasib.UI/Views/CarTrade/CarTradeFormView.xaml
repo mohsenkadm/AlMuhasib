@@ -28,9 +28,9 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,14,0">
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,14,0">
                         <md:PackIcon Kind="CarArrowRight" Width="26" Height="26"
-                                     Foreground="#E65100" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                     Foreground="{DynamicResource DashboardKpiBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PageTitle}" FontSize="22" FontWeight="Bold" Foreground="#E65100"/>
@@ -63,7 +63,7 @@
                 <md:Card Style="{StaticResource ElevatedCard}" Padding="24" Margin="0,0,0,16" md:ElevationAssist.Elevation="Dp2">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                            <md:PackIcon Kind="Car" Width="22" Height="22" Foreground="#E65100" VerticalAlignment="Center"/>
+                            <md:PackIcon Kind="Car" Width="22" Height="22" Foreground="{DynamicResource DashboardKpiBlueBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="بيانات السيارة" Style="{StaticResource SectionSubHeader}" Margin="8,0,0,0"/>
                         </StackPanel>
                         <UniformGrid Columns="2" Margin="0,0,0,12">

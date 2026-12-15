@@ -1,7 +1,9 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows.Threading;
+using AlMuhasib.Core;
 using AlMuhasib.Core.Enums;
+using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +14,8 @@ public sealed class OfflineReminderService : IOfflineReminderService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IUserPreferencesService _preferences;
     private readonly ISystemProfileService _systemProfile;
+    private readonly ISharedFeatureSettingsService _sharedFeatures;
+    private readonly ICurrentUserService _currentUser;
     private readonly DispatcherTimer _timer;
     private readonly string _statePath;
     private HashSet<string> _notifiedToday = new(StringComparer.Ordinal);
@@ -21,11 +25,15 @@ public sealed class OfflineReminderService : IOfflineReminderService
     public OfflineReminderService(
         IServiceScopeFactory scopeFactory,
         IUserPreferencesService preferences,
-        ISystemProfileService systemProfile)
+        ISystemProfileService systemProfile,
+        ISharedFeatureSettingsService sharedFeatures,
+        ICurrentUserService currentUser)
     {
         _scopeFactory = scopeFactory;
         _preferences = preferences;
         _systemProfile = systemProfile;
+        _sharedFeatures = sharedFeatures;
+        _currentUser = currentUser;
         _statePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AlMuhasib",
@@ -37,8 +45,8 @@ public sealed class OfflineReminderService : IOfflineReminderService
 
     public void Start()
     {
-        if ((_preferences.Current.FeatureFlags.Installments
-                && _preferences.Current.Reminders.InstallmentRemindersEnabled)
+        if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting
+            || (_preferences.Current.FeatureFlags.Installments && ResolveInstallmentRemindersEnabled())
             || _preferences.Current.Reminders.RealEstateDebtRemindersEnabled)
             _timer.Start();
     }
@@ -65,10 +73,13 @@ public sealed class OfflineReminderService : IOfflineReminderService
                 await CheckRealEstateDebtsAsync(scope.ServiceProvider, today);
             }
             else if (_preferences.Current.FeatureFlags.Installments
-                     && _preferences.Current.Reminders.InstallmentRemindersEnabled)
+                     && ResolveInstallmentRemindersEnabled())
             {
                 await CheckInstallmentsAsync(scope.ServiceProvider, today);
             }
+
+            if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting)
+                await CheckCustomerFollowUpsAsync(scope.ServiceProvider, DateTime.Now);
 
             SaveState();
         }
@@ -76,6 +87,67 @@ public sealed class OfflineReminderService : IOfflineReminderService
         {
             // silent — offline reminders should not crash the app
         }
+    }
+
+    private async Task CheckCustomerFollowUpsAsync(IServiceProvider sp, DateTime now)
+    {
+        if (!_currentUser.IsAdmin && !_currentUser.CanView(ScreenPermissionRegistry.CustomerFollowUps))
+            return;
+
+        var followUps = sp.GetService<ICustomerFollowUpService>();
+        if (followUps is null)
+            return;
+
+        var due = await followUps.GetDueRemindersAsync(now);
+        var visible = due.Where(item =>
+            _currentUser.IsAdmin
+            || _currentUser.UserId == item.AssignedUserId
+            || _currentUser.UserId == item.CreatedByUserId).ToList();
+
+        var overdue = new List<string>();
+        var dueNow = new List<string>();
+        foreach (var item in visible)
+        {
+            if (item.IsOverdueDay)
+            {
+                var key = $"cf-overdue-{item.Id}-{now:yyyyMMdd}";
+                if (!_notifiedToday.Add(key))
+                    continue;
+                overdue.Add(FormatFollowUp(item));
+            }
+            else
+            {
+                var key = $"cf-due-{item.Id}-{item.ReminderAt:yyyyMMddHHmm}";
+                if (!_notifiedToday.Add(key))
+                    continue;
+                dueNow.Add(FormatFollowUp(item));
+            }
+        }
+
+        RaiseFollowUpBatch(overdue, "متابعة متأخرة", "متابعات متأخرة", isOverdue: true);
+        RaiseFollowUpBatch(dueNow, "موعد متابعة", "مواعيد متابعة", isOverdue: false);
+    }
+
+    private void RaiseFollowUpBatch(List<string> lines, string oneTitle, string manyTitle, bool isOverdue)
+    {
+        if (lines.Count == 0)
+            return;
+
+        var preview = string.Join(" · ", lines.Take(3));
+        ReminderRaised?.Invoke(new OfflineReminderEvent
+        {
+            Id = $"cf-batch-{(isOverdue ? "overdue" : "due")}-{DateTime.Now:yyyyMMddHHmmss}",
+            Title = lines.Count == 1 ? oneTitle : $"{manyTitle} ({lines.Count})",
+            Message = preview,
+            IsOverdue = isOverdue
+        });
+    }
+
+    private static string FormatFollowUp(Core.Models.CustomerFollowUpReminder item)
+    {
+        var kind = CustomerFollowUpText.Kind(item.Kind);
+        var body = item.Body.Length > 60 ? item.Body[..60] + "…" : item.Body;
+        return $"{item.CustomerName} — {kind}: {body}";
     }
 
     private async Task CheckInstallmentsAsync(IServiceProvider sp, DateTime today)
@@ -185,6 +257,11 @@ public sealed class OfflineReminderService : IOfflineReminderService
         }
         catch { /* ignore */ }
     }
+
+    private bool ResolveInstallmentRemindersEnabled() =>
+        _sharedFeatures.IsReady
+            ? _sharedFeatures.Current.InstallmentRemindersEnabled
+            : _preferences.Current.Reminders.InstallmentRemindersEnabled;
 
     private sealed class ReminderState
     {

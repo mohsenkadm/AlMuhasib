@@ -14,13 +14,14 @@ namespace AlMuhasib.UI.ViewModels;
 public partial class ProductOffersViewModel : ViewModelBase
 {
     private readonly IProductOfferService _offerService;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductService _productService;
     private readonly IExportService _exportService;
     private readonly ICurrentUserService _currentUserService;
     private readonly IFeatureFlagService _featureFlags;
 
     public ObservableCollection<ProductOffer> Offers { get; } = [];
-    public ObservableCollection<Product> Products { get; } = [];
+    public ObservableCollection<Product> TriggerProductOptions { get; } = [];
+    public ObservableCollection<Product> GiftProductOptions { get; } = [];
 
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private bool _activeOnlyFilter;
@@ -36,8 +37,10 @@ public partial class ProductOffersViewModel : ViewModelBase
     [ObservableProperty] private string _editName = string.Empty;
     [ObservableProperty] private bool _editIsActive = true;
     [ObservableProperty] private Product? _editTriggerProduct;
+    [ObservableProperty] private string _triggerProductQuery = string.Empty;
     [ObservableProperty] private decimal _editTriggerQuantity = 1m;
     [ObservableProperty] private Product? _editGiftProduct;
+    [ObservableProperty] private string _giftProductQuery = string.Empty;
     [ObservableProperty] private decimal _editGiftQuantity = 1m;
     [ObservableProperty] private string _editNotes = string.Empty;
     [ObservableProperty] private string _dialogError = string.Empty;
@@ -48,16 +51,21 @@ public partial class ProductOffersViewModel : ViewModelBase
 
     private int? _editingId;
     private System.Timers.Timer? _debounceTimer;
+    private CancellationTokenSource? _triggerSearchCts;
+    private CancellationTokenSource? _giftSearchCts;
+    private bool _suppressTriggerQuery;
+    private bool _suppressGiftQuery;
+    private const int ProductPickerLimit = 50;
 
     public ProductOffersViewModel(
         IProductOfferService offerService,
-        IUnitOfWork unitOfWork,
+        IProductService productService,
         IExportService exportService,
         ICurrentUserService currentUserService,
         IFeatureFlagService featureFlags)
     {
         _offerService = offerService;
-        _unitOfWork = unitOfWork;
+        _productService = productService;
         _exportService = exportService;
         _currentUserService = currentUserService;
         _featureFlags = featureFlags;
@@ -72,9 +80,6 @@ public partial class ProductOffersViewModel : ViewModelBase
         {
             LoadPermissions(_currentUserService, "ProductOffers");
             FeatureEnabled = _featureFlags.ProductOffers;
-            Products.Clear();
-            foreach (var p in await _unitOfWork.Products.GetAllAsync())
-                Products.Add(p);
             await LoadAsync();
         }
         finally
@@ -139,7 +144,7 @@ public partial class ProductOffersViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void OpenAddDialog()
+    private async Task OpenAddDialog()
     {
         if (!FeatureEnabled)
         {
@@ -152,17 +157,18 @@ public partial class ProductOffersViewModel : ViewModelBase
         DialogTitle = "إضافة عرض جديد";
         EditName = string.Empty;
         EditIsActive = true;
-        EditTriggerProduct = null;
+        SetProductQuiet(isGift: false, product: null, query: string.Empty);
         EditTriggerQuantity = 1m;
-        EditGiftProduct = null;
+        SetProductQuiet(isGift: true, product: null, query: string.Empty);
         EditGiftQuantity = 1m;
         EditNotes = string.Empty;
         DialogError = string.Empty;
+        await LoadInitialProductOptionsAsync();
         IsDialogOpen = true;
     }
 
     [RelayCommand]
-    private void OpenEditDialog(ProductOffer item)
+    private async Task OpenEditDialog(ProductOffer item)
     {
         if (item is null) return;
         _editingId = item.Id;
@@ -170,13 +176,171 @@ public partial class ProductOffersViewModel : ViewModelBase
         DialogTitle = "تعديل العرض";
         EditName = item.Name;
         EditIsActive = item.IsActive;
-        EditTriggerProduct = Products.FirstOrDefault(p => p.Id == item.TriggerProductId);
+        SetProductQuiet(isGift: false, item.TriggerProduct, item.TriggerProduct?.Name ?? string.Empty);
         EditTriggerQuantity = item.TriggerQuantity;
-        EditGiftProduct = Products.FirstOrDefault(p => p.Id == item.GiftProductId);
+        SetProductQuiet(isGift: true, item.GiftProduct, item.GiftProduct?.Name ?? string.Empty);
         EditGiftQuantity = item.GiftQuantity;
         EditNotes = item.Notes ?? string.Empty;
         DialogError = string.Empty;
+        await LoadInitialProductOptionsAsync();
         IsDialogOpen = true;
+    }
+
+    partial void OnTriggerProductQueryChanged(string value)
+    {
+        if (_suppressTriggerQuery)
+            return;
+        if (MatchesSelected(EditTriggerProduct, value))
+            return;
+        _ = SearchProductOptionsAsync(isGift: false, value);
+    }
+
+    partial void OnGiftProductQueryChanged(string value)
+    {
+        if (_suppressGiftQuery)
+            return;
+        if (MatchesSelected(EditGiftProduct, value))
+            return;
+        _ = SearchProductOptionsAsync(isGift: true, value);
+    }
+
+    partial void OnEditTriggerProductChanged(Product? value)
+    {
+        if (_suppressTriggerQuery || value is null)
+            return;
+        _suppressTriggerQuery = true;
+        TriggerProductQuery = value.Name;
+        _suppressTriggerQuery = false;
+    }
+
+    partial void OnEditGiftProductChanged(Product? value)
+    {
+        if (_suppressGiftQuery || value is null)
+            return;
+        _suppressGiftQuery = true;
+        GiftProductQuery = value.Name;
+        _suppressGiftQuery = false;
+    }
+
+    private void SetProductQuiet(bool isGift, Product? product, string query)
+    {
+        if (isGift)
+        {
+            _suppressGiftQuery = true;
+            EditGiftProduct = product;
+            GiftProductQuery = query;
+            _suppressGiftQuery = false;
+        }
+        else
+        {
+            _suppressTriggerQuery = true;
+            EditTriggerProduct = product;
+            TriggerProductQuery = query;
+            _suppressTriggerQuery = false;
+        }
+    }
+
+    private async Task LoadInitialProductOptionsAsync()
+    {
+        var results = await _productService.BrowseVisibleLiteAsync(null, ProductPickerLimit);
+        var trigger = EditTriggerProduct;
+        var gift = EditGiftProduct;
+        FillOptions(TriggerProductOptions, results, trigger);
+        FillOptions(GiftProductOptions, results, gift);
+        RestoreSelection(isGift: false, trigger);
+        RestoreSelection(isGift: true, gift);
+    }
+
+    private async Task SearchProductOptionsAsync(bool isGift, string? term)
+    {
+        var previous = isGift ? _giftSearchCts : _triggerSearchCts;
+        previous?.Cancel();
+        previous?.Dispose();
+        var cts = new CancellationTokenSource();
+        if (isGift)
+            _giftSearchCts = cts;
+        else
+            _triggerSearchCts = cts;
+
+        var token = cts.Token;
+        try
+        {
+            await Task.Delay(80, token);
+            var needle = term?.Trim() ?? string.Empty;
+            var results = needle.Length == 0
+                ? await _productService.BrowseVisibleLiteAsync(null, ProductPickerLimit, ct: token)
+                : await _productService.SearchVisibleLiteAsync(needle, ProductPickerLimit, token);
+            if (token.IsCancellationRequested)
+                return;
+
+            var current = isGift ? GiftProductQuery : TriggerProductQuery;
+            if (!string.Equals(current?.Trim() ?? string.Empty, needle, StringComparison.Ordinal))
+                return;
+
+            var selected = isGift ? EditGiftProduct : EditTriggerProduct;
+            var pin = MatchesSelected(selected, needle) ? selected : null;
+            var target = isGift ? GiftProductOptions : TriggerProductOptions;
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                FillOptions(target, results, pin);
+                RestoreSelection(isGift, pin);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void RestoreSelection(bool isGift, Product? product)
+    {
+        if (product is null)
+            return;
+
+        var options = isGift ? GiftProductOptions : TriggerProductOptions;
+        var match = options.FirstOrDefault(p => p.Id == product.Id);
+        if (match is null)
+            return;
+
+        if (isGift)
+        {
+            if (ReferenceEquals(EditGiftProduct, match))
+                return;
+            _suppressGiftQuery = true;
+            EditGiftProduct = match;
+            _suppressGiftQuery = false;
+        }
+        else
+        {
+            if (ReferenceEquals(EditTriggerProduct, match))
+                return;
+            _suppressTriggerQuery = true;
+            EditTriggerProduct = match;
+            _suppressTriggerQuery = false;
+        }
+    }
+
+    private static void FillOptions(ObservableCollection<Product> target, IReadOnlyList<Product> results, Product? pin)
+    {
+        target.Clear();
+        if (pin is not null)
+            target.Add(pin);
+        foreach (var product in results)
+        {
+            if (pin is not null && product.Id == pin.Id)
+                continue;
+            target.Add(product);
+        }
+    }
+
+    private static bool MatchesSelected(Product? product, string? term)
+    {
+        if (product is null)
+            return false;
+        var needle = term?.Trim() ?? string.Empty;
+        if (needle.Length == 0)
+            return false;
+        return string.Equals(product.Name, needle, StringComparison.OrdinalIgnoreCase)
+            || (product.Barcode?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
     [RelayCommand]

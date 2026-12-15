@@ -87,6 +87,7 @@ public partial class MainWindowViewModel
             var t when t == typeof(MaintenanceViewModel) => flags.TemplateMobileShop,
             var t when t == typeof(MaintenanceReportViewModel) => flags.TemplateMobileShop,
             var t when t == typeof(PriceQuotesReportViewModel) => flags.PriceQuotes,
+            var t when t == typeof(MonthlyBusinessStoryViewModel) => flags.MonthlyBusinessStory,
             var t when t == typeof(PricingTypesViewModel) => flags.ProductPricingEnabled,
             var t when t == typeof(ProductPricingViewModel) => flags.ProductPricingEnabled,
             // Bulk sale-price update is permission-gated only (not multi-pricing feature).
@@ -706,6 +707,12 @@ public partial class MainWindowViewModel
                 break;
             case SmartAlertAction.OpenGoldWarehouseTransfer:
                 await OpenTabAsync(typeof(GoldWarehouseTransferViewModel), "نقل مخزني", PackIconKind.TruckDelivery);
+                break;
+            case SmartAlertAction.OpenCustomerFollowUps:
+                await OpenTabAsync(typeof(CustomerFollowUpsViewModel), "متابعات الزبائن", PackIconKind.BellRingOutline);
+                break;
+            case SmartAlertAction.OpenTasks:
+                await OpenTasksFromNotificationAsync(null);
                 break;
         }
     }

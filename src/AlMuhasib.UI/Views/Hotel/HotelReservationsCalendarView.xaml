@@ -35,7 +35,7 @@
                         <md:PackIcon Kind="ChevronLeft"/>
                     </Button>
                     <Button Command="{Binding GoToTodayCommand}" Style="{StaticResource FlatButton}" Content="اليوم" Margin="0,0,8,0"/>
-                    <Button Command="{Binding OpenNewReservationCommand}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanAdd}">
+                    <Button Command="{Binding OpenNewReservationCommand}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanAdd}" Padding="16,0" VerticalContentAlignment="Center" Height="44" MinHeight="44">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="CalendarPlus" Margin="0,0,6,0"/>
                             <TextBlock Text="حجز جديد"/>

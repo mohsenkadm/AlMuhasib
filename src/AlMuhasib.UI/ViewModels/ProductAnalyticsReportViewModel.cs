@@ -604,8 +604,8 @@ public partial class ProductAnalyticsReportViewModel : ReportViewModelBase
     {
         public string Title { get; init; } = string.Empty;
         public PackIconKind Icon { get; init; }
-        public string Accent { get; init; } = "#1565C0";
-        public string AccentSoft { get; init; } = "#E3F2FD";
+        public string AccentBrushKey { get; init; } = "DashboardKpiBlueBrush";
+        public string AccentSoftBrushKey { get; init; } = "DashboardKpiBlueLightBrush";
         public IReadOnlyList<OperationalInsightLine> Lines { get; init; } = [];
 
         public static OperationalInsightCard From(ProductAnalyticsInsightGroup group)
@@ -631,30 +631,30 @@ public partial class ProductAnalyticsReportViewModel : ReportViewModelBase
             {
                 Title = group.Title,
                 Icon = icon,
-                Accent = accent,
-                AccentSoft = soft,
+                AccentBrushKey = accent,
+                AccentSoftBrushKey = soft,
                 Lines = lines
             };
         }
 
         private static (PackIconKind Icon, string Accent, string Soft) Theme(string title) => title switch
         {
-            "الأعلى كمية" => (PackIconKind.PackageVariant, "#00796B", "#E0F2F1"),
-            "الأعلى مبيعاً" => (PackIconKind.CashRegister, "#2E7D32", "#E8F5E9"),
-            "الأقل مبيعاً" => (PackIconKind.ChartLineVariant, "#EF6C00", "#FFF3E0"),
-            "بدون مبيعات خلال الفترة" => (PackIconKind.PackageVariantClosed, "#C62828", "#FFEBEE"),
-            "الأعلى ربحاً" => (PackIconKind.TrendingUp, "#1B5E20", "#E8F5E9"),
-            "الأعلى هامشاً" => (PackIconKind.Percent, "#1565C0", "#E3F2FD"),
-            "مبيعات مرتفعة وهامش منخفض" => (PackIconKind.AlertOutline, "#EF6C00", "#FFF3E0"),
-            "ربح سالب" => (PackIconKind.TrendingDown, "#C62828", "#FFEBEE"),
-            "وصلت حد إعادة الطلب" => (PackIconKind.BellRingOutline, "#EF6C00", "#FFF3E0"),
-            "نافدة" => (PackIconKind.CloseCircleOutline, "#C62828", "#FFEBEE"),
-            "مخزون مرتفع" => (PackIconKind.Warehouse, "#6A1B9A", "#F3E5F5"),
-            "راكدة خلال الفترة" => (PackIconKind.TimerSand, "#C62828", "#FFEBEE"),
-            "قيمة المخزون حسب التصنيف" => (PackIconKind.ShapeOutline, "#1565C0", "#E3F2FD"),
-            "مبيعاتها ترتفع" => (PackIconKind.ArrowUpBold, "#2E7D32", "#E8F5E9"),
-            "مبيعاتها تنخفض" => (PackIconKind.ArrowDownBold, "#C62828", "#FFEBEE"),
-            _ => (PackIconKind.ChartBoxOutline, "#1565C0", "#E3F2FD")
+            "الأعلى كمية" => (PackIconKind.PackageVariant, "DashboardKpiTealBrush", "DashboardKpiTealLightBrush"),
+            "الأعلى مبيعاً" => (PackIconKind.CashRegister, "DashboardKpiGreenBrush", "DashboardKpiGreenLightBrush"),
+            "الأقل مبيعاً" => (PackIconKind.ChartLineVariant, "DashboardKpiOrangeBrush", "DashboardKpiOrangeLightBrush"),
+            "بدون مبيعات خلال الفترة" => (PackIconKind.PackageVariantClosed, "DashboardKpiRedBrush", "DashboardKpiRedLightBrush"),
+            "الأعلى ربحاً" => (PackIconKind.TrendingUp, "DashboardKpiGreenBrush", "DashboardKpiGreenLightBrush"),
+            "الأعلى هامشاً" => (PackIconKind.Percent, "DashboardKpiBlueBrush", "DashboardKpiBlueLightBrush"),
+            "مبيعات مرتفعة وهامش منخفض" => (PackIconKind.AlertOutline, "DashboardKpiOrangeBrush", "DashboardKpiOrangeLightBrush"),
+            "ربح سالب" => (PackIconKind.TrendingDown, "DashboardKpiRedBrush", "DashboardKpiRedLightBrush"),
+            "وصلت حد إعادة الطلب" => (PackIconKind.BellRingOutline, "DashboardKpiOrangeBrush", "DashboardKpiOrangeLightBrush"),
+            "نافدة" => (PackIconKind.CloseCircleOutline, "DashboardKpiRedBrush", "DashboardKpiRedLightBrush"),
+            "مخزون مرتفع" => (PackIconKind.Warehouse, "DashboardKpiPurpleBrush", "DashboardKpiPurpleLightBrush"),
+            "راكدة خلال الفترة" => (PackIconKind.TimerSand, "DashboardKpiRedBrush", "DashboardKpiRedLightBrush"),
+            "قيمة المخزون حسب التصنيف" => (PackIconKind.ShapeOutline, "DashboardKpiBlueBrush", "DashboardKpiBlueLightBrush"),
+            "مبيعاتها ترتفع" => (PackIconKind.ArrowUpBold, "DashboardKpiGreenBrush", "DashboardKpiGreenLightBrush"),
+            "مبيعاتها تنخفض" => (PackIconKind.ArrowDownBold, "DashboardKpiRedBrush", "DashboardKpiRedLightBrush"),
+            _ => (PackIconKind.ChartBoxOutline, "DashboardKpiBlueBrush", "DashboardKpiBlueLightBrush")
         };
     }
 

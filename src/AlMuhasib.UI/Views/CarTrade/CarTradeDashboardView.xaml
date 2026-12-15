@@ -25,8 +25,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="لوحة التحكم — بيع وشراء السيارات" FontSize="20" FontWeight="Bold" Foreground="#E65100"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Command="{Binding OpenNewTransactionCommand}" Style="{StaticResource MaterialDesignRaisedButton}"
-                            Background="#E65100" md:ButtonAssist.CornerRadius="8" Margin="0,0,8,0">
+                    <Button Command="{Binding OpenNewTransactionCommand}" Style="{StaticResource ToolbarAddButton}"
+                            Background="#E65100" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
                             <md:PackIcon Kind="SwapHorizontal" Margin="0,0,6,0"/>
                             <TextBlock Text="عملية جديدة"/>

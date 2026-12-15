@@ -3,6 +3,7 @@ using System.Windows;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Enums;
 using AlMuhasib.Core.Interfaces;
+using AlMuhasib.Core.Models;
 using AlMuhasib.Core.Interfaces.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -181,6 +182,15 @@ public partial class ProductsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _showMultiCurrency;
+
+    [ObservableProperty]
+    private string _busyMessage = "جاري التحميل...";
+
+    [ObservableProperty]
+    private bool _isExporting;
+
+    [ObservableProperty]
+    private double _exportProgress;
 
     // ── Per-product pricing dialog (table) ─────────────────
     [ObservableProperty]
@@ -853,9 +863,26 @@ public partial class ProductsViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportToExcel()
     {
+        if (IsBusy)
+            return;
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Excel Files (*.xlsx)|*.xlsx",
+            FileName = $"المنتجات_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
+            DefaultExt = ".xlsx"
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        var saved = false;
+        IsBusy = true;
+        IsExporting = true;
+        ExportProgress = 5;
+        BusyMessage = "جاري تجهيز ملف Excel...";
         try
         {
-            // Load all matching products (not just current page)
             var sizeFilter = ShowSizesSection
                              && !string.IsNullOrWhiteSpace(SelectedSizeFilter)
                              && SelectedSizeFilter != AllFilterLabel
@@ -866,57 +893,181 @@ public partial class ProductsViewModel : ViewModelBase
                               && SelectedColorFilter != AllFilterLabel
                 ? SelectedColorFilter.Trim()
                 : null;
-            var (allItems, _) = await _productService.GetPagedAsync(
-                1, int.MaxValue,
+            var progress = new Progress<int>(value => ExportProgress = value);
+            var snapshot = await _productService.GetExcelExportSnapshotAsync(
                 SelectedCategory?.Id,
                 string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
                 sizeFilter,
                 colorFilter,
-                ShowBatchesSection && FilterHasBatchesOnly);
+                ShowBatchesSection && FilterHasBatchesOnly,
+                progress);
 
-            var dialog = new SaveFileDialog
+            var products = snapshot.Products.ToList();
+            if (MasterDataColumnFilterHelper.HasActiveColumnFilters(ColumnFilters))
             {
-                Filter = "Excel Files (*.xlsx)|*.xlsx",
-                FileName = $"المنتجات_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                DefaultExt = ".xlsx"
-            };
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            if (ShowScientificName || ShowUsageInstructions)
-            {
-                var exportData = allItems.Select(p => new
-                {
-                    الاسم = p.Name,
-                    الاسم_العلمي = p.ScientificName ?? "",
-                    طريقة_الاستخدام = p.UsageInstructions ?? "",
-                    الصنف = p.Category?.Name ?? "",
-                    الباركود = p.Barcode ?? "",
-                    الوصف = p.Description ?? "",
-                    تاريخ_الإنشاء = p.CreatedAt.ToString("yyyy/MM/dd")
-                });
-                await _exportService.ExportToExcelFileAsync(exportData, dialog.FileName, "المنتجات");
-            }
-            else
-            {
-                var exportData = allItems.Select(p => new
-                {
-                    الاسم = p.Name,
-                    الصنف = p.Category?.Name ?? "",
-                    الباركود = p.Barcode ?? "",
-                    الوصف = p.Description ?? "",
-                    تاريخ_الإنشاء = p.CreatedAt.ToString("yyyy/MM/dd")
-                });
-                await _exportService.ExportToExcelFileAsync(exportData, dialog.FileName, "المنتجات");
+                await EnrichExportColumnFiltersAsync(products);
+                products = ColumnFilterEngine.Apply(products, ColumnFilters);
             }
 
-            BeautifulMessageDialog.ShowSuccess("تم التصدير بنجاح");
+            ExportProgress = 90;
+            var includePharmacy = ShowScientificName || ShowUsageInstructions;
+            var columns = BuildProductExportColumns(
+                includePharmacy, snapshot.Warehouses, snapshot.PricingTypes, ShowMultiCurrency);
+            var rows = BuildProductExportRows(
+                products, snapshot, includePharmacy, ShowMultiCurrency, columns.Count);
+
+            await Task.Run(() => _exportService.ExportToExcel(
+                dialog.FileName,
+                "المنتجات",
+                columns.ToArray(),
+                rows,
+                adjustToContents: false));
+
+            ExportProgress = 100;
+            saved = true;
         }
         catch (Exception ex)
         {
             BeautifulMessageDialog.ShowError($"حدث خطأ أثناء التصدير: {ex.Message}");
         }
+        finally
+        {
+            IsExporting = false;
+            ExportProgress = 0;
+            BusyMessage = "جاري التحميل...";
+            IsBusy = false;
+        }
+
+        if (saved)
+            BeautifulMessageDialog.ShowSuccess("تم التصدير بنجاح");
+    }
+
+    private async Task EnrichExportColumnFiltersAsync(List<ProductExcelExportProduct> products)
+    {
+        if (products.Count == 0)
+            return;
+
+        if (HasColumnFilter("BranchesDisplay"))
+        {
+            var map = await _productService.GetBranchNamesByProductIdsAsync(products.Select(p => p.Id));
+            foreach (var product in products)
+            {
+                product.BranchesDisplay = map.TryGetValue(product.Id, out var names) && !string.IsNullOrWhiteSpace(names)
+                    ? names
+                    : "—";
+            }
+        }
+
+        if (HasColumnFilter("AvailableSerialCount") && ShowSerialsSection && _productSerialService is not null)
+        {
+            var map = await _productSerialService.GetAvailableCountsByProductIdsAsync(products.Select(p => p.Id));
+            foreach (var product in products)
+                product.AvailableSerialCount = map.TryGetValue(product.Id, out var count) ? count : 0;
+        }
+    }
+
+    private bool HasColumnFilter(string propertyPath) =>
+        ColumnFilters.TryGetValue(propertyPath, out var term) && !string.IsNullOrWhiteSpace(term);
+
+    private static List<string> BuildProductExportColumns(
+        bool includePharmacy,
+        IReadOnlyList<ProductExcelExportWarehouse> warehouses,
+        IReadOnlyList<ProductExcelExportPricingType> pricingTypes,
+        bool includeUsd)
+    {
+        var columns = new List<string> { "الاسم" };
+        if (includePharmacy)
+        {
+            columns.Add("الاسم_العلمي");
+            columns.Add("طريقة_الاستخدام");
+        }
+
+        columns.Add("الصنف");
+        columns.Add("الباركود");
+        columns.Add("الوصف");
+        columns.Add("تاريخ_الإنشاء");
+
+        var used = new HashSet<string>(columns, StringComparer.OrdinalIgnoreCase);
+        foreach (var warehouse in warehouses)
+            columns.Add(UniqueExportHeader(used, $"كمية {warehouse.Name}", warehouse.Id));
+
+        foreach (var type in pricingTypes)
+        {
+            columns.Add(UniqueExportHeader(used, $"{type.Name} بيع د.ع", type.Id));
+            columns.Add(UniqueExportHeader(used, $"{type.Name} شراء د.ع", type.Id));
+            if (!includeUsd)
+                continue;
+            columns.Add(UniqueExportHeader(used, $"{type.Name} بيع $", type.Id));
+            columns.Add(UniqueExportHeader(used, $"{type.Name} شراء $", type.Id));
+        }
+
+        return columns;
+    }
+
+    private static string UniqueExportHeader(HashSet<string> used, string header, int id)
+    {
+        var candidate = string.IsNullOrWhiteSpace(header) ? $"عمود {id}" : header.Trim();
+        if (used.Add(candidate))
+            return candidate;
+
+        candidate = $"{candidate} ({id})";
+        used.Add(candidate);
+        return candidate;
+    }
+
+    private static List<object[]> BuildProductExportRows(
+        IReadOnlyList<ProductExcelExportProduct> products,
+        ProductExcelExportSnapshot snapshot,
+        bool includePharmacy,
+        bool includeUsd,
+        int columnCount)
+    {
+        var stockMap = new Dictionary<(int ProductId, int WarehouseId), decimal>();
+        foreach (var stock in snapshot.Stocks)
+        {
+            var key = (stock.ProductId, stock.WarehouseId);
+            stockMap[key] = stockMap.GetValueOrDefault(key) + stock.Quantity;
+        }
+
+        var priceMap = new Dictionary<(int ProductId, int PricingTypeId), ProductExcelExportPrice>();
+        foreach (var price in snapshot.Prices)
+            priceMap[(price.ProductId, price.PricingTypeId)] = price;
+
+        var rows = new List<object[]>(products.Count);
+        foreach (var product in products)
+        {
+            var row = new object[columnCount];
+            var index = 0;
+            row[index++] = product.Name;
+            if (includePharmacy)
+            {
+                row[index++] = product.ScientificName ?? string.Empty;
+                row[index++] = product.UsageInstructions ?? string.Empty;
+            }
+
+            row[index++] = product.CategoryName;
+            row[index++] = product.Barcode ?? string.Empty;
+            row[index++] = product.Description ?? string.Empty;
+            row[index++] = product.CreatedAt.ToString("yyyy/MM/dd");
+
+            foreach (var warehouse in snapshot.Warehouses)
+                row[index++] = stockMap.GetValueOrDefault((product.Id, warehouse.Id));
+
+            foreach (var type in snapshot.PricingTypes)
+            {
+                priceMap.TryGetValue((product.Id, type.Id), out var price);
+                row[index++] = price?.SalePrice ?? 0m;
+                row[index++] = price?.PurchasePrice ?? 0m;
+                if (!includeUsd)
+                    continue;
+                row[index++] = price?.SalePriceUsd ?? 0m;
+                row[index++] = price?.PurchasePriceUsd ?? 0m;
+            }
+
+            rows.Add(row);
+        }
+
+        return rows;
     }
 
     // ── Print ──────────────────────────────────────────────

@@ -350,6 +350,9 @@ public partial class PosQuickSaleViewModel
         export.PrintThermalReceipt(new InvoicePrintModel
         {
             InvoiceNumber = inv.InvoiceNumber,
+            SalesBarcode = inv.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(inv.InvoiceNumber)
+                : null,
             Date = inv.Date,
             PartyName = inv.Customer is not null
                 ? CustomerDisplayHelper.FormatDisplayName(inv.Customer.Name, inv.Customer.FileNumber)
@@ -412,6 +415,9 @@ public partial class PosQuickSaleViewModel
         export.PrintThermalReceipt(new InvoicePrintModel
         {
             InvoiceNumber = inv.InvoiceNumber,
+            SalesBarcode = inv.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(inv.InvoiceNumber)
+                : null,
             Date = inv.Date,
             PartyName = inv.Customer is not null
                 ? CustomerDisplayHelper.FormatDisplayName(inv.Customer.Name, inv.Customer.FileNumber)
@@ -474,6 +480,9 @@ public partial class PosQuickSaleViewModel
         export.PrintThermalReceipt(new InvoicePrintModel
         {
             InvoiceNumber = saved.InvoiceNumber,
+            SalesBarcode = saved.InvoiceType == InvoiceType.Sale
+                ? SalesInvoiceBarcode.Encode(saved.InvoiceNumber)
+                : null,
             Date = saved.Date,
             PartyName = SelectedPosCustomer is not null
                 ? CustomerDisplayHelper.FormatDisplayName(SelectedPosCustomer.Name, SelectedPosCustomer.FileNumber)

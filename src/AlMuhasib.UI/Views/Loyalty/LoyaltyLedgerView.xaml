@@ -37,17 +37,76 @@
             <TextBlock Text="كل عمليات الكسب والاستبدال والتعديل على نقاط الولاء"
                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,14"/>
             <Border Style="{StaticResource FilterBar}">
-                <StackPanel Orientation="Horizontal">
-                    <controls:DateRangePicker DateFrom="{Binding DateFrom, Mode=TwoWay}" DateTo="{Binding DateTo, Mode=TwoWay}" Width="280" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}"
-                              DisplayMemberPath="Name" Width="200" Margin="0,0,8,0"
-                              Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
-                    <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedTypeOption}"
-                              DisplayMemberPath="Label" Width="140" Margin="0,0,8,0"
-                              Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
-                    <Button Content="بحث" Command="{Binding LoadCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                    <Button Content="تصدير" Command="{Binding ExportToExcelCommand}" Style="{StaticResource OutlinedButton}"/>
-                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <controls:DateRangePicker Grid.Column="0"
+                                              DateFrom="{Binding DateFrom, Mode=TwoWay}"
+                                              DateTo="{Binding DateTo, Mode=TwoWay}"
+                                              Width="280"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,12,0"/>
+
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding Customers}"
+                              SelectedItem="{Binding SelectedCustomer}"
+                              DisplayMemberPath="Name"
+                              IsEditable="False"
+                              md:HintAssist.Hint="الزبون"
+                              md:HintAssist.IsFloating="True"
+                              md:ComboBoxAssist.ShowSelectedItem="True"
+                              Style="{StaticResource FilledComboBox}"
+                              MinWidth="200"
+                              Width="240"
+                              Margin="0,0,12,0"
+                              VerticalAlignment="Center"/>
+
+                    <ComboBox Grid.Column="2"
+                              ItemsSource="{Binding TypeOptions}"
+                              SelectedItem="{Binding SelectedTypeOption}"
+                              DisplayMemberPath="Label"
+                              IsEditable="False"
+                              md:HintAssist.Hint="نوع الحركة"
+                              md:HintAssist.IsFloating="True"
+                              md:ComboBoxAssist.ShowSelectedItem="True"
+                              Style="{StaticResource FilledComboBox}"
+                              MinWidth="140"
+                              Width="160"
+                              Margin="0,0,12,0"
+                              VerticalAlignment="Center"/>
+
+                    <Separator Grid.Column="3"
+                               Width="1"
+                               Margin="8,4"
+                               Background="{DynamicResource SubtleBorderBrush}"/>
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Command="{Binding LoadCommand}"
+                                Style="{StaticResource PrimaryButton}"
+                                Height="36" Padding="16,0" Margin="4,0"
+                                ToolTip="عرض الحركات">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="Magnify" Width="18" Height="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="بحث" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ExportToExcelCommand}"
+                                Style="{StaticResource OutlinedButton}"
+                                Height="36" Padding="12,0" Margin="4,0"
+                                ToolTip="تصدير السجل إلى Excel">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="MicrosoftExcel" Width="18" Height="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="تصدير" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Border>
         </StackPanel>
 

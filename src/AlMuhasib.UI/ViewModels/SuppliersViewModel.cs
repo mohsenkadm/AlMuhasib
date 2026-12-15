@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using AlMuhasib.Core.Documents;
 using AlMuhasib.Core.Entities;
 using AlMuhasib.Core.Interfaces;
 using AlMuhasib.Core.Interfaces.Services;
@@ -425,4 +426,17 @@ public partial class SuppliersViewModel : ViewModelBase
 
     partial void OnIsCardViewChanged(bool value) =>
         ListViewModeHelper.SaveIsCardView(_userPreferences, ListViewModeKeys.Suppliers, value);
+
+    [RelayCommand]
+    private void OpenDocumentArchive(Supplier? supplier)
+    {
+        if (supplier is null)
+            return;
+
+        DocumentArchiveLauncher.Show(new DocumentArchiveQuery
+        {
+            SupplierId = supplier.Id,
+            OwnerScreen = "Suppliers"
+        }, $"مستندات {supplier.Name}");
+    }
 }

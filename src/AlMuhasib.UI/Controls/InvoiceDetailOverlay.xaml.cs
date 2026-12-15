@@ -128,6 +128,21 @@ public partial class InvoiceDetailOverlay : UserControl
         DialogCard.BeginAnimation(OpacityProperty, fade.Clone());
     }
 
+    private void BodyScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not ScrollViewer scroll || scroll.ScrollableHeight <= 0)
+            return;
+
+        var offset = scroll.VerticalOffset - e.Delta;
+        if (offset < 0)
+            offset = 0;
+        else if (offset > scroll.ScrollableHeight)
+            offset = scroll.ScrollableHeight;
+
+        scroll.ScrollToVerticalOffset(offset);
+        e.Handled = true;
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Backdrop_MouseDown(object sender, MouseButtonEventArgs e)

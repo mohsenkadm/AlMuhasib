@@ -33,7 +33,9 @@ public enum SmartAlertAction
     OpenGoldWarehouses,
     OpenGoldSale,
     OpenGoldExchange,
-    OpenGoldWarehouseTransfer
+    OpenGoldWarehouseTransfer,
+    OpenCustomerFollowUps,
+    OpenTasks
 }
 
 public class SmartAlert

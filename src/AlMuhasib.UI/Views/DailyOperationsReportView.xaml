@@ -57,8 +57,8 @@
                         TextValue="{Binding Expenses}"
                         Hint="{Binding ExpenseCount, StringFormat=عدد: {0}}"
                         Icon="CashMinus"
-                        IconBackground="{DynamicResource DashboardKpiOrangeLightBrush}"
-                        IconForeground="#EF6C00"
+                        IconBackground="{DynamicResource DashboardKpiBlueLightBrush}"
+                        IconForeground="{DynamicResource DashboardKpiBlueBrush}"
                         ValueForeground="#EF6C00"
                         Margin="8,0,8,8"/>
                     <controls:AnimatedStatCard

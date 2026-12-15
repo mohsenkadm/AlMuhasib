@@ -186,11 +186,17 @@ internal sealed class FakeExportService : IExportService
     public byte[] ExportToExcel<T>(IEnumerable<T> data, string sheetName = "Sheet1") => [];
     public Task ExportToExcelFileAsync<T>(IEnumerable<T> data, string filePath, string sheetName = "Sheet1") =>
         Task.CompletedTask;
-    public void ExportToExcel(string filePath, string sheetName, string[] columns, IList<object[]> rows) =>
+    public void ExportToExcel(
+        string filePath,
+        string sheetName,
+        string[] columns,
+        IList<object[]> rows,
+        bool adjustToContents = true) =>
         ExportExcelCalls++;
     public void ExportToExcel(
         string filePath,
-        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets) { }
+        IReadOnlyList<(string SheetName, string[] Columns, IList<object[]> Rows)> sheets,
+        bool adjustToContents = true) { }
     public string ExportInstallmentPaymentReceiptToPdf(InstallmentPaymentReceiptPrintModel model) =>
         throw new NotSupportedException();
     public string ExportInvestorTransactionToPdf(InvestorTransactionPrintModel model) =>

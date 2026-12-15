@@ -48,36 +48,25 @@
         </Grid.RowDefinitions>
 
         <!-- Hero -->
-        <Border Grid.Row="0" CornerRadius="16" Margin="0,0,0,14" Padding="22,18">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#E65100" Offset="0"/>
-                    <GradientStop Color="#EF6C00" Offset="0.55"/>
-                    <GradientStop Color="#FFB74D" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
+        <Border Grid.Row="0" Style="{StaticResource ModernPageHero}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="52" Height="52" CornerRadius="14" Background="#FFFFFF28"
-                        Margin="0,0,16,0" VerticalAlignment="Center">
-                    <materialDesign:PackIcon Kind="Factory" Width="28" Height="28" Foreground="White"
-                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border Style="{StaticResource ModernIconTile}">
+                    <materialDesign:PackIcon Kind="Factory" Style="{StaticResource ModernHeroIcon}"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="أرصدة الموردين الافتتاحية" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="أرصدة الموردين الافتتاحية" Style="{StaticResource ModernHeroTitle}"/>
                     <TextBlock Text="إدارة كاملة للأرصدة الآجلة — إضافة · تعديل · حذف · بحث وفلاتر"
-                               FontSize="13" Foreground="#FFE0B2" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                               Style="{StaticResource ModernHeroSubtitle}"/>
                 </StackPanel>
-                <Border Grid.Column="2" Background="#FFFFFF22" CornerRadius="10" Padding="14,8"
-                        VerticalAlignment="Center">
+                <Border Grid.Column="2" Style="{StaticResource ModernStatChip}">
                     <StackPanel>
-                        <TextBlock Text="{Binding TotalCount, StringFormat={}{0:N0}}" FontSize="18" FontWeight="Bold"
-                                   Foreground="White" HorizontalAlignment="Center"/>
-                        <TextBlock Text="رصيد مسجّل" FontSize="11" Foreground="#FFF3E0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding TotalCount, StringFormat={}{0:N0}}" Style="{StaticResource ModernStatValue}"/>
+                        <TextBlock Text="رصيد مسجّل" Style="{StaticResource ModernStatCaption}"/>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -278,9 +267,9 @@
                     <materialDesign:Card Grid.Row="0" Style="{StaticResource ElevatedCard}" UniformCornerRadius="12"
                                          Padding="20" Margin="0,0,0,16">
                         <StackPanel>
-                            <Border Background="{DynamicResource DashboardKpiOrangeLightBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                            <Border Background="{DynamicResource DashboardKpiBlueLightBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="InformationOutline" Foreground="#EF6C00"
+                                    <materialDesign:PackIcon Kind="InformationOutline" Foreground="{DynamicResource DashboardKpiBlueBrush}"
                                                              Width="20" Height="20" VerticalAlignment="Top" Margin="0,2,8,0"/>
                                     <TextBlock TextWrapping="Wrap" Foreground="#E65100" FontSize="13"
                                                Text="نزّل القالب، املأ ورقة «البيانات»، ثم اختر الملف للاستيراد الجماعي."/>
@@ -291,7 +280,7 @@
                                         Style="{StaticResource OutlinedButton}" Height="40" Padding="16,0"
                                         materialDesign:ButtonAssist.CornerRadius="10">
                                     <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="FileExcel" Width="18" Height="18" VerticalAlignment="Center" Foreground="#EF6C00"/>
+                                        <materialDesign:PackIcon Kind="FileExcel" Width="18" Height="18" VerticalAlignment="Center" Foreground="{DynamicResource DashboardKpiBlueBrush}"/>
                                         <TextBlock Text="تنزيل قالب Excel" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
@@ -361,9 +350,9 @@
                 <materialDesign:Card Padding="24" MinWidth="500" MaxWidth="580" UniformCornerRadius="14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                            <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource DashboardKpiOrangeLightBrush}" Margin="0,0,12,0">
+                            <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource DashboardKpiBlueLightBrush}" Margin="0,0,12,0">
                                 <materialDesign:PackIcon Kind="CashRefund" Width="22" Height="22"
-                                                         Foreground="#EF6C00" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                         Foreground="{DynamicResource DashboardKpiBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="{Binding DialogTitle}" FontSize="18" FontWeight="Bold"
                                        VerticalAlignment="Center" TextWrapping="Wrap"/>
