@@ -165,7 +165,8 @@
                                                FirstPageCommand="{Binding ModFirstPageCommand}"
                                                PreviousPageCommand="{Binding ModPreviousPageCommand}"
                                                NextPageCommand="{Binding ModNextPageCommand}"
-                                               LastPageCommand="{Binding ModLastPageCommand}"/>
+                                               LastPageCommand="{Binding ModLastPageCommand}"
+                                               GoToPageCommand="{Binding ModGoToPageCommand}"/>
                     </Grid>
                 </TabItem>
 
@@ -209,7 +210,8 @@
                                                FirstPageCommand="{Binding DelFirstPageCommand}"
                                                PreviousPageCommand="{Binding DelPreviousPageCommand}"
                                                NextPageCommand="{Binding DelNextPageCommand}"
-                                               LastPageCommand="{Binding DelLastPageCommand}"/>
+                                               LastPageCommand="{Binding DelLastPageCommand}"
+                                               GoToPageCommand="{Binding DelGoToPageCommand}"/>
                     </Grid>
                 </TabItem>
 
@@ -298,7 +300,8 @@
                                                FirstPageCommand="{Binding PerfFirstPageCommand}"
                                                PreviousPageCommand="{Binding PerfPreviousPageCommand}"
                                                NextPageCommand="{Binding PerfNextPageCommand}"
-                                               LastPageCommand="{Binding PerfLastPageCommand}"/>
+                                               LastPageCommand="{Binding PerfLastPageCommand}"
+                                               GoToPageCommand="{Binding PerfGoToPageCommand}"/>
                     </Grid>
                 </TabItem>
             </TabControl>

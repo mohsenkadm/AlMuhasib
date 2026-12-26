@@ -70,4 +70,16 @@ public abstract partial class PagedViewModelBase : ViewModelBase
         CurrentPage = TotalPages;
         await OnPageChangedAsync();
     }
+
+    [RelayCommand]
+    protected async Task GoToPageAsync(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await OnPageChangedAsync();
+    }
 }

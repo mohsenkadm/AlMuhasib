@@ -337,6 +337,18 @@ public partial class CurrencyExchangeViewModel : ViewModelBase
         await LoadHistoryAsync();
     }
 
+    [RelayCommand]
+    private async Task GoToPageAsync(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await LoadHistoryAsync();
+    }
+
     private async Task ReloadHistoryFromFirstPageAsync()
     {
         CurrentPage = 1;

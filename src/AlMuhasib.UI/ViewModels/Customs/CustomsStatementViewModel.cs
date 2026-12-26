@@ -245,6 +245,18 @@ public partial class CustomsStatementViewModel : ViewModelBase
     private void LastPage() { CurrentPage = TotalPages; ApplyPage(); }
 
     [RelayCommand]
+    private void GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        ApplyPage();
+    }
+
+    [RelayCommand]
     private void ExportToExcel()
     {
         if (_allRows.Count == 0)

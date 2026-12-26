@@ -15,5 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\AlMuhasib.UI\Helpers\TabDragMath.cs" Link="TabDragMath.cs" />
+    <Compile Include="..\AlMuhasib.UI\Helpers\WindowsExplorerNewLaunch.cs" Link="WindowsExplorerNewLaunch.cs" />
+    <Compile Include="..\AlMuhasib.UI\Services\PaginationHelper.cs" Link="PaginationHelper.cs" />
   </ItemGroup>
 </Project>

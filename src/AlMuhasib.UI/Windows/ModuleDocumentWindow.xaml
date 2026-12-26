@@ -2,6 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
+        xmlns:behaviors="clr-namespace:AlMuhasib.UI.Behaviors"
+        behaviors:ScrollViewerHorizontalWheel.IsEnabled="True"
         Title="المحاسب"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
@@ -32,7 +34,7 @@
         <controls:ToastHost x:Name="DocumentToastHost"
                             Panel.ZIndex="500"
                             HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            Margin="20,12,0,0"/>
+                            VerticalAlignment="Bottom"
+                            Margin="20,0,0,20"/>
     </Grid>
 </Window>

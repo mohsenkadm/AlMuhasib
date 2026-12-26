@@ -10,22 +10,22 @@
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
         <Style x:Key="ToastCardBorder" TargetType="Border">
-            <Setter Property="Width" Value="360"/>
+            <Setter Property="Width" Value="372"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
-            <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
-            <Setter Property="BorderBrush" Value="#E2EAF3"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Background" Value="{DynamicResource ToastSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.18" Color="#0D47A1"/>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="2" Opacity="0.16" Color="#0D1B2A"/>
                 </Setter.Value>
             </Setter>
             <Setter Property="RenderTransform">
                 <Setter.Value>
-                    <TranslateTransform X="-48" Y="0"/>
+                    <TranslateTransform X="0" Y="28"/>
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
@@ -34,15 +34,15 @@
                         <BeginStoryboard>
                             <Storyboard>
                                 <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                 From="0" To="1" Duration="0:0:0.38">
+                                                 From="0" To="1" Duration="0:0:0.34">
                                     <DoubleAnimation.EasingFunction>
                                         <CubicEase EasingMode="EaseOut"/>
                                     </DoubleAnimation.EasingFunction>
                                 </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                                 From="-48" To="0" Duration="0:0:0.42">
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                 From="28" To="0" Duration="0:0:0.36">
                                     <DoubleAnimation.EasingFunction>
-                                        <BackEase EasingMode="EaseOut" Amplitude="0.35"/>
+                                        <CubicEase EasingMode="EaseOut"/>
                                     </DoubleAnimation.EasingFunction>
                                 </DoubleAnimation>
                             </Storyboard>
@@ -54,13 +54,13 @@
                         <BeginStoryboard>
                             <Storyboard>
                                 <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                 To="0" Duration="0:0:0.32">
+                                                 To="0" Duration="0:0:0.28">
                                     <DoubleAnimation.EasingFunction>
                                         <CubicEase EasingMode="EaseIn"/>
                                     </DoubleAnimation.EasingFunction>
                                 </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                                 To="-32" Duration="0:0:0.32">
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                 To="18" Duration="0:0:0.28">
                                     <DoubleAnimation.EasingFunction>
                                         <CubicEase EasingMode="EaseIn"/>
                                     </DoubleAnimation.EasingFunction>
@@ -76,7 +76,7 @@
     <ItemsControl x:Name="ToastList"
                   ItemsSource="{Binding Toasts}"
                   HorizontalAlignment="Left"
-                  VerticalAlignment="Top">
+                  VerticalAlignment="Bottom">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
                 <StackPanel/>
@@ -91,15 +91,15 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Grid Grid.Row="0" Margin="14,12,14,10">
+                        <Grid Grid.Row="0" Margin="14,12,14,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Grid Grid.Column="0" Width="44" Height="44">
+                            <Grid Grid.Column="0" Width="42" Height="42">
                                 <!-- Loading -->
-                                <Border x:Name="LoadingCircle" CornerRadius="22"
+                                <Border x:Name="LoadingCircle" CornerRadius="21"
                                         Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -113,20 +113,20 @@
                                     </Border.Style>
                                     <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
                                                  IsIndeterminate="True"
-                                                 Width="26" Height="26"
+                                                 Width="24" Height="24"
                                                  Foreground="#1565C0"
                                                  HorizontalAlignment="Center"
                                                  VerticalAlignment="Center"/>
                                 </Border>
 
                                 <!-- Result icon -->
-                                <Border x:Name="IconCircle" CornerRadius="22"
+                                <Border x:Name="IconCircle" CornerRadius="21"
                                         HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Visibility" Value="Collapsed"/>
-                                            <Setter Property="Width" Value="44"/>
-                                            <Setter Property="Height" Value="44"/>
+                                            <Setter Property="Width" Value="42"/>
+                                            <Setter Property="Height" Value="42"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsLoading}" Value="False">
                                                     <Setter Property="Visibility" Value="Visible"/>
@@ -146,7 +146,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <materialDesign:PackIcon Width="24" Height="24"
+                                    <materialDesign:PackIcon Width="22" Height="22"
                                                              HorizontalAlignment="Center"
                                                              VerticalAlignment="Center">
                                         <materialDesign:PackIcon.Style>
@@ -175,22 +175,22 @@
 
                             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Title}"
-                                           FontSize="13" FontWeight="Bold"
+                                           FontSize="13" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text="{Binding Message}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            TextWrapping="Wrap"
-                                           Margin="0,4,0,0"
-                                           MaxWidth="270"/>
+                                           Margin="0,3,0,0"
+                                           MaxWidth="286"/>
                             </StackPanel>
                         </Grid>
 
                         <!-- Dismiss progress bar -->
-                        <Grid Grid.Row="1" Height="4" ClipToBounds="True">
-                            <Border Background="{DynamicResource MutedIconBackgroundBrush}" CornerRadius="0,0,14,14"/>
-                            <Border x:Name="ProgressBarFill" Height="4"
-                                    CornerRadius="0,0,14,14"
+                        <Grid Grid.Row="1" Height="3" ClipToBounds="True">
+                            <Border Background="{DynamicResource MutedIconBackgroundBrush}" CornerRadius="0,0,16,16"/>
+                            <Border x:Name="ProgressBarFill" Height="3"
+                                    CornerRadius="0,0,16,16"
                                     RenderTransformOrigin="0,0.5"
                                     HorizontalAlignment="Stretch">
                                 <Border.RenderTransform>

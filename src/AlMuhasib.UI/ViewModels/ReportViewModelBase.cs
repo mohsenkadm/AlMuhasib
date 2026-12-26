@@ -44,6 +44,8 @@ public abstract partial class ReportViewModelBase : ViewModelBase
     [ObservableProperty] private int _pageSize = 25;
     [ObservableProperty] private string _paginationText = string.Empty;
     [ObservableProperty] private ReportCurrencyScopeOption? _selectedCurrencyScopeOption;
+    [ObservableProperty] private string? _columnSortPath;
+    [ObservableProperty] private bool _columnSortDescending;
 
     public ObservableCollection<PaymentMethodItem> PaymentMethods { get; } =
     [
@@ -85,7 +87,27 @@ public abstract partial class ReportViewModelBase : ViewModelBase
     protected void UpdatePaginationWithFilters<T>(IList<T> allRows, ObservableCollection<T> displayRows)
     {
         var filtered = ColumnFilterEngine.Apply(allRows, ColumnFilters);
-        UpdatePagination(filtered, displayRows);
+        var sorted = ColumnSortEngine.Apply(filtered, ColumnSortPath, ColumnSortDescending);
+        UpdatePagination(sorted, displayRows);
+    }
+
+    [RelayCommand]
+    protected void ToggleColumnSort(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        if (string.Equals(ColumnSortPath, path, StringComparison.Ordinal))
+            ColumnSortDescending = !ColumnSortDescending;
+        else
+        {
+            ColumnSortPath = path;
+            ColumnSortDescending = false;
+        }
+
+        if (CurrentPage != 1)
+            CurrentPage = 1;
+        OnPageChanged();
     }
 
     protected override void OnColumnFiltersChanged()
@@ -105,6 +127,18 @@ public abstract partial class ReportViewModelBase : ViewModelBase
 
     [RelayCommand]
     protected void LastPage() { CurrentPage = TotalPages; OnPageChanged(); }
+
+    [RelayCommand]
+    protected void GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        OnPageChanged();
+    }
 
     protected virtual void OnPageChanged() { }
 

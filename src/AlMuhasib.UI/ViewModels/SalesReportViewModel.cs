@@ -169,7 +169,7 @@ public partial class SalesReportViewModel : ReportViewModelBase
 
             _allRows = result.Rows;
             CurrentPage = 1;
-            UpdatePaginationWithFilters(_allRows, Rows);
+            OnPageChanged();
         }
         catch (Exception ex) { BeautifulMessageDialog.ShowError(ex.Message); }
         finally { IsBusy = false; }

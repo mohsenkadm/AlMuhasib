@@ -3,6 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
+        xmlns:behaviors="clr-namespace:AlMuhasib.UI.Behaviors"
+        behaviors:ScrollViewerHorizontalWheel.IsEnabled="True"
         Title="{Binding SelectedTab.Title, TargetNullValue=قيد}"
         Width="1180"
         Height="760"

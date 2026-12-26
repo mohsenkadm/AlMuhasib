@@ -179,6 +179,7 @@ public static class AccountingMenuBuilder
                 ("معالج النقل", PackIconKind.DatabaseImport, typeof(MigrationWizardViewModel), "DataImport"),
                 ("إعدادات الميزات", PackIconKind.TuneVariant, typeof(BusinessFeaturesSettingsViewModel), "BusinessFeatures"),
                 ("إعدادات الواجهة والميزات", PackIconKind.ViewDashboardVariant, typeof(InterfaceExperienceSettingsViewModel), ScreenPermissionRegistry.InterfaceExperience),
+                ("إدارة ودجات سطح المكتب", PackIconKind.Widgets, typeof(DesktopWidgetsViewModel), ScreenPermissionRegistry.DesktopWidgets),
                 ("أسعار الصرف", PackIconKind.CurrencyUsd, typeof(ExchangeRatesViewModel), "ExchangeRates"),
                 ("إعدادات الحقول", PackIconKind.FormSelect, typeof(CustomFieldSettingsViewModel), "CustomFieldSettings"),
                 ("إعدادات الطباعة", PackIconKind.PrinterSettings, typeof(PrintLayoutSettingsViewModel), "PrintSettings"),

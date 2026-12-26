@@ -7,198 +7,411 @@
              Background="Transparent">
     <UserControl.Resources>
         <converters:InverseBooleanConverter x:Key="InvBool"/>
+        <converters:GradientSelectionMultiConverter x:Key="GradientMatch"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
-        <Style x:Key="ModeOption" TargetType="RadioButton">
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,0,12,0"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
+
+        <Style x:Key="ModeOption" TargetType="RadioButton" BasedOn="{StaticResource InterfaceModeCard}"/>
+
+        <Style x:Key="ShortcutCard" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="Effect">
                 <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Card" CornerRadius="16" Padding="16,14" MinWidth="280"
-                                Background="{DynamicResource CardBrush}"
-                                BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                BorderThickness="1">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="#1565C0"/>
-                                <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="Opacity" Value="0.92"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="1" Opacity="0.06" Color="#0D1B2A"/>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource HighlightBorderBrush}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect BlurRadius="20" ShadowDepth="2" Opacity="0.10" Color="#0D1B2A"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                             From="0" To="1" Duration="0:0:0.22">
+                                <DoubleAnimation.EasingFunction>
+                                    <CubicEase EasingMode="EaseOut"/>
+                                </DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="980" Margin="8,4,8,28" HorizontalAlignment="Center">
-                <TextBlock Text="إعدادات الواجهة والميزات"
-                           FontSize="26" FontWeight="Bold"
-                           Foreground="{DynamicResource TextPrimaryBrush}"/>
-                <TextBlock Text="كل مستخدم يحتفظ بنمط الواجهة ومربعاته الخاصة. الصفحات والعمليات المحاسبية تبقى نفسها."
-                           Margin="0,6,0,18" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="4,2,4,28">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <TextBlock Text="نمط الواجهة" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"
-                           Foreground="{DynamicResource TextPrimaryBrush}"/>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
-                    <RadioButton Style="{StaticResource ModeOption}" GroupName="InterfaceMode"
-                                 IsChecked="{Binding IsSimpleMode, Converter={StaticResource InvBool}, Mode=OneWay}"
-                                 Click="SelectAdvancedMode">
-                        <StackPanel>
-                            <TextBlock Text="الواجهة المتقدمة" FontSize="16" FontWeight="Bold"
+                <!-- Header + action bar -->
+                <Border Grid.Row="0" Style="{StaticResource InterfaceSectionCard}" Margin="0,0,0,14" Padding="20,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="إعدادات الواجهة والميزات"
+                                       FontSize="24" FontWeight="Bold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="الأدوات والاختصارات ولوحة التحكم الحالية" Margin="0,4,0,0"
+                            <TextBlock Text="كل مستخدم يحتفظ بنمط الواجهة ومربعاته الخاصة. الصفحات والعمليات المحاسبية تبقى نفسها."
+                                       Margin="0,6,0,0" TextWrapping="Wrap" FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ModeOption}" GroupName="InterfaceMode" Margin="0"
-                                 IsChecked="{Binding IsSimpleMode, Mode=OneWay}"
-                                 Click="SelectSimpleMode">
-                        <StackPanel>
-                            <TextBlock Text="الواجهة البسيطة" FontSize="16" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="لوحة مربعات كبيرة بدون شريط الاختصارات" Margin="0,4,0,0"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
+                        <Border Grid.Column="1"
+                                Background="{DynamicResource BackgroundBrush}"
+                                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="14"
+                                Padding="8"
+                                VerticalAlignment="Center">
+                            <Button Style="{StaticResource InterfaceToolbarButton}"
+                                    Command="{Binding ResetTilesCommand}"
+                                    ToolTip="استعادة الترتيب والأسماء والألوان الافتراضية">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="Restore" Width="18" Height="18" VerticalAlignment="Center"
+                                                             Foreground="{DynamicResource TitleBarIconAccentBrush}"/>
+                                    <TextBlock Text="استعادة الافتراضي" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <Grid Margin="0,0,0,12">
+                <!-- Interface mode -->
+                <Border Grid.Row="1" Style="{StaticResource InterfaceSectionCard}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="مربعات لوحة التحكم" FontSize="16" FontWeight="SemiBold"
+                        <TextBlock Text="نمط الواجهة" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="ستة عشر موضعاً. اسحب المقبض لإعادة الترتيب، أو اترك الموضع فارغاً."
-                                   Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </StackPanel>
-                    <Button HorizontalAlignment="Left" VerticalAlignment="Center"
-                            Command="{Binding ResetTilesCommand}"
-                            Padding="14,8" Cursor="Hand">
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Restore" Width="18" Height="18" VerticalAlignment="Center"/>
-                            <TextBlock Text="استعادة الافتراضي" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <ItemsControl ItemsSource="{Binding Tiles}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Margin="0,0,0,10" Padding="12" CornerRadius="16"
-                                    Background="{DynamicResource CardBrush}"
-                                    BorderBrush="{DynamicResource SubtleBorderBrush}"
-                                    BorderThickness="1"
-                                    AllowDrop="True"
-                                    Tag="{Binding Slot}"
-                                    DragOver="Row_DragOver"
-                                    Drop="Row_Drop">
+                        <TextBlock Text="اختر طريقة عرض الصفحات اليومية. يمكن التبديل في أي وقت."
+                                   Margin="0,4,0,14" FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <UniformGrid Columns="2">
+                            <RadioButton Style="{StaticResource ModeOption}" GroupName="InterfaceMode"
+                                         Margin="0,0,8,0"
+                                         IsChecked="{Binding IsSimpleMode, Converter={StaticResource InvBool}, Mode=OneWay}"
+                                         Click="SelectAdvancedMode">
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="72"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="210"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource BackgroundBrush}"
-                                                Cursor="SizeAll" Tag="{Binding Slot}"
-                                                ToolTip="اسحب لإعادة الترتيب"
-                                                PreviewMouseLeftButtonDown="DragHandle_PreviewMouseLeftButtonDown">
-                                            <materialDesign:PackIcon Kind="DragVertical" Width="20" Height="20"
-                                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                     Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        </Border>
-                                        <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" Margin="0,6,0,0"
-                                                   FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                    </StackPanel>
-
-                                    <Border Grid.Column="1" Width="64" Height="64" CornerRadius="16"
-                                            Background="{Binding PreviewBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <materialDesign:PackIcon Kind="{Binding Icon}" Width="30" Height="30" Foreground="White"
-                                                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="92"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" CornerRadius="14" Padding="10"
+                                            Background="{DynamicResource BackgroundBrush}"
+                                            BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                            BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" CornerRadius="8" Background="#0D1B2A" Margin="0,0,8,0"/>
+                                            <Grid Grid.Column="1">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="12"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="0" CornerRadius="4" Background="{DynamicResource HighlightLightBrush}" Margin="0,0,0,6"/>
+                                                <UniformGrid Grid.Row="1" Columns="3" Rows="2">
+                                                    <Border Margin="2" CornerRadius="4" Background="#1A4D82" Opacity="0.85"/>
+                                                    <Border Margin="2" CornerRadius="4" Background="#1565C0" Opacity="0.7"/>
+                                                    <Border Margin="2" CornerRadius="4" Background="#42A5F5" Opacity="0.55"/>
+                                                    <Border Margin="2" CornerRadius="4" Background="#90A4AE" Opacity="0.45"/>
+                                                    <Border Margin="2" CornerRadius="4" Background="#1A4D82" Opacity="0.4"/>
+                                                    <Border Margin="2" CornerRadius="4" Background="#1565C0" Opacity="0.35"/>
+                                                </UniformGrid>
+                                            </Grid>
+                                        </Grid>
                                     </Border>
-
-                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <ComboBox ItemsSource="{Binding DataContext.PageChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  SelectedValue="{Binding PageKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                  SelectedValuePath="Key"
-                                                  DisplayMemberPath="Title"
-                                                  Height="36"/>
-                                        <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=LostFocus}"
-                                                 Margin="0,8,0,0" Height="34"
-                                                 materialDesign:HintAssist.Hint="اسم العرض على المربع"/>
-                                        <TextBlock Text="{Binding Hint}" FontSize="12" Margin="0,6,0,0"
+                                    <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                                        <TextBlock Text="الواجهة المتقدمة" FontSize="16" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="الأدوات والاختصارات ولوحة التحكم الحالية" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-
-                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                                        <Button HorizontalAlignment="Right"
-                                                Command="{Binding DataContext.BeginIconPickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                Padding="10,6" Cursor="Hand" ToolTip="اختيار أيقونة">
-                                            <StackPanel Orientation="Horizontal">
-                                                <materialDesign:PackIcon Kind="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center"/>
-                                                <TextBlock Text="الأيقونة" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <ItemsControl Margin="0,8,0,0"
-                                                      ItemsSource="{Binding DataContext.GradientChoices, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel HorizontalAlignment="Right"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Button Width="22" Height="22" Margin="2" Padding="0" Cursor="Hand"
-                                                            ToolTip="لون المربع"
-                                                            Command="{Binding DataContext.UseGradientCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                            CommandParameter="{Binding}">
-                                                        <Button.Template>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border CornerRadius="6">
-                                                                    <Border.Background>
-                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                                            <GradientStop Color="{Binding StartColor}" Offset="0"/>
-                                                                            <GradientStop Color="{Binding EndColor}" Offset="1"/>
-                                                                        </LinearGradientBrush>
-                                                                    </Border.Background>
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Button.Template>
-                                                    </Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource ModeOption}" GroupName="InterfaceMode"
+                                         Margin="8,0,0,0"
+                                         IsChecked="{Binding IsSimpleMode, Mode=OneWay}"
+                                         Click="SelectSimpleMode">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="92"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" CornerRadius="14" Padding="10"
+                                            Background="{DynamicResource BackgroundBrush}"
+                                            BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                            BorderThickness="1">
+                                        <UniformGrid Columns="4" Rows="2">
+                                            <Border Margin="3" CornerRadius="8" Background="#F9A825"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#2E7D32"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#C62828"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#1565C0"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#EF6C00"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#00838F"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#6A1B9A"/>
+                                            <Border Margin="3" CornerRadius="8" Background="#455A64"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                                        <TextBlock Text="الواجهة البسيطة" FontSize="16" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="لوحة مربعات كبيرة بدون شريط الاختصارات" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
                                 </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Shortcut tiles -->
+                <Border Grid.Row="2" Style="{StaticResource InterfaceSectionCard}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="مربعات لوحة التحكم" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="ستة عشر موضعاً. اسحب المقبض لإعادة الترتيب، أو اترك الموضع فارغاً."
+                                           Margin="0,4,0,0" FontSize="12.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Tiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ShortcutCard}"
+                                            Margin="6"
+                                            AllowDrop="True"
+                                            Tag="{Binding Slot}"
+                                            DragOver="Row_DragOver"
+                                            DragEnter="Row_DragEnter"
+                                            DragLeave="Row_DragLeave"
+                                            Drop="Row_Drop">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Width="28" Height="28" CornerRadius="9"
+                                                        Background="{DynamicResource HighlightLightBrush}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Number}"
+                                                               FontWeight="Bold" FontSize="12"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TitleBarIconAccentBrush}"/>
+                                                </Border>
+
+                                                <Border Grid.Column="1" Width="34" Height="34" CornerRadius="10"
+                                                        Margin="8,0,0,0"
+                                                        Background="{DynamicResource BackgroundBrush}"
+                                                        BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                                        BorderThickness="1"
+                                                        Cursor="SizeAll" Tag="{Binding Slot}"
+                                                        ToolTip="اسحب لإعادة الترتيب"
+                                                        PreviewMouseLeftButtonDown="DragHandle_PreviewMouseLeftButtonDown">
+                                                    <materialDesign:PackIcon Kind="DragVertical" Width="18" Height="18"
+                                                                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                             Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </Border>
+
+                                                <Button Grid.Column="3"
+                                                        Style="{StaticResource InterfaceIconActionButton}"
+                                                        Command="{Binding DataContext.BeginIconPickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip="اختيار أيقونة">
+                                                    <materialDesign:PackIcon Kind="{Binding Icon}" Width="18" Height="18"
+                                                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </Button>
+                                            </Grid>
+
+                                            <Grid Grid.Row="1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="16"
+                                                        Background="{Binding PreviewBrush}" VerticalAlignment="Top" Margin="0,0,12,0">
+                                                    <Border.Effect>
+                                                        <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.18" Color="#0D1B2A"/>
+                                                    </Border.Effect>
+                                                    <materialDesign:PackIcon Kind="{Binding Icon}" Width="30" Height="30" Foreground="White"
+                                                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1">
+                                                    <Border CornerRadius="10" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"
+                                                            Background="{DynamicResource BackgroundBrush}" Padding="4,0">
+                                                        <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=LostFocus}"
+                                                                 Height="36"
+                                                                 BorderThickness="0"
+                                                                 Background="Transparent"
+                                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                 VerticalContentAlignment="Center"
+                                                                 materialDesign:HintAssist.Hint="اسم العرض على المربع"/>
+                                                    </Border>
+                                                    <Border CornerRadius="10" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"
+                                                            Background="{DynamicResource BackgroundBrush}" Padding="4,0" Margin="0,8,0,0">
+                                                        <ComboBox ItemsSource="{Binding DataContext.PageChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                  SelectedValue="{Binding PageKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  SelectedValuePath="Key"
+                                                                  DisplayMemberPath="Title"
+                                                                  Height="36"
+                                                                  BorderThickness="0"
+                                                                  Background="Transparent"
+                                                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                  VerticalContentAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Hint}" FontSize="12" Margin="0,6,0,0"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border Grid.Row="2" Margin="0,12,0,0" Padding="8,8"
+                                                    CornerRadius="12"
+                                                    Background="{DynamicResource BackgroundBrush}"
+                                                    BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                                    BorderThickness="1">
+                                                <ItemsControl ItemsSource="{Binding DataContext.GradientChoices, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Columns="8"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Width="26" Height="26" Margin="3">
+                                                                <Button Padding="0" Cursor="Hand"
+                                                                        ToolTip="لون المربع"
+                                                                        Command="{Binding DataContext.UseGradientCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        CommandParameter="{Binding}">
+                                                                    <Button.Template>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Ellipse x:Name="Swatch" Stroke="#44FFFFFF" StrokeThickness="1">
+                                                                                <Ellipse.Fill>
+                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                        <GradientStop Color="{Binding StartColor}" Offset="0"/>
+                                                                                        <GradientStop Color="{Binding EndColor}" Offset="1"/>
+                                                                                    </LinearGradientBrush>
+                                                                                </Ellipse.Fill>
+                                                                            </Ellipse>
+                                                                            <ControlTemplate.Triggers>
+                                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                                    <Setter TargetName="Swatch" Property="Stroke" Value="#CCFFFFFF"/>
+                                                                                    <Setter TargetName="Swatch" Property="StrokeThickness" Value="2"/>
+                                                                                </Trigger>
+                                                                            </ControlTemplate.Triggers>
+                                                                        </ControlTemplate>
+                                                                    </Button.Template>
+                                                                </Button>
+                                                                <Ellipse Stroke="{StaticResource InterfaceAccentBrush}" StrokeThickness="2"
+                                                                         IsHitTestVisible="False">
+                                                                    <Ellipse.Style>
+                                                                        <Style TargetType="Ellipse">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Value="True">
+                                                                                    <DataTrigger.Binding>
+                                                                                        <MultiBinding Converter="{StaticResource GradientMatch}">
+                                                                                            <Binding Path="DataContext.GradientStart" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                                                                            <Binding Path="Start"/>
+                                                                                            <Binding Path="DataContext.GradientEnd" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                                                                            <Binding Path="End"/>
+                                                                                        </MultiBinding>
+                                                                                    </DataTrigger.Binding>
+                                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Ellipse.Style>
+                                                                </Ellipse>
+                                                                <materialDesign:PackIcon Kind="Check" Width="12" Height="12"
+                                                                                         Foreground="White"
+                                                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                         IsHitTestVisible="False">
+                                                                    <materialDesign:PackIcon.Style>
+                                                                        <Style TargetType="materialDesign:PackIcon">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Value="True">
+                                                                                    <DataTrigger.Binding>
+                                                                                        <MultiBinding Converter="{StaticResource GradientMatch}">
+                                                                                            <Binding Path="DataContext.GradientStart" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                                                                            <Binding Path="Start"/>
+                                                                                            <Binding Path="DataContext.GradientEnd" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                                                                            <Binding Path="End"/>
+                                                                                        </MultiBinding>
+                                                                                    </DataTrigger.Binding>
+                                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </materialDesign:PackIcon.Style>
+                                                                </materialDesign:PackIcon>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </ScrollViewer>
 
         <Popup IsOpen="{Binding IsIconPickerOpen, Mode=TwoWay}"
                Placement="Mouse"
                StaysOpen="False"
                AllowsTransparency="True">
-            <Border Background="{DynamicResource CardBrush}"
+            <Border Background="{DynamicResource GlassCardBrush}"
                     BorderBrush="{DynamicResource SubtleBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="16"
-                    Padding="10"
-                    Width="340">
+                    Padding="12"
+                    Width="348">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.18"/>
+                    <DropShadowEffect BlurRadius="22" ShadowDepth="3" Opacity="0.16" Color="#0D1B2A"/>
                 </Border.Effect>
                 <ItemsControl ItemsSource="{Binding IconChoices}">
                     <ItemsControl.ItemsPanel>
@@ -212,6 +425,22 @@
                                     Command="{Binding DataContext.PickIconCommand, RelativeSource={RelativeSource AncestorType=Popup}}"
                                     CommandParameter="{Binding}"
                                     ToolTip="{Binding Name}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" CornerRadius="12"
+                                                Background="{DynamicResource BackgroundBrush}"
+                                                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                                                BorderThickness="1">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HighlightLightBrush}"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource HighlightBorderBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
                                 <materialDesign:PackIcon Kind="{Binding Kind}" Width="22" Height="22"/>
                             </Button>
                         </DataTemplate>

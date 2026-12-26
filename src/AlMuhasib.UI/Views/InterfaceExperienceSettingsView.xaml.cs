@@ -1,11 +1,15 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using AlMuhasib.UI.ViewModels;
 
 namespace AlMuhasib.UI.Views;
 
 public partial class InterfaceExperienceSettingsView
 {
+    private Border? _dropHighlight;
+
     public InterfaceExperienceSettingsView() => InitializeComponent();
 
     private void SelectAdvancedMode(object sender, RoutedEventArgs e)
@@ -25,7 +29,20 @@ public partial class InterfaceExperienceSettingsView
         if (sender is not FrameworkElement element || element.Tag is not int slot)
             return;
 
-        DragDrop.DoDragDrop(element, slot.ToString(), DragDropEffects.Move);
+        var card = FindCard(VisualTreeHelper.GetParent(element));
+        if (card is not null)
+            card.Opacity = 0.58;
+
+        try
+        {
+            DragDrop.DoDragDrop(element, slot.ToString(), DragDropEffects.Move);
+        }
+        finally
+        {
+            if (card is not null)
+                card.Opacity = 1;
+            ClearDropHighlight();
+        }
     }
 
     private void Row_DragOver(object sender, DragEventArgs e)
@@ -36,8 +53,22 @@ public partial class InterfaceExperienceSettingsView
         e.Handled = true;
     }
 
+    private void Row_DragEnter(object sender, DragEventArgs e)
+    {
+        if (sender is Border card && e.Data.GetDataPresent(DataFormats.StringFormat))
+            HighlightDropTarget(card);
+    }
+
+    private void Row_DragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is Border card && ReferenceEquals(card, _dropHighlight))
+            ClearDropHighlight();
+    }
+
     private void Row_Drop(object sender, DragEventArgs e)
     {
+        ClearDropHighlight();
+
         if (DataContext is not InterfaceExperienceSettingsViewModel viewModel)
             return;
         if (sender is not FrameworkElement element || element.Tag is not int target)
@@ -46,5 +77,40 @@ public partial class InterfaceExperienceSettingsView
             return;
 
         viewModel.MoveTile(source, target);
+    }
+
+    private void HighlightDropTarget(Border card)
+    {
+        if (ReferenceEquals(card, _dropHighlight))
+            return;
+
+        ClearDropHighlight();
+        _dropHighlight = card;
+        card.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1A, 0x4D, 0x82));
+        card.BorderThickness = new Thickness(1.5);
+        card.Opacity = 0.94;
+    }
+
+    private void ClearDropHighlight()
+    {
+        if (_dropHighlight is null)
+            return;
+
+        _dropHighlight.ClearValue(Border.BorderBrushProperty);
+        _dropHighlight.ClearValue(Border.BorderThicknessProperty);
+        _dropHighlight.Opacity = 1;
+        _dropHighlight = null;
+    }
+
+    private static Border? FindCard(DependencyObject? start)
+    {
+        while (start is not null)
+        {
+            if (start is Border border && border.Tag is int)
+                return border;
+            start = VisualTreeHelper.GetParent(start);
+        }
+
+        return null;
     }
 }

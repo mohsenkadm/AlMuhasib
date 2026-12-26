@@ -39,7 +39,9 @@ internal static class Program
 
             WaitForProcess(options.ProcessId);
             WaitForApplicationProcessesToExit(options.InstallDirectory, Process.GetCurrentProcess().Id);
+            StopWidgetHost(options.InstallDirectory);
             WaitForFileUnlock(Path.Combine(options.InstallDirectory, MainExecutableName), FileUnlockWaitMs);
+            WaitForFileUnlock(Path.Combine(options.InstallDirectory, "Qaid.WidgetHost.exe"), FileUnlockWaitMs);
 
             var preserved = PreserveUserFiles(options.InstallDirectory);
             var stagingDir = Path.Combine(options.InstallDirectory, "_update_staging");
@@ -163,6 +165,41 @@ internal static class Program
         catch (ArgumentException)
         {
             // already exited
+        }
+    }
+
+    private static void StopWidgetHost(string installDir)
+    {
+        var hostPath = Path.Combine(installDir, "Qaid.WidgetHost.exe");
+        foreach (var process in Process.GetProcessesByName("Qaid.WidgetHost"))
+        {
+            try
+            {
+                var match = false;
+                try
+                {
+                    match = string.Equals(process.MainModule?.FileName, hostPath, StringComparison.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    match = true;
+                }
+
+                if (!match)
+                    continue;
+
+                process.CloseMainWindow();
+                if (!process.WaitForExit(2000))
+                    process.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                // ignore host stop failures; file unlock wait will surface remaining locks
+            }
+            finally
+            {
+                process.Dispose();
+            }
         }
     }
 

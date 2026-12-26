@@ -48,6 +48,7 @@
     <SolidColorBrush x:Key="BadgePendingBackgroundBrush" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="BadgePendingForegroundBrush" Color="#616161"/>
     <SolidColorBrush x:Key="GlassCardBrush" Color="#EEFFFFFF"/>
+    <SolidColorBrush x:Key="ToastSurfaceBrush" Color="#F4FFFFFF"/>
     <SolidColorBrush x:Key="TitleBarButtonHoverBrush" Color="#ECEFF1"/>
     <!-- Secondary menu (report/category flyout) -->
     <SolidColorBrush x:Key="FlyoutPanelBrush" Color="#F5F7FA"/>
@@ -57,8 +58,8 @@
     <SolidColorBrush x:Key="SidebarActiveBrush" Color="#1565C0"/>
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1B2A3D"/>
     <!-- Sidebar primary menu hover/selection (ThemeService overrides for light/dark) -->
-    <SolidColorBrush x:Key="SidebarItemHoverBrush" Color="#1A3A5C"/>
-    <SolidColorBrush x:Key="SidebarItemSelectedBrush" Color="#1565C0"/>
+    <SolidColorBrush x:Key="SidebarItemHoverBrush" Color="#1A2F4A"/>
+    <SolidColorBrush x:Key="SidebarItemSelectedBrush" Color="#1A4D82"/>
     <SolidColorBrush x:Key="SidebarItemGroupExpandedBrush" Color="#152E48"/>
     <SolidColorBrush x:Key="SidebarItemChildHoverBrush" Color="#173552"/>
     <SolidColorBrush x:Key="SidebarNavRippleBrush" Color="#401565C0"/>
@@ -880,14 +881,14 @@
     <BooleanToVisibilityConverter x:Key="SidebarBoolToVis"/>
 
     <LinearGradientBrush x:Key="SidebarNavSelectedBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#1565C0" Offset="0"/>
-        <GradientStop Color="#1E5FA8" Offset="0.55"/>
+        <GradientStop Color="#1A4D82" Offset="0"/>
+        <GradientStop Color="#1E5A94" Offset="0.55"/>
         <GradientStop Color="#163D6B" Offset="1"/>
     </LinearGradientBrush>
 
     <Style x:Key="SidebarNavMenuButton" TargetType="Button">
-        <Setter Property="Height" Value="46"/>
-        <Setter Property="Margin" Value="6,2"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Margin" Value="8,3"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -899,24 +900,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="11" Padding="8,0" Background="Transparent"
+                    <Border x:Name="Bd" CornerRadius="12" Padding="8,0" Background="Transparent"
                             BorderBrush="Transparent" BorderThickness="1">
                         <Grid x:Name="LayoutRoot">
                             <Border x:Name="AccentBar" Width="3" HorizontalAlignment="Left"
                                     VerticalAlignment="Stretch" CornerRadius="2"
                                     Background="#90CAF9"
-                                    Visibility="Collapsed" Margin="-4,8,0,8"/>
+                                    Visibility="Collapsed" Margin="-5,9,0,9"/>
                             <Grid x:Name="ContentRow" Margin="2,0,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="IconHost" Grid.Column="0" Width="36" Height="36"
+                                <Border x:Name="IconHost" Grid.Column="0" Width="34" Height="34"
                                         CornerRadius="10" Background="Transparent"
                                         HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <materialDesign:PackIcon x:Name="NavIcon"
                                                              Kind="{Binding Icon}"
-                                                             Width="21" Height="21"
+                                                             Width="20" Height="20"
                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
                                                              Foreground="{StaticResource SidebarMenuIconBrush}"/>
                                 </Border>
@@ -966,7 +967,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="11" Padding="8,0" Background="Transparent"
+                    <Border x:Name="Bd" CornerRadius="12" Padding="8,0" Background="Transparent"
                             BorderBrush="Transparent" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -974,10 +975,10 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="IconHost" Grid.Column="0" Width="36" Height="36"
+                            <Border x:Name="IconHost" Grid.Column="0" Width="34" Height="34"
                                     CornerRadius="10" Background="Transparent"
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <materialDesign:PackIcon Kind="{Binding Icon}" Width="21" Height="21"
+                                <materialDesign:PackIcon Kind="{Binding Icon}" Width="20" Height="20"
                                                          Foreground="{DynamicResource HintForegroundBrush}"
                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
@@ -1027,7 +1028,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="11" Padding="8,0" Background="Transparent"
+                    <Border x:Name="Bd" CornerRadius="12" Padding="8,0" Background="Transparent"
                             BorderBrush="Transparent" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -1035,10 +1036,10 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="IconHost" Grid.Column="0" Width="36" Height="36"
+                            <Border x:Name="IconHost" Grid.Column="0" Width="34" Height="34"
                                     CornerRadius="10" Background="Transparent"
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <materialDesign:PackIcon Kind="{Binding Icon}" Width="21" Height="21"
+                                <materialDesign:PackIcon Kind="{Binding Icon}" Width="20" Height="20"
                                                          Foreground="{DynamicResource HintForegroundBrush}"
                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
@@ -1076,8 +1077,8 @@
     </Style>
 
     <Style x:Key="SidebarNavChildButton" TargetType="Button">
-        <Setter Property="Height" Value="40"/>
-        <Setter Property="Margin" Value="14,1,6,1"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Margin" Value="16,2,8,2"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -1543,6 +1544,158 @@
                         <DataTrigger Binding="{Binding Path=(behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen), RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
                             <DataTrigger.EnterActions>
                                 <BeginStoryboard x:Name="OpenFilterSb">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="FilterRowHost"
+                                                         Storyboard.TargetProperty="MaxHeight"
+                                                         To="40" Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="FilterRowHost"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.25"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="FilterRowHost"
+                                                         Storyboard.TargetProperty="MaxHeight"
+                                                         To="0" Duration="0:0:0.28">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseIn"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="FilterRowHost"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Shared sortable header: bold titles + compact up/down arrow -->
+    <Style x:Key="SortableDataGridColumnHeader" TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource FilterableDataGridColumnHeader}">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="MinHeight" Value="50"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="HeaderBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" MinHeight="28">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Grid.Column="0"
+                                                      VerticalAlignment="Center"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      RecognizesAccessKey="True"
+                                                      ClipToBounds="False"/>
+                                    <Grid x:Name="SortButtonHost"
+                                          Grid.Column="1"
+                                          Width="16" Height="16"
+                                          Margin="6,0,0,0"
+                                          VerticalAlignment="Center"
+                                          FlowDirection="LeftToRight">
+                                        <materialDesign:PackIcon x:Name="SortArrowIcon"
+                                                                 Kind="ArrowUp"
+                                                                 Width="16" Height="16"
+                                                                 Foreground="{DynamicResource DataGridHeaderForegroundBrush}"
+                                                                 HorizontalAlignment="Center"
+                                                                 VerticalAlignment="Center"
+                                                                 Visibility="Visible"/>
+                                    </Grid>
+                                </Grid>
+
+                                <Border x:Name="FilterRowHost"
+                                        Grid.Row="1"
+                                        ClipToBounds="True"
+                                        MaxHeight="0"
+                                        Opacity="0"
+                                        Margin="0,2,0,0">
+                                    <TextBox x:Name="ColumnFilterBox"
+                                             materialDesign:HintAssist.Hint="بحث..."
+                                             Text="{Binding Column.(behaviors:DataGridColumnFilterBehavior.FilterText), RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
+                                        <TextBox.Style>
+                                            <Style TargetType="TextBox" BasedOn="{StaticResource ColumnFilterTextBox}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Column.(behaviors:DataGridColumnFilterBehavior.IsFilterable), RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Column.(behaviors:DataGridColumnFilterBehavior.FilterPropertyPath), RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}">
+                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBox.Style>
+                                    </TextBox>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <Thumb x:Name="PART_LeftHeaderGripper"
+                               HorizontalAlignment="Left"
+                               Width="8"
+                               Cursor="SizeWE"
+                               Opacity="0.01"/>
+                        <Thumb x:Name="PART_RightHeaderGripper"
+                               HorizontalAlignment="Right"
+                               Width="8"
+                               Cursor="SizeWE"
+                               Opacity="0.01"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource DataGridHeaderHoverBrush}"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding Column.CanUserSort, RelativeSource={RelativeSource TemplatedParent}}" Value="False">
+                            <Setter TargetName="SortButtonHost" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <Trigger Property="SortDirection" Value="{x:Null}">
+                            <Setter TargetName="SortArrowIcon" Property="Kind" Value="ArrowUp"/>
+                            <Setter TargetName="SortArrowIcon" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="SortArrowIcon" Property="Foreground" Value="{DynamicResource DataGridHeaderForegroundBrush}"/>
+                            <Setter TargetName="SortArrowIcon" Property="Opacity" Value="0.85"/>
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Ascending">
+                            <Setter TargetName="SortArrowIcon" Property="Kind" Value="ArrowUp"/>
+                            <Setter TargetName="SortArrowIcon" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="SortArrowIcon" Property="Opacity" Value="1"/>
+                            <Setter TargetName="SortArrowIcon" Property="Foreground" Value="{DynamicResource HighlightBrush}"/>
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Descending">
+                            <Setter TargetName="SortArrowIcon" Property="Kind" Value="ArrowDown"/>
+                            <Setter TargetName="SortArrowIcon" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="SortArrowIcon" Property="Opacity" Value="1"/>
+                            <Setter TargetName="SortArrowIcon" Property="Foreground" Value="{DynamicResource HighlightBrush}"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding Path=(behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen), RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="OpenSalesFilterSb">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="FilterRowHost"
                                                          Storyboard.TargetProperty="MaxHeight"
@@ -2975,7 +3128,7 @@
         <Setter Property="Background" Value="{DynamicResource ChromeTabStripBackground}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        <Setter Property="Padding" Value="8,6,8,2"/>
+        <Setter Property="Padding" Value="10,7,10,3"/>
     </Style>
 
     <!-- أزرار الشريط تحت التبويبات: مادة الزجاج كلها من LiquidGlassChrome (نفس مادة أزرار الكارد الأزرق وإشعار الأسفل).
@@ -3858,11 +4011,11 @@
         <Setter Property="Height" Value="52"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AppTitleBarAccentLineBrush}"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Background" Value="{DynamicResource AppTitleBarBackground}"/>
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect BlurRadius="18" ShadowDepth="1" Opacity="0.14" Color="#0D47A1" Direction="270"/>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="1" Opacity="0.10" Color="#0D1B2A" Direction="270"/>
             </Setter.Value>
         </Setter>
     </Style>

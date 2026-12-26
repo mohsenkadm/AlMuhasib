@@ -12,6 +12,7 @@ if (-not (Test-Path (Join-Path $staging "AlMuhasib.exe"))) {
 $required = @(
     "AlMuhasib.exe",
     "AlMuhasib.Updater.exe",
+    "Qaid.WidgetHost.exe",
     "appsettings.json",
     "Assets\Brand\qayd-icon.ico"
 )

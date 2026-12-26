@@ -186,6 +186,18 @@ public partial class CustomsCustomersViewModel : ViewModelBase
     private async Task LastPage() { CurrentPage = TotalPages; await LoadCustomersAsync(); }
 
     [RelayCommand]
+    private async Task GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await LoadCustomersAsync();
+    }
+
+    [RelayCommand]
     private async Task Refresh()
     {
         CurrentPage = 1;

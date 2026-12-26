@@ -84,6 +84,18 @@ public abstract partial class CustomsReportViewModelBase : ViewModelBase
     protected void LastPage() { CurrentPage = TotalPages; OnPageChanged(); }
 
     [RelayCommand]
+    protected void GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        OnPageChanged();
+    }
+
+    [RelayCommand]
     protected void SetDateToday() => DateFrom = DateTo = DateTime.Today;
 
     [RelayCommand]

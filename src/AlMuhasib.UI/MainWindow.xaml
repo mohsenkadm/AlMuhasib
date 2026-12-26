@@ -30,6 +30,7 @@
         xmlns:ux="clr-namespace:AlMuhasib.Core.Models.Ux;assembly=AlMuhasib.Core"
         mc:Ignorable="d"
         behaviors:ScrollViewerMouseWheel.IsEnabled="True"
+        behaviors:ScrollViewerHorizontalWheel.IsEnabled="True"
         d:DataContext="{d:DesignInstance vm:MainWindowViewModel, IsDesignTimeCreatable=False}"
         Icon="{DynamicResource BrandWindowIcon}"
         Title="{x:Static helpers:AppInfo.AppNameAr}"
@@ -819,7 +820,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- BRAND / LOGO -->
-                <Border Grid.Row="0" Padding="14,18,14,10">
+                <Border Grid.Row="0" Padding="16,18,16,12">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -2184,6 +2185,9 @@
                         <DataTemplate DataType="{x:Type vm:InterfaceExperienceSettingsViewModel}">
                             <views:InterfaceExperienceSettingsView />
                         </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:DesktopWidgetsViewModel}">
+                            <views:DesktopWidgetsView />
+                        </DataTemplate>
                         <DataTemplate DataType="{x:Type vm:ExchangeRatesViewModel}">
                             <views:ExchangeRatesView />
                         </DataTemplate>
@@ -2335,13 +2339,13 @@
                         </Grid>
                     </Border>
 
-                <!-- Toast alerts (يسار الشاشة — مكدسة) -->
+                <!-- Toast alerts (أسفل يسار مساحة العمل — أسلوب Windows 11) -->
                 <controls:ToastHost x:Name="AppToastHost"
                                     Grid.Column="0" Grid.ColumnSpan="3"
                                     Panel.ZIndex="500"
                                     HorizontalAlignment="Left"
-                                    VerticalAlignment="Top"
-                                    Margin="20,12,0,0"/>
+                                    VerticalAlignment="Bottom"
+                                    Margin="20,0,0,20"/>
                 </Grid>
             </Border>
 

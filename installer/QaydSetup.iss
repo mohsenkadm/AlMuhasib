@@ -77,6 +77,16 @@ Source: "{#SourcePath}\Assets\Fonts\Cairo-Bold.ttf"; FontInstall: "Cairo Bold"; 
 Name: "{group}\قيد"; Filename: "{app}\AlMuhasib.exe"; IconFilename: "{app}\qayd-icon.ico"
 Name: "{autodesktop}\قيد"; Filename: "{app}\AlMuhasib.exe"; IconFilename: "{app}\qayd-icon.ico"; Tasks: desktopicon
 
+; Explorer New-menu actions are registered per-user on first accounting launch.
+; Remove them on uninstall so leftover "New" entries do not remain.
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\.qydsale"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\.qydprod"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\.qydpos"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Qaid.SaleInvoice"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Qaid.Products"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Qaid.Cashier"; Flags: dontcreatekey uninsdeletekey
+
 [Run]
 Filename: "{app}\AlMuhasib.exe"; Description: "تشغيل قيد"; Flags: nowait postinstall skipifsilent skipifdoesntexist; Tasks: launchapp; Check: CanLaunchAfterInstall
 

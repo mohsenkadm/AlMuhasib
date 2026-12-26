@@ -16,6 +16,9 @@
     <Project Path="src/Qaid.TelegramBot.Application/Qaid.TelegramBot.Application.csproj" />
     <Project Path="src/Qaid.TelegramBot.Infrastructure/Qaid.TelegramBot.Infrastructure.csproj" />
     <Project Path="src/Qaid.TelegramBot.Tests/Qaid.TelegramBot.Tests.csproj" />
+    <Project Path="src/Qaid.Widgets/Qaid.Widgets.csproj" />
+    <Project Path="src/Qaid.WidgetHost/Qaid.WidgetHost.csproj" />
+    <Project Path="src/Qaid.Widgets.Tests/Qaid.Widgets.Tests.csproj" />
   </Folder>
   <Folder Name="/website/">
     <File Path="website/index.html" />

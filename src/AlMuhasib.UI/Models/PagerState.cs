@@ -73,6 +73,18 @@ public partial class PagerState : ObservableObject
         await InvokePageChangedAsync();
     }
 
+    [RelayCommand]
+    private async Task GoToPageAsync(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await InvokePageChangedAsync();
+    }
+
     private async Task InvokePageChangedAsync()
     {
         if (_onPageChanged is not null)

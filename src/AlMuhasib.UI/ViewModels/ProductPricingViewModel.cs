@@ -322,6 +322,18 @@ public partial class ProductPricingViewModel : ViewModelBase
     private async Task LastPage() { CurrentPage = TotalPages; await LoadAsync(); }
 
     [RelayCommand]
+    private async Task GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
     private async Task Refresh() => await LoadAsync();
 
     [RelayCommand]

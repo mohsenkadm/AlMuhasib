@@ -12,6 +12,7 @@
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign2.Defaults.xaml" />
                 <!-- Custom theme overrides MUST come AFTER MaterialDesign defaults -->
                 <ResourceDictionary Source="/Styles/Theme.xaml" />
+                <ResourceDictionary Source="/Styles/InterfaceExperienceStyles.xaml" />
                 <ResourceDictionary Source="/Styles/MasterDataCardTemplates.xaml" />
                 <ResourceDictionary Source="/Styles/CustomsViewTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
@@ -25,6 +26,7 @@
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
             <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+            <converters:GradientSelectionMultiConverter x:Key="GradientMatch" />
             <converters:PaymentMethodConverter x:Key="PaymentMethodConverter" />
             <converters:NullToCollapsedConverter x:Key="NullToCollapsedConverter" />
             <converters:NotNullToBooleanConverter x:Key="NotNullToBooleanConverter" />

@@ -142,6 +142,18 @@ public partial class GoldCategoriesViewModel : ViewModelBase
     private void LastPage() { CurrentPage = TotalPages; ApplyPaging(); }
 
     [RelayCommand]
+    private void GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        ApplyPaging();
+    }
+
+    [RelayCommand]
     private async Task Refresh()
     {
         CurrentPage = 1;

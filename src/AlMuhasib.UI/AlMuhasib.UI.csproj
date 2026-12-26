@@ -48,6 +48,7 @@
     <ProjectReference Include="..\AlMuhasib.Core\AlMuhasib.Core.csproj" />
     <ProjectReference Include="..\AlMuhasib.Infrastructure\AlMuhasib.Infrastructure.csproj" />
     <ProjectReference Include="..\AlMuhasib.Shared\AlMuhasib.Shared.csproj" />
+    <ProjectReference Include="..\Qaid.Widgets\Qaid.Widgets.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -84,6 +85,14 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+
+  <Target Name="CopyWidgetHostExecutable" AfterTargets="Build" DependsOnTargets="ResolveProjectReferences">
+    <MSBuild Projects="..\Qaid.WidgetHost\Qaid.WidgetHost.csproj" Properties="Configuration=$(Configuration)" Targets="Build" />
+    <ItemGroup>
+      <WidgetHostFiles Include="..\Qaid.WidgetHost\bin\$(Configuration)\net10.0-windows\**\*.*" Exclude="..\Qaid.WidgetHost\bin\$(Configuration)\net10.0-windows\appsettings.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WidgetHostFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
 
   <Target Name="CopyUpdaterExecutable" AfterTargets="Build" DependsOnTargets="ResolveProjectReferences">
     <PropertyGroup>

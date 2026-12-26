@@ -44,6 +44,7 @@ public partial class App : Application
     public IServiceProvider Services => _serviceProvider ?? throw new InvalidOperationException("Application is not initialized.");
     private bool _isLoggingOut;
     private bool _isShuttingDown;
+    private string? _pendingOpenScreen;
 
     public App()
     {
@@ -397,6 +398,9 @@ public partial class App : Application
         services.AddTransient<CollectionDashboardViewModel>();
         services.AddTransient<BusinessFeaturesSettingsViewModel>();
         services.AddTransient<InterfaceExperienceSettingsViewModel>();
+        services.AddTransient<DesktopWidgetsViewModel>();
+        services.AddSingleton<DesktopWidgetCoordinator>();
+        services.AddSingleton<QaidWidgetIpcServer>();
         services.AddTransient<ExchangeRatesViewModel>();
         services.AddTransient<CustomFieldSettingsViewModel>();
         services.AddTransient<MigrationWizardViewModel>();
@@ -548,6 +552,15 @@ public partial class App : Application
         {
             base.OnStartup(e);
 
+            _pendingOpenScreen = WindowsExplorerNewLaunch.ParseScreen(e.Args);
+            WindowsExplorerNewLaunch.TryDeletePlaceholderFiles(e.Args);
+            if (!string.IsNullOrWhiteSpace(_pendingOpenScreen)
+                && await Qaid.Widgets.Ipc.QaidScreenIpc.TryHandoffToRunningAppAsync(_pendingOpenScreen))
+            {
+                Shutdown();
+                return;
+            }
+
             // Register bundled Cairo Arabic font (in-process + per-user) before any window paints.
             AppFontBootstrap.Apply();
 
@@ -584,6 +597,10 @@ public partial class App : Application
 
             // Apply product branding (Qayd vs Express) before Splash/Login/Main open.
             ProductBranding.Apply(_systemProfile.Current.IsDuhokBranch);
+
+            // Add قيد actions to the Windows Explorer New menu for accounting installs.
+            WindowsExplorerNewMenu.ApplyForCurrentUser(
+                _systemProfile.ActiveSystem == ApplicationSystemType.Accounting);
 
             var licenseStatus = _desktopLicense.GetStatus();
             if (!licenseStatus.IsUsable)
@@ -1097,8 +1114,38 @@ public partial class App : Application
             _ = mainVm.InitializeNotificationCenterAsync();
             _ = mainVm.InitializePersonalWorkspaceAsync();
 
+            try
+            {
+                var ipc = _serviceProvider!.GetRequiredService<QaidWidgetIpcServer>();
+                ipc.Start();
+                if (!string.IsNullOrWhiteSpace(_pendingOpenScreen))
+                {
+                    await ipc.OpenScreenAsync(_pendingOpenScreen);
+                    _pendingOpenScreen = null;
+                }
+            }
+            catch (Exception ipcEx)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Startup] Screen IPC error: {ipcEx}");
+            }
+
             if (_systemProfile.ActiveSystem == ApplicationSystemType.Accounting)
+            {
+                try
+                {
+                    var widgets = _serviceProvider!.GetRequiredService<DesktopWidgetCoordinator>();
+                    widgets.PersistSession();
+                    var layout = widgets.LoadCurrentLayout();
+                    if (layout.Settings.Enabled && layout.Widgets.Any(w => w.Enabled && !w.Hidden))
+                        Qaid.Widgets.Hosting.WidgetHostProcess.TryStart();
+                }
+                catch (Exception widgetEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Startup] Desktop widgets error: {widgetEx}");
+                }
+
                 _ = TryAutoShowMonthlyStoryAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -1111,6 +1158,13 @@ public partial class App : Application
                 await mainVm.OpenInitialSessionTabsAsync();
                 _ = mainVm.InitializeNotificationCenterAsync();
                 _ = mainVm.InitializePersonalWorkspaceAsync();
+                var ipc = _serviceProvider!.GetRequiredService<QaidWidgetIpcServer>();
+                ipc.Start();
+                if (!string.IsNullOrWhiteSpace(_pendingOpenScreen))
+                {
+                    await ipc.OpenScreenAsync(_pendingOpenScreen);
+                    _pendingOpenScreen = null;
+                }
             }
             catch { }
         }
@@ -1183,6 +1237,7 @@ public partial class App : Application
         TryStop(() => _serviceProvider.GetService<InternalChatNotifier>()?.Stop());
         TryStop(() => TabWindowManager.Instance.ForceCloseAllDetached());
         TryStop(() => _serviceProvider.GetService<IVoiceRecognitionService>()?.StopListening());
+        TryStop(() => _serviceProvider.GetService<QaidWidgetIpcServer>()?.Dispose());
         TryStop(() => _serviceProvider.GetService<ISyncService>()?.StopAutoSync());
         TryStop(() => (_serviceProvider.GetService<IGoldScaleService>() as IDisposable)?.Dispose());
         TryStop(() => (_serviceProvider.GetService<ISoundService>() as IDisposable)?.Dispose());

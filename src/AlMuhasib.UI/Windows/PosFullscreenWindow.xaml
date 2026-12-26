@@ -22,7 +22,7 @@
         <controls:ToastHost x:Name="PosToastHost"
                             Panel.ZIndex="500"
                             HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            Margin="20,12,0,0"/>
+                            VerticalAlignment="Bottom"
+                            Margin="20,0,0,20"/>
     </Grid>
 </Window>

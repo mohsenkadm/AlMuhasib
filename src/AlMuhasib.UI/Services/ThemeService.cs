@@ -177,6 +177,7 @@ public sealed class ThemeService
 
         // Glass / notepad paper
         SetBrush(res, "GlassCardBrush", isDark ? "#33132338" : "#EEFFFFFF");
+        SetBrush(res, "ToastSurfaceBrush", isDark ? "#E6121B42" : "#F4FFFFFF");
         SetBrush(res, "NotepadPaperBrush", isDark ? "#1A2A3C" : "#FFF8E1");
         SetBrush(res, "TitleBarButtonHoverBrush", isDark ? "#243056" : "#C5D4E8");
 
@@ -197,12 +198,12 @@ public sealed class ThemeService
         }
         else
         {
-            SetBrush(res, "SidebarItemHoverBrush", isDark ? "#1E2A52" : "#1A3A5C");
-            SetBrush(res, "SidebarItemSelectedBrush", isDark ? "#1A3A6C" : "#1565C0");
+            SetBrush(res, "SidebarItemHoverBrush", isDark ? "#1A2F4A" : "#1A2F4A");
+            SetBrush(res, "SidebarItemSelectedBrush", isDark ? "#1A4D82" : "#1A4D82");
             SetBrush(res, "SidebarItemGroupExpandedBrush", isDark ? "#16233F" : "#152E48");
             SetBrush(res, "SidebarItemChildHoverBrush", isDark ? "#1A2748" : "#173552");
-            SetBrush(res, "SidebarNavRippleBrush", "#401565C0");
-            res["SidebarNavSelectedBrush"] = CreateSidebarSelectedBrush("#1565C0", "#1E5FA8", "#163D6B");
+            SetBrush(res, "SidebarNavRippleBrush", "#401A4D82");
+            res["SidebarNavSelectedBrush"] = CreateSidebarSelectedBrush("#1A4D82", "#1E5A94", "#163D6B");
         }
 
         if (isGold)

@@ -42,6 +42,7 @@ public class CurrentUserService : ICurrentUserService
         || screenName == ScreenPermissionRegistry.SystemUpdate
         || screenName == "UserActivityProfile"
         || screenName == ScreenPermissionRegistry.InterfaceExperience
+        || screenName == ScreenPermissionRegistry.DesktopWidgets
         || (Get(screenName)?.CanView ?? false);
 
     public bool CanAdd(string screenName) => Get(screenName)?.CanAdd ?? false;

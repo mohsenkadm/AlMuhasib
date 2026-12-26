@@ -262,6 +262,18 @@ public partial class StockAdjustmentViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await LoadPageAsync();
+    }
+
+    [RelayCommand]
     private async Task SaveAsync()
     {
         ErrorMessage = string.Empty;

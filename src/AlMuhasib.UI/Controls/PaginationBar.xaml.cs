@@ -1,7 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using AlMuhasib.UI.Services;
 
 namespace AlMuhasib.UI.Controls;
 
@@ -43,6 +45,9 @@ public partial class PaginationBar
 
     public static readonly DependencyProperty LastPageCommandProperty =
         DependencyProperty.Register(nameof(LastPageCommand), typeof(ICommand), typeof(PaginationBar));
+
+    public static readonly DependencyProperty GoToPageCommandProperty =
+        DependencyProperty.Register(nameof(GoToPageCommand), typeof(ICommand), typeof(PaginationBar));
 
     public bool ShowFirstLastButtons
     {
@@ -110,6 +115,14 @@ public partial class PaginationBar
         set => SetValue(LastPageCommandProperty, value);
     }
 
+    public ICommand? GoToPageCommand
+    {
+        get => (ICommand?)GetValue(GoToPageCommandProperty);
+        set => SetValue(GoToPageCommandProperty, value);
+    }
+
+    public ObservableCollection<PaginationPageSlot> PageSlots { get; } = [];
+
     public PaginationBar()
     {
         InitializeComponent();
@@ -123,6 +136,54 @@ public partial class PaginationBar
         BindFromDataContext(PreviousPageCommandProperty, nameof(PreviousPageCommand));
         BindFromDataContext(NextPageCommandProperty, nameof(NextPageCommand));
         BindFromDataContext(LastPageCommandProperty, nameof(LastPageCommand));
+        BindFromDataContext(GoToPageCommandProperty, nameof(GoToPageCommand));
+        RefreshPageSlots();
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == CurrentPageProperty || e.Property == TotalPagesProperty)
+            RefreshPageSlots();
+    }
+
+    private void OnPageNumberClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: not null } element)
+            return;
+
+        int page;
+        try
+        {
+            page = Convert.ToInt32(element.Tag);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        if (GoToPageCommand is { } command && command.CanExecute(page))
+            command.Execute(page);
+    }
+
+    private void RefreshPageSlots()
+    {
+        var slots = PaginationHelper.BuildVisiblePages(CurrentPage, TotalPages);
+        PageSlots.Clear();
+        foreach (var page in slots)
+        {
+            PageSlots.Add(new PaginationPageSlot
+            {
+                Page = page,
+                IsEllipsis = page is null,
+                IsCurrent = page == CurrentPage
+            });
+        }
     }
 
     private void BindFromDataContext(DependencyProperty property, string path) =>

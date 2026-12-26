@@ -12,6 +12,7 @@ public static class ScreenPermissionRegistry
 {
     public const string Dashboard = "Dashboard";
     public const string InterfaceExperience = "InterfaceExperience";
+    public const string DesktopWidgets = "DesktopWidgets";
     public const string DeveloperSystem = "DeveloperSystem";
     public const string SystemUpdate = "SystemUpdate";
     public const string Reports = "Reports";
@@ -248,6 +249,7 @@ public static class ScreenPermissionRegistry
         (AlMuhasib.Core.Entities.BranchPermissionScreens.SwitchBranch, "تبديل الفرع"),
         ("DataImport", "معالج النقل / استيراد البيانات"),
         ("BusinessFeatures", "إعدادات الميزات"),
+        (DesktopWidgets, "إدارة ودجات سطح المكتب"),
         ("ExchangeRates", "أسعار الصرف"),
         ("CustomFieldSettings", "إعدادات الحقول"),
         ("PrintSettings", "إعدادات الطباعة"),
@@ -453,6 +455,7 @@ public static class ScreenPermissionRegistry
         [typeof(MigrationWizardViewModel)] = "DataImport",
         [typeof(BusinessFeaturesSettingsViewModel)] = "BusinessFeatures",
         [typeof(InterfaceExperienceSettingsViewModel)] = InterfaceExperience,
+        [typeof(DesktopWidgetsViewModel)] = DesktopWidgets,
         [typeof(ExchangeRatesViewModel)] = "ExchangeRates",
         [typeof(CustomFieldSettingsViewModel)] = "CustomFieldSettings",
         [typeof(PrintLayoutSettingsViewModel)] = "PrintSettings",
@@ -536,6 +539,7 @@ public static class ScreenPermissionRegistry
         ["Permissions"] = typeof(PermissionsViewModel),
         ["DataImport"] = typeof(MigrationWizardViewModel),
         ["BusinessFeatures"] = typeof(BusinessFeaturesSettingsViewModel),
+        [DesktopWidgets] = typeof(DesktopWidgetsViewModel),
         ["ExchangeRates"] = typeof(ExchangeRatesViewModel),
         ["CustomFieldSettings"] = typeof(CustomFieldSettingsViewModel),
         ["PrintSettings"] = typeof(PrintLayoutSettingsViewModel),

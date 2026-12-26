@@ -268,6 +268,18 @@ public partial class UserActivityProfileViewModel : PagedViewModelBase
     }
 
     [RelayCommand]
+    private async Task ModGoToPageAsync(int page)
+    {
+        var total = Math.Max(1, ModTotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == ModCurrentPage)
+            return;
+
+        ModCurrentPage = page;
+        await WithBusy(LoadModificationsAsync);
+    }
+
+    [RelayCommand]
     private async Task DelFirstPageAsync()
     {
         if (DelCurrentPage <= 1) return;
@@ -296,6 +308,18 @@ public partial class UserActivityProfileViewModel : PagedViewModelBase
     {
         if (DelCurrentPage >= DelTotalPages) return;
         DelCurrentPage = DelTotalPages;
+        await WithBusy(LoadDeletedAsync);
+    }
+
+    [RelayCommand]
+    private async Task DelGoToPageAsync(int page)
+    {
+        var total = Math.Max(1, DelTotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == DelCurrentPage)
+            return;
+
+        DelCurrentPage = page;
         await WithBusy(LoadDeletedAsync);
     }
 
@@ -468,6 +492,18 @@ public partial class UserActivityProfileViewModel : PagedViewModelBase
     {
         if (PerfCurrentPage >= PerfTotalPages) return;
         PerfCurrentPage = PerfTotalPages;
+        await WithBusy(LoadPerformanceAsync);
+    }
+
+    [RelayCommand]
+    private async Task PerfGoToPageAsync(int page)
+    {
+        var total = Math.Max(1, PerfTotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == PerfCurrentPage)
+            return;
+
+        PerfCurrentPage = page;
         await WithBusy(LoadPerformanceAsync);
     }
 

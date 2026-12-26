@@ -15,6 +15,22 @@
             <Setter Property="Margin" Value="1,0"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
+
+        <Style x:Key="PaginationPageButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="MinWidth" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="FontSize" Value="14.4"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="Background" Value="#1565C0"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <Border Background="{DynamicResource BackgroundBrush}"
@@ -29,7 +45,7 @@
 
             <TextBlock Grid.Column="0"
                        VerticalAlignment="Center"
-                       FontSize="12.5"
+                       FontSize="15"
                        Foreground="#607D8B">
                 <TextBlock.Text>
                     <MultiBinding Converter="{StaticResource PaginationStatsConverter}">
@@ -53,21 +69,58 @@
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="الصفحة الأولى"
                             Visibility="{Binding ShowFirstLastButtons, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <md:PackIcon Kind="PageFirst" Width="16" Height="16"/>
+                        <md:PackIcon Kind="PageLast" Width="16" Height="16" FlowDirection="LeftToRight"/>
                     </Button>
 
                     <Button Command="{Binding PreviousPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="السابقة">
-                        <md:PackIcon Kind="ChevronRight" Width="18" Height="18"/>
+                        <md:PackIcon Kind="ChevronRight" Width="18" Height="18" FlowDirection="LeftToRight"/>
                     </Button>
+
+                    <ItemsControl ItemsSource="{Binding PageSlots, ElementName=Root}"
+                                  VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Button x:Name="PageButton"
+                                            Style="{StaticResource PaginationPageButton}"
+                                            Content="{Binding Label}"
+                                            Tag="{Binding Page}"
+                                            ToolTip="{Binding ToolTip}"
+                                            Click="OnPageNumberClick"
+                                            Visibility="Collapsed"/>
+                                    <TextBlock x:Name="Ellipsis"
+                                               Text="…"
+                                               FontSize="14.4"
+                                               Margin="4,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="#607D8B"
+                                               Visibility="Collapsed"/>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsEllipsis}" Value="True">
+                                        <Setter TargetName="Ellipsis" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsEllipsis}" Value="False">
+                                        <Setter TargetName="PageButton" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <Border Background="{DynamicResource MutedIconBackgroundBrush}"
                             CornerRadius="6"
                             Padding="10,4"
                             Margin="4,0"
                             VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <TextBlock FontSize="14.4" Foreground="{DynamicResource TextPrimaryBrush}">
                             <Run Text="صفحة" />
                             <Run Text="{Binding CurrentPage, ElementName=Root, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1565C0"/>
                             <Run Text="من" />
@@ -78,14 +131,14 @@
                     <Button Command="{Binding NextPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="التالية">
-                        <md:PackIcon Kind="ChevronLeft" Width="18" Height="18"/>
+                        <md:PackIcon Kind="ChevronLeft" Width="18" Height="18" FlowDirection="LeftToRight"/>
                     </Button>
 
                     <Button Command="{Binding LastPageCommand, ElementName=Root}"
                             Style="{StaticResource PaginationNavButton}"
                             ToolTip="الصفحة الأخيرة"
                             Visibility="{Binding ShowFirstLastButtons, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <md:PackIcon Kind="PageLast" Width="16" Height="16"/>
+                        <md:PackIcon Kind="PageFirst" Width="16" Height="16" FlowDirection="LeftToRight"/>
                     </Button>
                 </StackPanel>
             </Border>

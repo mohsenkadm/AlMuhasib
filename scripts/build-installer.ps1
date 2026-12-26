@@ -35,6 +35,15 @@ dotnet publish $uiProject -c Release -r win-x64 --self-contained true -o $publis
 
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
+$widgetHostProject = Join-Path $root "src\Qaid.WidgetHost\Qaid.WidgetHost.csproj"
+$widgetHostOut = Join-Path $root "publish\widgethost-sc"
+if (Test-Path $widgetHostOut) { Remove-Item $widgetHostOut -Recurse -Force }
+New-Item -ItemType Directory -Path $widgetHostOut | Out-Null
+Write-Host "Publishing self-contained Qaid.WidgetHost ..." -ForegroundColor Cyan
+dotnet publish $widgetHostProject -c Release -r win-x64 --self-contained true -o $widgetHostOut
+if ($LASTEXITCODE -ne 0) { throw "widget host publish failed" }
+Copy-Item (Join-Path $widgetHostOut "*") $publishPath -Force
+
 $updaterProject = Join-Path $root "src\AlMuhasib.Updater\AlMuhasib.Updater.csproj"
 $updaterOut = Join-Path $root "publish\updater-sc"
 if (Test-Path $updaterOut) { Remove-Item $updaterOut -Recurse -Force }

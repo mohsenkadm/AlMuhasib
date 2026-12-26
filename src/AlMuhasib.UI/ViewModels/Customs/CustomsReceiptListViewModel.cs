@@ -158,6 +158,18 @@ public partial class CustomsReceiptListViewModel : ViewModelBase
     private async Task LastPage() { CurrentPage = TotalPages; await LoadReceiptsAsync(); }
 
     [RelayCommand]
+    private async Task GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        await LoadReceiptsAsync();
+    }
+
+    [RelayCommand]
     private async Task Refresh()
     {
         CurrentPage = 1;

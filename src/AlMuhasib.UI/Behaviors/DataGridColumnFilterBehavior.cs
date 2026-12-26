@@ -192,6 +192,9 @@ public static class DataGridColumnFilterBehavior
 
     private static void ApplyFilterHeaderStyle(DataGrid grid)
     {
+        if (grid.ReadLocalValue(DataGrid.ColumnHeaderStyleProperty) != DependencyProperty.UnsetValue)
+            return;
+
         var style = grid.TryFindResource("FilterableDataGridColumnHeader") as Style;
         if (style is not null)
             grid.ColumnHeaderStyle = style;

@@ -1,0 +1,172 @@
+<Window x:Class="AlMuhasib.UI.Views.DesktopWidgetDesignerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:vm="clr-namespace:AlMuhasib.UI.ViewModels"
+        Title="تخصيص الودجت"
+        Width="1020"
+        Height="680"
+        MinWidth="860"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        FlowDirection="RightToLeft"
+        FontFamily="{DynamicResource AppFont}"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <Style x:Key="WidgetPrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+        <Style x:Key="WidgetOutlinedButton" TargetType="Button" BasedOn="{StaticResource OutlinedButton}">
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+        <Style x:Key="WidgetDialogCloseButton" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{DynamicResource GlassCardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="ToolTip" Value="إغلاق"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="18"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFEBEE"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#EF9A9A"/>
+                                <Setter Property="Foreground" Value="#C62828"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="WidgetSwatchButton" TargetType="Button">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Ellipse Fill="{TemplateBinding Background}" Stroke="{DynamicResource SubtleBorderBrush}" StrokeThickness="1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Margin="16" Padding="22" CornerRadius="24"
+            Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource SubtleBorderBrush}"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="0" Opacity="0.28" Color="#0B1220"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,16">
+                <Button DockPanel.Dock="Left"
+                        Style="{StaticResource WidgetDialogCloseButton}"
+                        Command="{Binding CancelDesignerCommand}">
+                    <materialDesign:PackIcon Kind="Close" Width="18" Height="18"/>
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="{Binding DesignerTitle}" FontSize="20" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="المعاينة تتحدث مباشرة. إن توفرت لقطة حقيقية تُعرض أرقام قيد، وإلا تظهر معاينة تصميم موسومة بوضوح."
+                               TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </StackPanel>
+            </DockPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="320"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,18,0">
+                    <Border Height="340" CornerRadius="18" Background="#221565C0" Padding="18">
+                        <Viewbox Stretch="Uniform">
+                            <ContentControl x:Name="DesignerFaceHost" Width="360" Height="240"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="صغير" Command="{Binding SetDraftSizeCommand}" CommandParameter="Small" Style="{StaticResource WidgetOutlinedButton}"/>
+                        <Button Content="متوسط" Command="{Binding SetDraftSizeCommand}" CommandParameter="Medium" Style="{StaticResource WidgetOutlinedButton}"/>
+                        <Button Content="كبير" Command="{Binding SetDraftSizeCommand}" CommandParameter="Large" Style="{StaticResource WidgetOutlinedButton}"/>
+                        <Button Content="فاتح/داكن" Command="{Binding TogglePreviewThemeCommand}" Style="{StaticResource WidgetOutlinedButton}"/>
+                    </StackPanel>
+                </StackPanel>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="نمط العرض" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,12">
+                            <Button Content="Fluent" Command="{Binding SetDraftStyleCommand}" CommandParameter="Fluent" Style="{StaticResource WidgetOutlinedButton}"/>
+                            <Button Content="مدمج" Command="{Binding SetDraftStyleCommand}" CommandParameter="Compact" Style="{StaticResource WidgetOutlinedButton}"/>
+                            <Button Content="بارز" Command="{Binding SetDraftStyleCommand}" CommandParameter="Emphasis" Style="{StaticResource WidgetOutlinedButton}"/>
+                        </StackPanel>
+                        <TextBlock Text="اللون الأساسي" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <ItemsControl ItemsSource="{Binding AccentChoices}" Margin="0,8,0,12">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource WidgetSwatchButton}"
+                                            Background="{Binding}"
+                                            Command="{Binding DataContext.SetDraftAccentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="درجة الشفافية" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <Slider Minimum="0.55" Maximum="1" Value="{Binding DraftOpacity}" Margin="0,4,0,12"/>
+                        <CheckBox Content="إظهار العنوان" IsChecked="{Binding DraftShowTitle}" Margin="0,0,0,8"/>
+                        <CheckBox Content="إظهار المخطط البياني" IsChecked="{Binding DraftShowChart}" Margin="0,0,0,8"
+                                  IsEnabled="{Binding DraftSupportsChart}"/>
+                        <TextBlock Text="الفترة الزمنية" FontWeight="SemiBold" Margin="0,8,0,4"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="تُحفظ كتفضيل عرض. مصدر البيانات الحالي يبقى كما هو في قيد."
+                                   FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding DraftSupportsPeriod}">
+                            <Button Content="اليوم" Command="{Binding SetDraftPeriodCommand}" CommandParameter="Today" Style="{StaticResource WidgetOutlinedButton}"/>
+                            <Button Content="أمس" Command="{Binding SetDraftPeriodCommand}" CommandParameter="Yesterday" Style="{StaticResource WidgetOutlinedButton}"/>
+                            <Button Content="7 أيام" Command="{Binding SetDraftPeriodCommand}" CommandParameter="Last7Days" Style="{StaticResource WidgetOutlinedButton}"/>
+                        </StackPanel>
+                        <TextBlock Text="البيانات الظاهرة" FontWeight="SemiBold" Margin="0,12,0,8"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <ItemsControl ItemsSource="{Binding DesignerFields}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:WidgetFieldOption}">
+                                    <CheckBox Content="{Binding Title}" IsChecked="{Binding IsVisible}" Margin="0,0,0,6"
+                                              Checked="DesignerField_Changed" Unchecked="DesignerField_Changed"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button Content="حفظ" Command="{Binding SaveDesignerCommand}" Style="{StaticResource WidgetPrimaryButton}"/>
+                            <Button Content="إلغاء" Command="{Binding CancelDesignerCommand}" Style="{StaticResource WidgetOutlinedButton}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

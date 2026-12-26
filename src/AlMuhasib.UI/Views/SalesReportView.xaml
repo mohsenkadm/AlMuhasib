@@ -12,7 +12,8 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:SalesReportViewModel, IsDesignTimeCreatable=False}"
              Style="{StaticResource PageStyle}"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             behaviors:ScrollViewerHorizontalWheel.IsEnabled="True">
 
     <UserControl.Resources>
         
@@ -111,17 +112,27 @@
                         <DataGrid x:Name="SalesReportGrid"
                                   ItemsSource="{Binding Rows}" Style="{StaticResource ModernDataGrid}" IsReadOnly="True" AutoGenerateColumns="False"
                                   CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MinHeight="300"
+                                  ColumnHeaderStyle="{StaticResource SortableDataGridColumnHeader}"
+                                  EnableColumnVirtualization="False"
+                                  FrozenColumnCount="3"
+                                  CanUserReorderColumns="False"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  ScrollViewer.PanningMode="Both"
                                   behaviors:DataGridReportRowBehavior.DoubleClickCommand="{Binding OpenInvoiceDetailFromReportRowCommand}"
                                   behaviors:DataGridColumnFilterBehavior.IsEnabled="True"
                                   behaviors:DataGridColumnFilterBehavior.IsFilterPanelOpen="{Binding IsColumnFilterPanelOpen, Mode=TwoWay}"
                                   behaviors:DataGridColumnFilterBehavior.FilterChangedCommand="{Binding ApplyColumnFiltersCommand}"
+                                  behaviors:DataGridColumnSortBehavior.IsEnabled="True"
+                                  behaviors:DataGridColumnSortBehavior.SortPath="{Binding ColumnSortPath, Mode=OneWay}"
+                                  behaviors:DataGridColumnSortBehavior.SortDescending="{Binding ColumnSortDescending, Mode=OneWay}"
+                                  behaviors:DataGridColumnSortBehavior.SortCommand="{Binding ToggleColumnSortCommand}"
 
 
                                   Grid.Row="1">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding InvoiceNumber}" Width="110"
+                                <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding InvoiceNumber}" SortMemberPath="InvoiceNumber" Width="Auto" MinWidth="150"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="InvoiceNumber"/>
-                                <DataGridTextColumn Header="النوع" Binding="{Binding InvoiceTypeLabel}" Width="100"
+                                <DataGridTextColumn Header="النوع" Binding="{Binding InvoiceTypeLabel}" SortMemberPath="InvoiceTypeLabel" Width="Auto" MinWidth="110"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="InvoiceTypeLabel">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
@@ -135,16 +146,16 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date, StringFormat=\{0:yyyy/MM/dd\}}" Width="95"
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date, StringFormat=\{0:yyyy/MM/dd\}}" SortMemberPath="Date" Width="Auto" MinWidth="130"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="Date"/>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="*"
+                                <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" SortMemberPath="CustomerName" Width="Auto" MinWidth="180"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="CustomerName"/>
-                                                    <DataGridTextColumn Header="رقم العميل" Binding="{Binding CustomerFileNumber}" Width="90"/>
-                                <DataGridTextColumn Header="الدفع" Binding="{Binding PaymentMethod}" Width="60"
+                                                    <DataGridTextColumn Header="رقم العميل" Binding="{Binding CustomerFileNumber}" SortMemberPath="CustomerFileNumber" Width="Auto" MinWidth="130"/>
+                                <DataGridTextColumn Header="الدفع" Binding="{Binding PaymentMethod}" SortMemberPath="PaymentMethod" Width="Auto" MinWidth="110"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="PaymentMethod"/>
-                                <DataGridTextColumn Header="العملة" Binding="{Binding CurrencyLabel, Mode=OneWay}" Width="55"
+                                <DataGridTextColumn Header="العملة" Binding="{Binding CurrencyLabel, Mode=OneWay}" SortMemberPath="CurrencyLabel" Width="Auto" MinWidth="100"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="CurrencyLabel"/>
-                                <DataGridTextColumn Header="الصافي" Binding="{Binding NetAmount, StringFormat=N0}" Width="90"
+                                <DataGridTextColumn Header="الصافي" Binding="{Binding NetAmount, StringFormat=N0}" SortMemberPath="NetAmount" Width="Auto" MinWidth="120"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="NetAmount">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
@@ -158,25 +169,26 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="نسبة الشركة" Binding="{Binding CompanyFeeAmount, StringFormat=N0}" Width="100"
+                                <DataGridTextColumn Header="نسبة الشركة" Binding="{Binding CompanyFeeAmount, StringFormat=N0}" SortMemberPath="CompanyFeeAmount" Width="Auto" MinWidth="145"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="CompanyFeeAmount"/>
-                                <DataGridTextColumn Header="المدفوع" Binding="{Binding PaidAmount, StringFormat=N0}" Width="90"
+                                <DataGridTextColumn Header="المدفوع" Binding="{Binding PaidAmount, StringFormat=N0}" SortMemberPath="PaidAmount" Width="Auto" MinWidth="120"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="PaidAmount"/>
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingAmount, StringFormat=N0}" Width="90"
+                                <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingAmount, StringFormat=N0}" SortMemberPath="RemainingAmount" Width="Auto" MinWidth="120"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="RemainingAmount"/>
                                 <DataGridTextColumn x:Name="ColWarrantyEnd" Header="انتهاء الضمان"
-                                                    Binding="{Binding WarrantyEndDate, StringFormat=\{0:yyyy/MM/dd\}}" Width="110"
+                                                    Binding="{Binding WarrantyEndDate, StringFormat=\{0:yyyy/MM/dd\}}" SortMemberPath="WarrantyEndDate" Width="Auto" MinWidth="150"
                                                     Visibility="Collapsed"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="WarrantyEndDate"/>
                                 <DataGridTextColumn x:Name="ColWarrantyStatus" Header="حالة الضمان"
-                                                    Binding="{Binding WarrantyStatusLabel}" Width="90"
+                                                    Binding="{Binding WarrantyStatusLabel}" SortMemberPath="WarrantyStatusLabel" Width="Auto" MinWidth="140"
                                                     Visibility="Collapsed"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="WarrantyStatusLabel"/>
                                 <DataGridTextColumn x:Name="ColWarrantyRemaining" Header="المتبقي للضمان"
-                                                    Binding="{Binding WarrantyRemainingLabel}" Width="120"
+                                                    Binding="{Binding WarrantyRemainingLabel}" SortMemberPath="WarrantyRemainingLabel" Width="Auto" MinWidth="160"
                                                     Visibility="Collapsed"
                                                     behaviors:DataGridColumnFilterBehavior.FilterPropertyPath="WarrantyRemainingLabel"/>
                                 <DataGridTemplateColumn Header="الإجراءات" Width="390" MinWidth="390"
+                                                        CanUserSort="False"
                                                         behaviors:DataGridColumnFilterBehavior.IsFilterable="False">
                                     <DataGridTemplateColumn.CellStyle>
                                         <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>

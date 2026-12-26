@@ -336,6 +336,18 @@ public partial class OpeningStockViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void GoToPage(int page)
+    {
+        var total = Math.Max(1, TotalPages);
+        page = Math.Clamp(page, 1, total);
+        if (page == CurrentPage)
+            return;
+
+        CurrentPage = page;
+        RefreshPagedRows();
+    }
+
+    [RelayCommand]
     private void AddRow()
     {
         AddTrackedRow(new OpeningStockRow());
