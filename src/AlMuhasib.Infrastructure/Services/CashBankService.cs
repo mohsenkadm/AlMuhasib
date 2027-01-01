@@ -768,6 +768,12 @@ public partial class CashBankService : ICashBankService
             if (voucher.IsDeleted)
                 return;
 
+            var linkedToPayroll = await context.HrPayrollPayments
+                .IgnoreQueryFilters()
+                .AnyAsync(p => p.AdvanceReceiptVoucherId == id && !p.IsReversed && !p.IsDeleted);
+            if (linkedToPayroll)
+                throw new InvalidOperationException("هذا مرتبط بتسديد راتب — ألغِ التسديد من كشف الرواتب");
+
             await _periodLockService.EnsureDateAllowedAsync(voucher.Date);
 
             var username = _currentUserService.Username;

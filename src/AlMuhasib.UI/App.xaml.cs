@@ -241,7 +241,8 @@ public partial class App : Application
         services.AddSingleton<AlMuhasib.Shared.Services.ExcelExportService>();
         services.AddSingleton<IExportService>(sp => new TrackingExportService(
             sp.GetRequiredService<AlMuhasib.Shared.Services.ExcelExportService>(),
-            sp.GetRequiredService<IRecentExcelExportService>()));
+            sp.GetRequiredService<IRecentExcelExportService>(),
+            sp.GetRequiredService<AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignLivePrintService>()));
         services.AddSingleton<WhatsAppApiClient>();
         services.AddSingleton<IWhatsAppShareService, WhatsAppShareService>();
         services.AddSingleton<IHelpSupportService, HelpSupportService>();
@@ -275,6 +276,13 @@ public partial class App : Application
         services.AddTransient<DriversViewModel>();
         services.AddTransient<EmployeesViewModel>();
         services.AddTransient<EmployeeStatementViewModel>();
+        services.AddTransient<HrShiftsViewModel>();
+        services.AddTransient<HrAttendanceViewModel>();
+        services.AddTransient<HrLeavesViewModel>();
+        services.AddTransient<HrAdjustmentsViewModel>();
+        services.AddTransient<HrAdvanceSchedulesViewModel>();
+        services.AddTransient<HrPayrollViewModel>();
+        services.AddTransient<HrReportsViewModel>();
         services.AddTransient<SalesRepresentativesViewModel>();
         services.AddTransient<SalesRepCommissionRulesViewModel>();
         services.AddTransient<SalesRepTargetsViewModel>();
@@ -408,6 +416,7 @@ public partial class App : Application
         services.AddTransient<PrintLayoutSettingsViewModel>();
         services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.IInvoiceDesignTemplateStore, AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignTemplateStore>();
         services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignExportService>();
+        services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignLivePrintService>();
         services.AddSingleton<AlMuhasib.UI.Services.InvoiceDesign.IInvoiceDesignStudioService, AlMuhasib.UI.Services.InvoiceDesign.InvoiceDesignStudioService>();
         services.AddTransient<AlMuhasib.UI.ViewModels.InvoiceDesign.InvoiceTemplateDesignerViewModel>();
         services.AddTransient<AlMuhasib.UI.ViewModels.InvoiceDesign.InvoiceTemplateGalleryViewModel>();

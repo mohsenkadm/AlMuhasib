@@ -121,6 +121,7 @@ public sealed class SharedFeatureSettingsPoller : IDisposable
         dst.InvestorProfitEligibility15Days = src.InvestorProfitEligibility15Days;
         dst.AllowNegativeStockSales = src.AllowNegativeStockSales;
         dst.MonthlyBusinessStory = src.MonthlyBusinessStory;
+        dst.HrManagement = src.HrManagement;
     }
 
     public void Dispose()

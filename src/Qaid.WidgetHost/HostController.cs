@@ -16,7 +16,7 @@ using Qaid.WidgetHost.Native;
 namespace Qaid.WidgetHost;
 
 public sealed class HostController : IDisposable
-{
+{             
     private readonly WidgetConfigStore _store = new();
     private readonly Dictionary<string, WidgetWindow> _windows = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, WidgetSnapshot> _snapshots = new(StringComparer.OrdinalIgnoreCase);

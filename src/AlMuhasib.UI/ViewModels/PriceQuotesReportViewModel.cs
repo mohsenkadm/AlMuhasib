@@ -284,7 +284,10 @@ public partial class PriceQuotesReportViewModel : ReportViewModelBase
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
                 DiscountAmount = item.DiscountAmount,
-                TotalPrice = item.TotalPrice
+                DiscountPercent = item.DiscountPercent,
+                TotalPrice = item.TotalPrice,
+                WarehouseName = item.Warehouse?.Name ?? invoice.Warehouse?.Name,
+                UnitName = InvoiceCustomFieldsHelper.GetUnitName(item.CustomFieldsJson)
             }).ToList()
         };
     }

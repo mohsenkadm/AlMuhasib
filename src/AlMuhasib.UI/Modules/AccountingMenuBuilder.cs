@@ -71,6 +71,23 @@ public static class AccountingMenuBuilder
                     ("أرشيف المستندات", PackIconKind.ArchiveOutline, typeof(DocumentArchiveViewModel), ScreenPermissionRegistry.DocumentArchive),
                 ]),
             FlyoutGroup(
+                key: "hr",
+                title: "الموارد البشرية",
+                icon: PackIconKind.AccountGroupOutline,
+                accent: "#00695C",
+                accentLight: "#E0F2F1",
+                [
+                    ("الموظفون", PackIconKind.BadgeAccountHorizontal, typeof(EmployeesViewModel), "Employees"),
+                    ("كشف حساب موظف", PackIconKind.FileAccount, typeof(EmployeeStatementViewModel), "EmployeeStatement"),
+                    ("الشيفتات وأوقات الدوام", PackIconKind.ClockOutline, typeof(HrShiftsViewModel), ScreenPermissionRegistry.HrShifts),
+                    ("الحضور والانصراف", PackIconKind.Fingerprint, typeof(HrAttendanceViewModel), ScreenPermissionRegistry.HrAttendance),
+                    ("الإجازات", PackIconKind.Beach, typeof(HrLeavesViewModel), ScreenPermissionRegistry.HrLeaves),
+                    ("المكافآت والخصومات والإضافي", PackIconKind.PlusMinus, typeof(HrAdjustmentsViewModel), ScreenPermissionRegistry.HrAdjustments),
+                    ("جدولة السلف والقروض", PackIconKind.CashClock, typeof(HrAdvanceSchedulesViewModel), ScreenPermissionRegistry.HrAdvanceSchedules),
+                    ("كشف الرواتب الشهري", PackIconKind.CashMultiple, typeof(HrPayrollViewModel), ScreenPermissionRegistry.HrPayroll),
+                    ("تقارير الموارد البشرية", PackIconKind.ChartBoxOutline, typeof(HrReportsViewModel), ScreenPermissionRegistry.HrReports),
+                ]),
+            FlyoutGroup(
                 key: "product-offers",
                 title: "عروض المنتجات",
                 icon: PackIconKind.Sale,

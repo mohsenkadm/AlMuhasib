@@ -22,9 +22,22 @@ public partial class InvoiceTemplateDesignerView : UserControl
     public InvoiceTemplateDesignerView()
     {
         InitializeComponent();
+        var brandingGroup = $"BrandingMode_{Guid.NewGuid():N}";
+        BrandingPrintRadio.GroupName = brandingGroup;
+        BrandingCustomRadio.GroupName = brandingGroup;
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) => BindPrintVisual();
         Unloaded += OnUnloaded;
+    }
+
+    private void BrandingPrint_Checked(object sender, RoutedEventArgs e)
+    {
+        Vm?.SelectPrintSettingsBranding();
+    }
+
+    private void BrandingCustom_Checked(object sender, RoutedEventArgs e)
+    {
+        Vm?.SelectCustomBranding();
     }
 
     private InvoiceTemplateDesignerViewModel? Vm => DataContext as InvoiceTemplateDesignerViewModel;
@@ -42,6 +55,11 @@ public partial class InvoiceTemplateDesignerView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        // Studio navigation already confirms unsaved changes before replacing content.
+        // Prompting again during Unloaded re-enters the dialog and can overflow the stack.
+        if (Vm is { IsStudioHosted: true })
+            return;
+
         if (Vm is not null && !Vm.ConfirmDiscardIfDirty())
         {
             // User cancelled — nothing else we can do inside a tab unload;

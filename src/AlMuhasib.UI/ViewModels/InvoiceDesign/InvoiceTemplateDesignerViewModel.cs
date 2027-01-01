@@ -34,6 +34,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         PaperSizeOptions = Enum.GetValues<PaperSizeKind>();
         OrientationOptions = Enum.GetValues<PageOrientationKind>();
         FontOptions = ["Cairo", "Segoe UI", "Tahoma", "Arial", "Times New Roman"];
+        TableStylePresets = new ObservableCollection<TableStylePreset>(TableStyleCatalog.All);
     }
 
     /// <summary>Called when the designer is hosted inside the fullscreen studio window.</summary>
@@ -54,6 +55,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     public InvoiceDesignBrandingMode[] BrandingModeOptions { get; } =
         Enum.GetValues<InvoiceDesignBrandingMode>();
     public string[] FontOptions { get; }
+    public ObservableCollection<TableStylePreset> TableStylePresets { get; }
 
     public override bool HasUnsavedChanges => _isDirty;
     public override bool SupportsSaveBeforeLeave => true;
@@ -110,6 +112,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
             return;
         if (!ConfirmDiscardIfDirty())
             return;
+        MarkChangesHandled();
         _studio.ShowGallery();
     }
 
@@ -278,6 +281,14 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         SaveStatus = dirty ? "تعديلات غير محفوظة" : "تم الحفظ";
     }
 
+    public void MarkChangesHandled() => SetDirty(false);
+
+    private bool DiscardChanges()
+    {
+        SetDirty(false);
+        return true;
+    }
+
     public bool ConfirmDiscardIfDirty()
     {
         if (!_isDirty) return true;
@@ -287,7 +298,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         return result switch
         {
             UnsavedChangesDialogResult.Save => SaveInternal(),
-            UnsavedChangesDialogResult.Discard => true,
+            UnsavedChangesDialogResult.Discard => DiscardChanges(),
             _ => false
         };
     }
@@ -320,7 +331,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         if (name is null) return;
         var template = _store.CreateNew(name);
         LoadTemplate(template);
-        BeautifulMessageDialog.ShowSuccess("تم إنشاء القالب.");
+            BeautifulMessageDialog.ShowSuccess("تم إنشاء قالب مطابق لطباعة فاتورة المبيعات الحالية. يمكنك تعديل التصميم بعد ذلك.");
     }
 
     [RelayCommand]
@@ -388,6 +399,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         // Inside the studio: return to the card gallery instead of the old dialog.
         if (_studio is not null)
         {
+            MarkChangesHandled();
             _studio.ShowGallery();
             return;
         }
@@ -584,12 +596,31 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         }
     }
 
+    public void SelectPrintSettingsBranding()
+    {
+        if (BrandingMode != InvoiceDesignBrandingMode.UsePrintSettings)
+            BrandingMode = InvoiceDesignBrandingMode.UsePrintSettings;
+    }
+
+    public void SelectCustomBranding()
+    {
+        if (BrandingMode != InvoiceDesignBrandingMode.Custom)
+            BrandingMode = InvoiceDesignBrandingMode.Custom;
+    }
+
     [RelayCommand]
-    private void AlignLeft() => AlignSelected(e => e.X = SelectedElements.Min(x => x.X));
+    private void AlignLeft()
+    {
+        if (TryAlignSingle(e => e.X = MarginLeft))
+            return;
+        AlignSelected(e => e.X = SelectedElements.Min(x => x.X));
+    }
 
     [RelayCommand]
     private void AlignRight()
     {
+        if (TryAlignSingle(e => e.X = PageWidth - MarginRight - e.Width))
+            return;
         var right = SelectedElements.Max(x => x.X + x.Width);
         AlignSelected(e => e.X = right - e.Width);
     }
@@ -597,8 +628,21 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     [RelayCommand]
     private void AlignCenter()
     {
+        if (TryAlignSingle(e => e.X = (PageWidth - e.Width) / 2))
+            return;
         var center = SelectedElements.Average(x => x.X + x.Width / 2);
         AlignSelected(e => e.X = center - e.Width / 2);
+    }
+
+    private bool TryAlignSingle(Action<DesignElementViewModel> action)
+    {
+        if (SelectedElements.Count != 1 || SelectedElement is null || SelectedElement.IsLocked)
+            return SelectedElements.Count < 2;
+
+        action(SelectedElement);
+        CommitHistory();
+        SetDirty(true);
+        return true;
     }
 
     [RelayCommand]
@@ -650,16 +694,13 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     private void AddTableColumn()
     {
         if (SelectedElement is null || !SelectedElement.IsTable) return;
-        var col = new TableColumnDefinition
-        {
-            Header = "عمود جديد",
-            FieldKey = "Custom",
-            Width = 80
-        };
+        var field = InvoiceTableFields.NextUnused(SelectedElement.Columns);
+        var col = InvoiceTableFields.CreateColumn(field);
         SelectedElement.Columns.Add(col);
         SelectedElement.SyncColumnsToModel();
         CommitHistory();
         SetDirty(true);
+        StatusText = $"تمت إضافة العمود وربطه بـ {field.Label}";
     }
 
     [RelayCommand]
@@ -687,6 +728,19 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         SelectedElement.SyncColumnsToModel();
         CommitHistory();
         SetDirty(true);
+    }
+
+    [RelayCommand]
+    private void ApplyTableStyle(TableStylePreset? style)
+    {
+        if (SelectedElement is null || !SelectedElement.IsTable || style is null)
+            return;
+
+        TableStyleCatalog.Apply(SelectedElement.Model, style);
+        SelectedElement.RaiseAll();
+        CommitHistory();
+        SetDirty(true);
+        StatusText = $"تم تطبيق شكل الجدول: {style.Name}";
     }
 
     [RelayCommand]

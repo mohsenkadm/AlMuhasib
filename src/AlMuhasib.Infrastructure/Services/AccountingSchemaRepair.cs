@@ -265,6 +265,7 @@ public static class AccountingSchemaRepair
             await TryExecAsync(db, UserTaskSchema.StampHistorySql, cancellationToken);
         await TryExecAsync(db, CustomerFollowUpSchema.EnsureSql, cancellationToken);
         await TryExecAsync(db, DocumentArchiveSchemaSql.CreateTables, cancellationToken);
+        await TryExecAsync(db, HrSchema.EnsureSql, cancellationToken);
     }
 
     public static async Task<bool> IsVoucherSchemaReadyAsync(

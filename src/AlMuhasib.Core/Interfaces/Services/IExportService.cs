@@ -213,6 +213,7 @@ public class InvoicePrintItem
     public decimal DiscountPercent { get; set; }
     public decimal DiscountAmount { get; set; }
     public string? WarehouseName { get; set; }
+    public string? UnitName { get; set; }
 
     public int? KaratValue { get; set; }
     public decimal? WeightGrams { get; set; }

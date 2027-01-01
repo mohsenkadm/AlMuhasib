@@ -85,6 +85,7 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _allowNegativeStockSales;
 
     [ObservableProperty] private bool _monthlyBusinessStory;
+    [ObservableProperty] private bool _hrManagement;
     [ObservableProperty] private bool _storyAutoPlay = true;
     [ObservableProperty] private bool _storyReduceMotion;
     [ObservableProperty] private int _storySlideDurationSeconds = 5;
@@ -117,6 +118,7 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
             ProductDiscountEnabled, LoyaltySystem, ProductOffers, SalesRepresentatives,
             DamageInvoices, PriceQuotes, AllowNegativeStockSales,
             MonthlyBusinessStory,
+            HrManagement,
             TemplateMobileShop, TemplateClothing,
             TemplateConstruction, TemplatePharmacy, CarShowroom, SettleCreditInvoicesInReports,
             InvestorProfitEligibility15Days);
@@ -271,6 +273,7 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
         InvestorProfitEligibility15Days = f.InvestorProfitEligibility15Days;
         AllowNegativeStockSales = f.AllowNegativeStockSales;
         MonthlyBusinessStory = f.MonthlyBusinessStory;
+        HrManagement = f.HrManagement;
         var story = shared.Story ?? new MonthlyBusinessStoryOptions();
         StoryAutoPlay = story.AutoPlay;
         StoryReduceMotion = story.ReduceMotion;
@@ -362,6 +365,7 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
     partial void OnInvestorProfitEligibility15DaysChanged(bool value) => NotifyFeaturesCount();
     partial void OnAllowNegativeStockSalesChanged(bool value) => NotifyFeaturesCount();
     partial void OnMonthlyBusinessStoryChanged(bool value) => NotifyFeaturesCount();
+    partial void OnHrManagementChanged(bool value) => NotifyFeaturesCount();
     partial void OnStorySlideDurationSecondsChanged(int value)
     {
         var clamped = Math.Clamp(value, 3, 12);
@@ -438,7 +442,8 @@ public partial class BusinessFeaturesSettingsViewModel : ViewModelBase
             SettleCreditInvoicesInReports = SettleCreditInvoicesInReports,
             InvestorProfitEligibility15Days = InvestorProfitEligibility15Days,
             AllowNegativeStockSales = AllowNegativeStockSales,
-            MonthlyBusinessStory = MonthlyBusinessStory
+            MonthlyBusinessStory = MonthlyBusinessStory,
+            HrManagement = HrManagement
         };
 
         var whatsApp = new WhatsAppApiSettings

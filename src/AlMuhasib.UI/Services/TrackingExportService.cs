@@ -1,5 +1,6 @@
 using AlMuhasib.Core.Interfaces.Services;
 using AlMuhasib.Shared.Services;
+using AlMuhasib.UI.Services.InvoiceDesign;
 
 namespace AlMuhasib.UI.Services;
 
@@ -10,11 +11,16 @@ public sealed class TrackingExportService : IExportService
 {
     private readonly ExcelExportService _inner;
     private readonly IRecentExcelExportService _recentExcel;
+    private readonly InvoiceDesignLivePrintService _designedPrint;
 
-    public TrackingExportService(ExcelExportService inner, IRecentExcelExportService recentExcel)
+    public TrackingExportService(
+        ExcelExportService inner,
+        IRecentExcelExportService recentExcel,
+        InvoiceDesignLivePrintService designedPrint)
     {
         _inner = inner;
         _recentExcel = recentExcel;
+        _designedPrint = designedPrint;
     }
 
     public byte[] ExportToExcel<T>(IEnumerable<T> data, string sheetName = "Sheet1") =>
@@ -75,6 +81,9 @@ public sealed class TrackingExportService : IExportService
         else if (string.IsNullOrWhiteSpace(model.PaperSize))
             model.PaperSize = InvoicePaperSizes.Normalize(PrintPreferences.PaperSize);
 
+        if (InvoiceDesignLivePrintService.ShouldUseDesignedTemplate(model) && _designedPrint.TryPrint(model))
+            return;
+
         _inner.PrintInvoice(model);
     }
 
@@ -89,6 +98,14 @@ public sealed class TrackingExportService : IExportService
             model.PaperSize = InvoicePaperSizes.A4Landscape;
         else if (string.IsNullOrWhiteSpace(model.PaperSize))
             model.PaperSize = InvoicePaperSizes.Normalize(PrintPreferences.PaperSize);
+
+        if (InvoiceDesignLivePrintService.ShouldUseDesignedTemplate(model))
+        {
+            var designedPath = _designedPrint.TryExportPdf(model);
+            if (!string.IsNullOrWhiteSpace(designedPath))
+                return designedPath;
+        }
+
         return _inner.ExportInvoiceToPdf(model);
     }
 

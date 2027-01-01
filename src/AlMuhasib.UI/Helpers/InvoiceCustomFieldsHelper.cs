@@ -199,6 +199,9 @@ public static class InvoiceCustomFieldsHelper
         return int.TryParse(text, out var id) ? id : null;
     }
 
+    public static string? GetUnitName(string? customFieldsJson) =>
+        ExtractField(customFieldsJson, "__unit");
+
     private static string? ExtractField(string? json, string key)
     {
         if (string.IsNullOrWhiteSpace(json))

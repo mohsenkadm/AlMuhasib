@@ -333,6 +333,9 @@ public partial class DesignCanvasControl : UserControl
             case DesignElementType.Rectangle:
             case DesignElementType.Frame:
             {
+                if (!string.IsNullOrWhiteSpace(vm.Model.StrokeDashArray))
+                    return BuildDashedFrame(vm);
+
                 var shape = new Border
                 {
                     Background = BrushFrom(vm.FillColor, Brushes.Transparent),
@@ -343,18 +346,18 @@ public partial class DesignCanvasControl : UserControl
                 };
                 if (!string.IsNullOrWhiteSpace(vm.Text))
                 {
-                    shape.Child = new TextBlock
+                    var frameText = new TextBlock
                     {
                         Text = DummyInvoicePreviewData.Resolve(vm.FieldKey, vm.Text),
                         FontFamily = new FontFamily(vm.FontFamily),
                         FontSize = Math.Max(10, vm.FontSize),
                         FontWeight = vm.IsBold ? FontWeights.Bold : FontWeights.Normal,
                         Foreground = BrushFrom(vm.Foreground, Brushes.Black),
-                        TextAlignment = ToWpfAlign(vm.TextAlignment),
                         TextWrapping = TextWrapping.Wrap,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        HorizontalAlignment = HorizontalAlignment.Stretch
+                        VerticalAlignment = VerticalAlignment.Center
                     };
+                    DesignTextLayout.Apply(frameText, vm.TextAlignment, vm.FlowDirection);
+                    shape.Child = frameText;
                 }
                 return shape;
             }
@@ -399,21 +402,16 @@ public partial class DesignCanvasControl : UserControl
             BorderThickness = new Thickness(vm.BorderThickness),
             CornerRadius = new CornerRadius(vm.CornerRadius),
             Padding = new Thickness(vm.Padding),
-            Child = new TextBlock
-            {
-                Text = display,
-                FontFamily = new FontFamily(vm.FontFamily),
-                FontSize = vm.FontSize,
-                FontWeight = vm.IsBold ? FontWeights.Bold : FontWeights.Normal,
-                FontStyle = vm.IsItalic ? FontStyles.Italic : FontStyles.Normal,
-                Foreground = BrushFrom(vm.Foreground, Brushes.Black),
-                TextAlignment = ToWpfAlign(vm.TextAlignment),
-                TextWrapping = vm.Type == DesignElementType.MultilineText ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                VerticalAlignment = VerticalAlignment.Center,
-                FlowDirection = vm.FlowDirection == DesignFlowDirection.LeftToRight
-                    ? FlowDirection.LeftToRight
-                    : FlowDirection.RightToLeft
-            }
+            Child = CreateTextBlock(
+                display,
+                vm.FontFamily,
+                vm.FontSize,
+                vm.IsBold,
+                vm.IsItalic,
+                vm.Foreground,
+                vm.TextAlignment,
+                vm.FlowDirection,
+                vm.Type == DesignElementType.MultilineText)
         };
     }
 
@@ -471,10 +469,8 @@ public partial class DesignCanvasControl : UserControl
 
     private static FrameworkElement BuildTable(DesignElementViewModel vm)
     {
-        var grid = new Grid();
-        var columns = vm.Model.Columns.Where(c => c.IsVisible).ToList();
-        if (columns.Count == 0)
-            columns = DesignElementFactory.CreateDefaultColumns();
+        var grid = new Grid { FlowDirection = FlowDirection.LeftToRight };
+        var columns = DesignTextLayout.VisualColumns(vm.Model.Columns);
 
         foreach (var col in columns)
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(20, col.Width), GridUnitType.Star) });
@@ -494,7 +490,7 @@ public partial class DesignCanvasControl : UserControl
                     Background = BrushFrom(vm.HeaderBackground, Brushes.SteelBlue),
                     Padding = new Thickness(4),
                     BorderBrush = BrushFrom(vm.TableBorderColor, Brushes.LightSteelBlue),
-                    BorderThickness = new Thickness(0, 0, 0, vm.TableBorderThickness),
+                    BorderThickness = TableCellBorder(vm, c == columns.Count - 1),
                     Child = new TextBlock
                     {
                         Text = columns[c].Header,
@@ -521,27 +517,20 @@ public partial class DesignCanvasControl : UserControl
 
             for (var c = 0; c < columns.Count; c++)
             {
-                var text = columns[c].FieldKey switch
-                {
-                    "Number" => (r + 1).ToString(),
-                    "Description" => line.Description,
-                    "Unit" => line.Unit,
-                    "Quantity" => line.Quantity,
-                    "Price" => line.Price,
-                    "Discount" => line.Discount,
-                    "LineTotal" => line.LineTotal,
-                    _ => "—"
-                };
+                var text = InvoiceTableFields.CellText(
+                    columns[c].FieldKey,
+                    InvoiceTableFields.FromDummy(line, r));
                 var cell = new Border
                 {
                     Background = bg,
                     Padding = new Thickness(3),
                     BorderBrush = BrushFrom(vm.TableBorderColor, Brushes.LightSteelBlue),
-                    BorderThickness = new Thickness(0, 0, 0, vm.TableBorderThickness),
+                    BorderThickness = TableCellBorder(vm, c == columns.Count - 1),
                     Child = new TextBlock
                     {
                         Text = text,
                         FontSize = vm.CellFontSize,
+                        Foreground = BrushFrom(vm.CellForeground, Brushes.Black),
                         TextAlignment = TextAlignment.Center,
                         HorizontalAlignment = HorizontalAlignment.Center
                     }
@@ -554,11 +543,60 @@ public partial class DesignCanvasControl : UserControl
 
         return new Border
         {
-            Background = Brushes.White,
+            Background = BrushFrom(vm.RowBackground, Brushes.White),
             BorderBrush = BrushFrom(vm.TableBorderColor, Brushes.LightSteelBlue),
             BorderThickness = new Thickness(vm.TableBorderThickness),
             Child = grid
         };
+    }
+
+    private static Thickness TableCellBorder(DesignElementViewModel vm, bool isLast) =>
+        vm.ShowVerticalGrid
+            ? (isLast
+                ? new Thickness(0, 0, 0, vm.TableBorderThickness)
+                : new Thickness(0, 0, vm.TableBorderThickness, vm.TableBorderThickness))
+            : new Thickness(0, 0, 0, vm.TableBorderThickness);
+
+    private static UIElement BuildDashedFrame(DesignElementViewModel vm)
+    {
+        var grid = new Grid();
+        var rect = new System.Windows.Shapes.Rectangle
+        {
+            Stroke = BrushFrom(vm.StrokeColor, Brushes.SteelBlue),
+            StrokeThickness = Math.Max(1, vm.StrokeThickness),
+            Fill = BrushFrom(vm.FillColor, Brushes.Transparent),
+            RadiusX = vm.CornerRadius,
+            RadiusY = vm.CornerRadius,
+            StrokeDashArray = ParseDashArray(vm.Model.StrokeDashArray)
+        };
+        grid.Children.Add(rect);
+        if (!string.IsNullOrWhiteSpace(vm.Text))
+        {
+            var frameLabel = new TextBlock
+            {
+                Text = DummyInvoicePreviewData.Resolve(vm.FieldKey, vm.Text),
+                FontSize = Math.Max(10, vm.FontSize),
+                FontWeight = vm.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = BrushFrom(vm.Foreground, Brushes.Black),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DesignTextLayout.Apply(frameLabel, DesignTextAlignment.Center, vm.FlowDirection);
+            grid.Children.Add(frameLabel);
+        }
+        return grid;
+    }
+
+    private static DoubleCollection ParseDashArray(string? value)
+    {
+        var dashes = new DoubleCollection();
+        if (string.IsNullOrWhiteSpace(value))
+            return dashes;
+        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (double.TryParse(part, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n))
+                dashes.Add(n);
+        }
+        return dashes.Count == 0 ? new DoubleCollection { 5, 3 } : dashes;
     }
 
     private void OnElementMouseDown(object sender, MouseButtonEventArgs e)
@@ -1011,12 +1049,31 @@ public partial class DesignCanvasControl : UserControl
         }
     }
 
-    private static TextAlignment ToWpfAlign(DesignTextAlignment align) => align switch
+    private static TextBlock CreateTextBlock(
+        string text,
+        string fontFamily,
+        double fontSize,
+        bool bold,
+        bool italic,
+        string foreground,
+        DesignTextAlignment align,
+        DesignFlowDirection flow,
+        bool wrap)
     {
-        DesignTextAlignment.Center => TextAlignment.Center,
-        DesignTextAlignment.Left => TextAlignment.Left,
-        _ => TextAlignment.Right
-    };
+        var block = new TextBlock
+        {
+            Text = text,
+            FontFamily = new FontFamily(fontFamily),
+            FontSize = fontSize,
+            FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+            FontStyle = italic ? FontStyles.Italic : FontStyles.Normal,
+            Foreground = BrushFrom(foreground, Brushes.Black),
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        DesignTextLayout.Apply(block, align, flow);
+        return block;
+    }
 
     private static Brush BrushFrom(string? hex, Brush fallback)
     {

@@ -45,6 +45,8 @@ public sealed class DesignElement
     public double StrokeThickness { get; set; } = 1.5;
     public string StrokeColor { get; set; } = "#9E9E9E";
     public string FillColor { get; set; } = "Transparent";
+    /// <summary>Comma-separated dash pattern such as "5,3.2". Empty = solid stroke.</summary>
+    public string StrokeDashArray { get; set; } = string.Empty;
 
     // Table
     public List<TableColumnDefinition> Columns { get; set; } = [];
@@ -58,6 +60,9 @@ public sealed class DesignElement
     public double CellFontSize { get; set; } = 10;
     public int PreviewRowCount { get; set; } = 5;
     public bool ShowTableHeader { get; set; } = true;
+    public string CellForeground { get; set; } = "#1A1A1A";
+    public bool ShowVerticalGrid { get; set; }
+    public string TableStyleId { get; set; } = "CurrentPrint";
 
     [JsonIgnore]
     public bool IsSelected { get; set; }
@@ -96,6 +101,7 @@ public sealed class DesignElement
             StrokeThickness = StrokeThickness,
             StrokeColor = StrokeColor,
             FillColor = FillColor,
+            StrokeDashArray = StrokeDashArray,
             HeaderBackground = HeaderBackground,
             HeaderForeground = HeaderForeground,
             AlternatingRowBackground = AlternatingRowBackground,
@@ -106,6 +112,9 @@ public sealed class DesignElement
             CellFontSize = CellFontSize,
             PreviewRowCount = PreviewRowCount,
             ShowTableHeader = ShowTableHeader,
+            CellForeground = CellForeground,
+            ShowVerticalGrid = ShowVerticalGrid,
+            TableStyleId = TableStyleId,
             Columns = Columns.Select(c => c.Clone()).ToList()
         };
         return copy;

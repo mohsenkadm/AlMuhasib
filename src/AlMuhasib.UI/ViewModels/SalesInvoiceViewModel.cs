@@ -1860,6 +1860,7 @@ public partial class SalesInvoiceViewModel : ViewModelBase, IProductQuickSearchH
                     DiscountPercent = item.DiscountPercent,
                     DiscountAmount = item.DiscountAmount,
                     WarehouseName = warehouseName,
+                    UnitName = InvoiceCustomFieldsHelper.GetUnitName(item.CustomFieldsJson),
                     VehicleType = product?.VehicleType,
                     ChassisNumber = product?.ChassisNumber,
                     CarModel = product?.CarModel,
@@ -1904,7 +1905,9 @@ public partial class SalesInvoiceViewModel : ViewModelBase, IProductQuickSearchH
                 ItemName = i.ItemName,
                 Quantity = i.Quantity,
                 UnitPrice = 0,
-                TotalPrice = 0
+                TotalPrice = 0,
+                UnitName = i.UnitName,
+                WarehouseName = i.WarehouseName
             }).ToList()
         };
 

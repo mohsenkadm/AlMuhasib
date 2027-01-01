@@ -21,6 +21,10 @@ public static class PrintPreferences
     /// <summary>A4 invoice layout template: Classic, Compact, or Modern.</summary>
     public static string A4InvoiceTemplate { get; set; } = A4InvoiceTemplates.Classic;
     public static bool ShowPrintPreview { get; set; } = true;
+    /// <summary>Sales invoice print source: Current (built-in) or Designed (custom template).</summary>
+    public static string SalesInvoicePrintSource { get; set; } = SalesInvoicePrintSources.Current;
+    /// <summary>Selected designed sales-invoice template id when SalesInvoicePrintSource is Designed.</summary>
+    public static string? DesignedSalesInvoiceTemplateId { get; set; }
 
     public static void Load()
     {
@@ -44,6 +48,10 @@ public static class PrintPreferences
                 : data.GoldReceiptPaperSize;
             A4InvoiceTemplate = A4InvoiceTemplates.Normalize(data.A4InvoiceTemplate);
             ShowPrintPreview = data.ShowPrintPreview;
+            SalesInvoicePrintSource = SalesInvoicePrintSources.Normalize(data.SalesInvoicePrintSource);
+            DesignedSalesInvoiceTemplateId = string.IsNullOrWhiteSpace(data.DesignedSalesInvoiceTemplateId)
+                ? null
+                : data.DesignedSalesInvoiceTemplateId.Trim();
         }
         catch
         {
@@ -66,7 +74,9 @@ public static class PrintPreferences
                 PosReceiptPaperSize = PosReceiptPaperSize,
                 GoldReceiptPaperSize = GoldReceiptPaperSize,
                 A4InvoiceTemplate = A4InvoiceTemplates.Normalize(A4InvoiceTemplate),
-                ShowPrintPreview = ShowPrintPreview
+                ShowPrintPreview = ShowPrintPreview,
+                SalesInvoicePrintSource = SalesInvoicePrintSources.Normalize(SalesInvoicePrintSource),
+                DesignedSalesInvoiceTemplateId = DesignedSalesInvoiceTemplateId
             };
 
             var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
@@ -86,7 +96,21 @@ public static class PrintPreferences
         public string GoldReceiptPaperSize { get; set; } = "A4";
         public string A4InvoiceTemplate { get; set; } = A4InvoiceTemplates.Classic;
         public bool ShowPrintPreview { get; set; } = true;
+        public string SalesInvoicePrintSource { get; set; } = SalesInvoicePrintSources.Current;
+        public string? DesignedSalesInvoiceTemplateId { get; set; }
     }
+}
+
+public static class SalesInvoicePrintSources
+{
+    public const string Current = "Current";
+    public const string Designed = "Designed";
+
+    public static string Normalize(string? value) =>
+        string.Equals(value, Designed, StringComparison.OrdinalIgnoreCase) ? Designed : Current;
+
+    public static bool UsesDesignedTemplate =>
+        Normalize(PrintPreferences.SalesInvoicePrintSource) == Designed;
 }
 
 /// <summary>Placeholder A4 invoice print templates — visual design to be finalized later.</summary>

@@ -91,6 +91,16 @@ public sealed class AppPageCatalog
     private static void Add(List<AppPageEntry> list, HashSet<string> seen, AppPageEntry entry)
     {
         if (seen.Add(entry.Key))
+        {
             list.Add(entry);
+            return;
+        }
+
+        if (!entry.IsVisible)
+            return;
+
+        var index = list.FindIndex(p => string.Equals(p.Key, entry.Key, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0 && !list[index].IsVisible)
+            list[index] = entry;
     }
 }

@@ -35,6 +35,13 @@ public static class ScreenPermissionRegistry
     public const string PriceQuotesReport = "PriceQuotesReport";
     public const string DocumentArchive = "DocumentArchive";
     public const string CustomerFollowUps = "CustomerFollowUps";
+    public const string HrShifts = "HrShifts";
+    public const string HrAttendance = "HrAttendance";
+    public const string HrLeaves = "HrLeaves";
+    public const string HrAdjustments = "HrAdjustments";
+    public const string HrAdvanceSchedules = "HrAdvanceSchedules";
+    public const string HrPayroll = "HrPayroll";
+    public const string HrReports = "HrReports";
     public const string PackagingStockReport = "PackagingStockReport";
     public const string MinimumQuantityReport = "MinimumQuantityReport";
     public const string AiAssistant = "AiAssistant";
@@ -189,6 +196,13 @@ public static class ScreenPermissionRegistry
         ("Drivers", "السواقين"),
         ("Employees", "الموظفون"),
         ("EmployeeStatement", "كشف حساب موظف"),
+        (HrShifts, "الشيفتات وأوقات الدوام"),
+        (HrAttendance, "الحضور والانصراف"),
+        (HrLeaves, "الإجازات"),
+        (HrAdjustments, "المكافآت والخصومات والإضافي"),
+        (HrAdvanceSchedules, "جدولة السلف والقروض"),
+        (HrPayroll, "كشف الرواتب الشهري"),
+        (HrReports, "تقارير الموارد البشرية"),
         ("SalesRepresentatives", "المندوبين"),
         ("SalesRepCommissionRules", "قواعد عمولة المندوبين"),
         ("SalesRepTargets", "أهداف المندوبين"),
@@ -332,6 +346,13 @@ public static class ScreenPermissionRegistry
         [typeof(DriversViewModel)] = "Drivers",
         [typeof(EmployeesViewModel)] = "Employees",
         [typeof(EmployeeStatementViewModel)] = "EmployeeStatement",
+        [typeof(HrShiftsViewModel)] = HrShifts,
+        [typeof(HrAttendanceViewModel)] = HrAttendance,
+        [typeof(HrLeavesViewModel)] = HrLeaves,
+        [typeof(HrAdjustmentsViewModel)] = HrAdjustments,
+        [typeof(HrAdvanceSchedulesViewModel)] = HrAdvanceSchedules,
+        [typeof(HrPayrollViewModel)] = HrPayroll,
+        [typeof(HrReportsViewModel)] = HrReports,
         [typeof(SalesRepresentativesViewModel)] = "SalesRepresentatives",
         [typeof(SalesRepCommissionRulesViewModel)] = "SalesRepCommissionRules",
         [typeof(SalesRepTargetsViewModel)] = "SalesRepTargets",
@@ -482,6 +503,13 @@ public static class ScreenPermissionRegistry
         ["Drivers"] = typeof(DriversViewModel),
         ["Employees"] = typeof(EmployeesViewModel),
         ["EmployeeStatement"] = typeof(EmployeeStatementViewModel),
+        [HrShifts] = typeof(HrShiftsViewModel),
+        [HrAttendance] = typeof(HrAttendanceViewModel),
+        [HrLeaves] = typeof(HrLeavesViewModel),
+        [HrAdjustments] = typeof(HrAdjustmentsViewModel),
+        [HrAdvanceSchedules] = typeof(HrAdvanceSchedulesViewModel),
+        [HrPayroll] = typeof(HrPayrollViewModel),
+        [HrReports] = typeof(HrReportsViewModel),
         ["SalesRepresentatives"] = typeof(SalesRepresentativesViewModel),
         ["SalesRepCommissionRules"] = typeof(SalesRepCommissionRulesViewModel),
         ["SalesRepTargets"] = typeof(SalesRepTargetsViewModel),

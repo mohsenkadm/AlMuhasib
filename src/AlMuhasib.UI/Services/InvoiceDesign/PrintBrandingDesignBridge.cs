@@ -5,8 +5,7 @@ using AlMuhasib.UI.Models.InvoiceDesign;
 namespace AlMuhasib.UI.Services.InvoiceDesign;
 
 /// <summary>
-/// Builds locked designer bands that mirror Print Settings header/footer.
-/// Preview-only — does not alter the live sales print pipeline.
+/// Builds locked designer bands that mirror the current sales-invoice print header/footer.
 /// </summary>
 public static class PrintBrandingDesignBridge
 {
@@ -15,6 +14,46 @@ public static class PrintBrandingDesignBridge
 
     public static bool IsBrandingBand(DesignElement el) =>
         el.FieldKey is HeaderBandKey or FooterBandKey;
+
+    public static double EstimateHeaderHeight(PrintBrandingSnapshot? branding = null)
+    {
+        branding ??= PrintBrandingProvider.Current;
+        if (!branding.HasHeaderContent)
+            return 8;
+
+        double height = 10;
+        if (branding.ShowHeaderImage && branding.HeaderImageData is { Length: > 0 })
+            height += 92;
+        if (branding.ShowHeaderText)
+        {
+            if (!string.IsNullOrWhiteSpace(branding.CompanyName))
+                height += 28;
+            if (!string.IsNullOrWhiteSpace(branding.Email))
+                height += 16;
+            if (!string.IsNullOrWhiteSpace(branding.Details))
+                height += 16;
+        }
+
+        return height + 12;
+    }
+
+    public static double EstimateFooterHeight(PrintBrandingSnapshot? branding = null)
+    {
+        branding ??= PrintBrandingProvider.Current;
+        if (!branding.HasFooterContent)
+            return 28;
+
+        double height = 16;
+        if (branding.ShowFooterImage && branding.FooterImageData is { Length: > 0 })
+            height += 56;
+        if (branding.ShowFooterText && !string.IsNullOrWhiteSpace(branding.FooterText))
+            height += 16;
+        if (!string.IsNullOrWhiteSpace(branding.Address) ||
+            !string.IsNullOrWhiteSpace(branding.PhonePrimary) ||
+            !string.IsNullOrWhiteSpace(branding.PhoneSecondary))
+            height += 16;
+        return height + 10;
+    }
 
     public static IReadOnlyList<DesignElement> CreateBands(
         double pageWidth,
@@ -25,31 +64,7 @@ public static class PrintBrandingDesignBridge
         var list = new List<DesignElement>();
         const double margin = 36;
         var contentW = Math.Max(200, pageWidth - (margin * 2));
-
-        var headerH = branding.HasHeaderContent ? 110.0 : 56.0;
-        list.Add(new DesignElement
-        {
-            Type = DesignElementType.Frame,
-            Name = "هيدر الإعدادات (مثبت)",
-            FieldKey = HeaderBandKey,
-            X = margin,
-            Y = 16,
-            Width = contentW,
-            Height = headerH,
-            IsLocked = true,
-            ZIndex = -20,
-            StrokeColor = "#3D6F9A",
-            StrokeThickness = 1.4,
-            FillColor = "#E6EEF5",
-            CornerRadius = 10,
-            Background = "#E6EEF5",
-            Foreground = "#0B2C4A",
-            Text = BuildHeaderPreviewText(branding),
-            FontSize = 12,
-            IsBold = true,
-            TextAlignment = DesignTextAlignment.Center,
-            Padding = 10
-        });
+        var y = 10.0;
 
         if (branding.ShowHeaderImage && branding.HeaderImageData is { Length: > 0 })
         {
@@ -58,41 +73,110 @@ public static class PrintBrandingDesignBridge
                 Type = DesignElementType.Image,
                 Name = "صورة هيدر الإعدادات",
                 FieldKey = HeaderBandKey,
-                X = margin + 12,
-                Y = 28,
-                Width = Math.Max(160, contentW - 24),
-                Height = Math.Min(72, headerH - 20),
+                X = margin,
+                Y = y,
+                Width = contentW,
+                Height = 88,
                 IsLocked = true,
-                ZIndex = -19,
+                ZIndex = -20,
                 ImageData = $"data:image/png;base64,{Convert.ToBase64String(branding.HeaderImageData)}",
                 ImageStretch = ImageStretchKind.Uniform,
-                BorderThickness = 0
+                BorderThickness = 0,
+                Background = "Transparent"
+            });
+            y += 92;
+        }
+
+        if (branding.ShowHeaderText)
+        {
+            if (!string.IsNullOrWhiteSpace(branding.CompanyName))
+            {
+                list.Add(LockedText("اسم الشركة من الإعدادات", branding.CompanyName, margin, y, contentW, 26, 20, "#0D47A1", true));
+                y += 28;
+            }
+
+            if (!string.IsNullOrWhiteSpace(branding.Email))
+            {
+                list.Add(LockedText("بريد الشركة من الإعدادات", branding.Email, margin, y, contentW, 16, 11, "#616161", false));
+                y += 16;
+            }
+
+            if (!string.IsNullOrWhiteSpace(branding.Details))
+            {
+                list.Add(LockedText("تفاصيل الشركة من الإعدادات", branding.Details, margin, y, contentW, 16, 10, "#757575", false));
+                y += 16;
+            }
+        }
+
+        if (branding.HasHeaderContent)
+        {
+            list.Add(new DesignElement
+            {
+                Type = DesignElementType.Line,
+                Name = "فاصل هيدر الإعدادات",
+                FieldKey = HeaderBandKey,
+                X = margin,
+                Y = y + 4,
+                Width = contentW,
+                Height = 2,
+                IsLocked = true,
+                ZIndex = -18,
+                StrokeColor = "#E0E0E0",
+                StrokeThickness = 2
             });
         }
 
-        var footerH = branding.HasFooterContent ? 72.0 : 44.0;
+        var footerH = EstimateFooterHeight(branding);
+        var footerY = Math.Max(EstimateHeaderHeight(branding) + 40, pageHeight - footerH - 12);
+
         list.Add(new DesignElement
         {
-            Type = DesignElementType.Frame,
-            Name = "فوتر الإعدادات (مثبت)",
+            Type = DesignElementType.Line,
+            Name = "فاصل فوتر الإعدادات",
             FieldKey = FooterBandKey,
             X = margin,
-            Y = Math.Max(headerH + 40, pageHeight - footerH - 20),
+            Y = footerY,
             Width = contentW,
-            Height = footerH,
+            Height = 2,
             IsLocked = true,
-            ZIndex = -18,
-            StrokeColor = "#8A9BAD",
-            StrokeThickness = 1.2,
-            FillColor = "#F7FBFE",
-            CornerRadius = 8,
-            Background = "#F7FBFE",
-            Foreground = "#455A64",
-            Text = BuildFooterPreviewText(branding),
-            FontSize = 11,
-            TextAlignment = DesignTextAlignment.Center,
-            Padding = 8
+            ZIndex = -17,
+            StrokeColor = "#E0E0E0",
+            StrokeThickness = 2
         });
+
+        var fy = footerY + 8;
+        if (branding.ShowFooterImage && branding.FooterImageData is { Length: > 0 })
+        {
+            list.Add(new DesignElement
+            {
+                Type = DesignElementType.Image,
+                Name = "صورة فوتر الإعدادات",
+                FieldKey = FooterBandKey,
+                X = margin,
+                Y = fy,
+                Width = contentW,
+                Height = 50,
+                IsLocked = true,
+                ZIndex = -16,
+                ImageData = $"data:image/png;base64,{Convert.ToBase64String(branding.FooterImageData)}",
+                ImageStretch = ImageStretchKind.Uniform,
+                BorderThickness = 0,
+                Background = "Transparent"
+            });
+            fy += 54;
+        }
+
+        if (branding.ShowFooterText && !string.IsNullOrWhiteSpace(branding.FooterText))
+        {
+            list.Add(LockedFooterText("نص فوتر الإعدادات", branding.FooterText, margin, fy, contentW));
+            fy += 16;
+        }
+
+        var contact = BuildFooterContactLine(branding);
+        if (!string.IsNullOrWhiteSpace(contact))
+            list.Add(LockedFooterText("بيانات تواصل الفوتر", contact, margin, fy, contentW));
+        else if (!branding.HasFooterContent)
+            list.Add(LockedFooterText("سطر الطباعة", $"طُبع بتاريخ: {DateTime.Now:yyyy/MM/dd HH:mm}", margin, fy, contentW));
 
         return list;
     }
@@ -114,42 +198,56 @@ public static class PrintBrandingDesignBridge
         return template;
     }
 
-    private static string BuildHeaderPreviewText(PrintBrandingSnapshot branding)
+    private static DesignElement LockedText(
+        string name, string text, double x, double y, double width, double height,
+        double fontSize, string color, bool bold) => new()
     {
-        if (!branding.HasHeaderContent)
-            return "هيدر إعدادات الطباعة\n(لا يوجد محتوى حالياً — عدّل إعدادات الطباعة أو اختر التخصيص اليدوي)";
+        Type = DesignElementType.Text,
+        Name = name,
+        FieldKey = HeaderBandKey,
+        X = x,
+        Y = y,
+        Width = width,
+        Height = height,
+        IsLocked = true,
+        ZIndex = -19,
+        Text = text,
+        FontSize = fontSize,
+        IsBold = bold,
+        Foreground = color,
+        TextAlignment = DesignTextAlignment.Center,
+        Background = "Transparent",
+        BorderThickness = 0
+    };
 
-        var lines = new List<string>();
-        if (branding.ShowHeaderText)
-        {
-            if (!string.IsNullOrWhiteSpace(branding.CompanyName))
-                lines.Add(branding.CompanyName);
-            if (!string.IsNullOrWhiteSpace(branding.Details))
-                lines.Add(branding.Details);
-            if (!string.IsNullOrWhiteSpace(branding.Email))
-                lines.Add(branding.Email);
-        }
-
-        if (branding.ShowHeaderImage && branding.HeaderImageData is { Length: > 0 })
-            lines.Add("🖼 صورة الهيدر من الإعدادات");
-
-        return string.Join('\n', lines);
-    }
-
-    private static string BuildFooterPreviewText(PrintBrandingSnapshot branding)
+    private static DesignElement LockedFooterText(string name, string text, double x, double y, double width) => new()
     {
-        if (!branding.HasFooterContent)
-            return "فوتر إعدادات الطباعة — جاهز للربط عند الطباعة لاحقاً";
+        Type = DesignElementType.Text,
+        Name = name,
+        FieldKey = FooterBandKey,
+        X = x,
+        Y = y,
+        Width = width,
+        Height = 16,
+        IsLocked = true,
+        ZIndex = -15,
+        Text = text,
+        FontSize = 10,
+        Foreground = "#757575",
+        TextAlignment = DesignTextAlignment.Center,
+        Background = "Transparent",
+        BorderThickness = 0
+    };
 
+    private static string BuildFooterContactLine(PrintBrandingSnapshot branding)
+    {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(branding.Address))
             parts.Add(branding.Address);
         if (!string.IsNullOrWhiteSpace(branding.PhonePrimary))
-            parts.Add(branding.PhonePrimary);
+            parts.Add($"هاتف: {branding.PhonePrimary}");
         if (!string.IsNullOrWhiteSpace(branding.PhoneSecondary))
-            parts.Add(branding.PhoneSecondary);
-        if (branding.ShowFooterText && !string.IsNullOrWhiteSpace(branding.FooterText))
-            parts.Add(branding.FooterText);
-        return string.Join("  ·  ", parts);
+            parts.Add($"هاتف: {branding.PhoneSecondary}");
+        return string.Join("  |  ", parts);
     }
 }

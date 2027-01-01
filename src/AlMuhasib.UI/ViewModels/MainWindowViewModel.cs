@@ -851,6 +851,14 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         var screenName = ScreenPermissionRegistry.GetScreenName(viewModelType);
+        if (AlMuhasib.Core.Helpers.HrMenuVisibility.IsHrOnlyScreen(screenName)
+            && !_userPreferences.Current.FeatureFlags.HrManagement)
+        {
+            deniedMessage = "ميزة الموارد البشرية غير مفعّلة";
+            _toast.ShowWarning(deniedMessage);
+            return false;
+        }
+
         if (_currentUserService.CanView(screenName))
         {
             deniedMessage = null;
@@ -864,6 +872,14 @@ public partial class MainWindowViewModel : ObservableObject
 
     private bool TryAuthorizeScreen(string screenName, out string? deniedMessage)
     {
+        if (AlMuhasib.Core.Helpers.HrMenuVisibility.IsHrOnlyScreen(screenName)
+            && !_userPreferences.Current.FeatureFlags.HrManagement)
+        {
+            deniedMessage = "ميزة الموارد البشرية غير مفعّلة";
+            _toast.ShowWarning(deniedMessage);
+            return false;
+        }
+
         if (_currentUserService.CanView(screenName))
         {
             deniedMessage = null;
@@ -887,6 +903,11 @@ public partial class MainWindowViewModel : ObservableObject
             if (item.IsMenuSectionLabel)
                 continue;
 
+            // أبناء الفلاوت حُسبت رؤيتهم مع الكروب، بما فيها قواعد الموارد البشرية.
+            // التمريرة الثانية على FlattenMenuItems تعيد ضبط IsVisible بدون تلك القواعد.
+            if (item.IsSubItem)
+                continue;
+
             if (item.IsReportCategory)
             {
                 foreach (var child in item.Children)
@@ -897,11 +918,12 @@ public partial class MainWindowViewModel : ObservableObject
                     var childPermitted = child.ViewModelType == typeof(DeveloperSystemSwitchViewModel)
                         || _currentUserService.CanView(child.ScreenName);
                     var childFeatureOk = IsFeatureFlagVisible(child, flags);
+                    var childHrOk = AlMuhasib.Core.Helpers.HrMenuVisibility.Allow(item.CategoryKey, child.ScreenName, flags.HrManagement);
                     // شاشات الميزات: العلم فقط. باقي الشاشات: تخصيص القائمة.
                     var childPrefOk = IsControlledByFeatureFlag(child)
                         || !IsCustomizableMenuItem(child)
                         || !hidden.Contains(GetMenuPreferenceKey(child));
-                    child.IsVisible = childPermitted && childFeatureOk && childPrefOk;
+                    child.IsVisible = childPermitted && childFeatureOk && childHrOk && childPrefOk;
                 }
 
                 item.IsVisible = item.Children.Any(c => c.IsVisible);
@@ -949,6 +971,14 @@ public partial class MainWindowViewModel : ObservableObject
         ApplyWorkspaceProfile();
         CanUseAiAssistant = _serviceProvider.GetService<IAssistantAccessGuard>()?.CanOpen == true;
         ReloadSimpleTiles();
+
+        if (IsReportFlyoutOpen && ActiveReportCategory is { } openCategory)
+        {
+            if (!openCategory.IsVisible)
+                CloseReportFlyout();
+            else
+                ShowReportFlyout(openCategory);
+        }
     }
 
     private void ResetMenuVisibilityOnLogout()
@@ -1536,7 +1566,8 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     private NavigationMenuItem? FindMenuItemByPreferenceKey(string key) =>
-        FlattenMenuItems().FirstOrDefault(m => GetMenuPreferenceKey(m) == key);
+        FlattenMenuItems().FirstOrDefault(m => GetMenuPreferenceKey(m) == key && m.IsVisible)
+        ?? FlattenMenuItems().FirstOrDefault(m => GetMenuPreferenceKey(m) == key);
 
     private void UpdateTabCloseStates()
     {

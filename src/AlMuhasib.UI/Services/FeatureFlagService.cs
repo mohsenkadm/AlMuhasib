@@ -58,6 +58,7 @@ public sealed class FeatureFlagService : IFeatureFlagService
     public bool InvestorProfitEligibility15Days => Current.InvestorProfitEligibility15Days;
     public bool AllowNegativeStockSales => Current.AllowNegativeStockSales;
     public bool MonthlyBusinessStory => Current.MonthlyBusinessStory;
+    public bool HrManagement => Current.HrManagement;
 
     public bool AnyMarketTemplateEnabled =>
         TemplateMobileShop || TemplateClothing || TemplateConstruction || TemplatePharmacy || CarShowroom;

@@ -85,7 +85,8 @@ public sealed class SharedFeatureSettingsPayload
         SettleCreditInvoicesInReports = source.SettleCreditInvoicesInReports,
         InvestorProfitEligibility15Days = source.InvestorProfitEligibility15Days,
         AllowNegativeStockSales = source.AllowNegativeStockSales,
-        MonthlyBusinessStory = source.MonthlyBusinessStory
+        MonthlyBusinessStory = source.MonthlyBusinessStory,
+        HrManagement = source.HrManagement
     };
 
     private static WhatsAppApiSettings CloneWhatsApp(WhatsAppApiSettings? source) => new()

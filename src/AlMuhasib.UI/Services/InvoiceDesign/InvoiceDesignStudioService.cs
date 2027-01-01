@@ -38,6 +38,7 @@ public sealed class InvoiceDesignStudioService : IInvoiceDesignStudioService
         {
             if (!designer.ConfirmDiscardIfDirty())
                 return;
+            designer.MarkChangesHandled();
         }
 
         _galleryVm ??= new InvoiceTemplateGalleryViewModel(
@@ -105,7 +106,7 @@ public sealed class InvoiceDesignStudioService : IInvoiceDesignStudioService
 
     private void EnsureWindow()
     {
-        if (_window is { IsLoaded: true })
+        if (_window is not null)
             return;
 
         _window = new InvoiceDesignStudioWindow

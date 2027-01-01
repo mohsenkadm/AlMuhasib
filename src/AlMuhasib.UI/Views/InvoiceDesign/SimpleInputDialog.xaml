@@ -3,28 +3,62 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="إدخال"
-        Height="200" Width="420"
+        Width="520"
+        MinWidth="480"
+        MinHeight="300"
+        SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         FlowDirection="RightToLeft"
         FontFamily="{DynamicResource AppFont}"
         Background="{DynamicResource CardBrush}"
         TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
-    <Grid Margin="20">
+    <Grid Margin="28,24,28,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
-        <TextBox x:Name="InputBox" Grid.Row="1"
-                 materialDesign:HintAssist.Hint="الاسم"
+
+        <TextBlock x:Name="TitleText"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,8"/>
+
+        <TextBlock x:Name="HintText"
+                   Grid.Row="1"
+                   Text="أدخل اسماً واضحاً للقالب ثم اضغط موافق للمتابعة."
+                   FontSize="13"
+                   Opacity="0.75"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,16"/>
+
+        <TextBox x:Name="InputBox"
+                 Grid.Row="2"
+                 MinHeight="52"
+                 FontSize="15"
+                 VerticalContentAlignment="Center"
+                 materialDesign:HintAssist.Hint="اسم القالب"
                  Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                 Margin="0,0,0,16"/>
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left">
-            <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="100" Margin="0,0,8,0" Click="Ok_Click" IsDefault="True"/>
-            <Button Content="إلغاء" Style="{StaticResource OutlinedButton}" Width="100" IsCancel="True" Click="Cancel_Click"/>
+                 Margin="0,0,0,24"/>
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Left">
+            <Button Content="موافق"
+                    Style="{StaticResource PrimaryButton}"
+                    MinWidth="120"
+                    Height="42"
+                    Margin="0,0,10,0"
+                    Click="Ok_Click"
+                    IsDefault="True"/>
+            <Button Content="إلغاء"
+                    Style="{StaticResource OutlinedButton}"
+                    MinWidth="120"
+                    Height="42"
+                    IsCancel="True"
+                    Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>

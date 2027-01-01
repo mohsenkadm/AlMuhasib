@@ -6,7 +6,7 @@ namespace AlMuhasib.UI.Models.InvoiceDesign;
 /// </summary>
 public sealed class InvoiceDesignTemplate
 {
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
     public const string DefaultTemplateName = "القالب الافتراضي – Default Invoice Template";
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

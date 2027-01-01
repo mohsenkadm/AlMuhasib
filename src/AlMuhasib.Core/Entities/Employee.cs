@@ -20,5 +20,22 @@ public class Employee : BranchScopedEntity
 
     public string? Notes { get; set; }
 
+    /// <summary>شيفت الدوام — يُعبَّأ بعد تفعيل الموارد البشرية.</summary>
+    public int? HrShiftId { get; set; }
+
+    /// <summary>الراتب الأساسي — فارغ حتى يعبّئه المستخدم.</summary>
+    public decimal? BaseSalary { get; set; }
+
+    /// <summary>عملة الراتب. null تُعامل كدينار.</summary>
+    public AccountingCurrency? SalaryCurrency { get; set; }
+
+    /// <summary>رمز البصمة للاستيراد من جهاز الحضور.</summary>
+    public string? FingerprintCode { get; set; }
+
+    /// <summary>تاريخ نهاية الخدمة إن وُجد.</summary>
+    public DateTime? EmploymentEndDate { get; set; }
+
+    public HrShift? HrShift { get; set; }
+
     public ICollection<Voucher> Vouchers { get; set; } = [];
 }

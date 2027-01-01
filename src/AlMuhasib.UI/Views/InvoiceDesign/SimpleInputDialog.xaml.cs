@@ -11,6 +11,11 @@ public partial class SimpleInputDialog : Window
         InitializeComponent();
         Title = title;
         TitleText.Text = title;
+        HintText.Text = title.Contains("إعادة تسمية", StringComparison.Ordinal)
+            ? "عدّل اسم القالب ثم اضغط موافق لحفظ الاسم الجديد."
+            : title.Contains("نسخ", StringComparison.Ordinal)
+                ? "أدخل اسماً للنسخة الجديدة ثم اضغط موافق."
+                : "أدخل اسماً واضحاً للقالب ثم اضغط موافق للمتابعة.";
         InputBox.Text = initial;
         Loaded += (_, _) =>
         {

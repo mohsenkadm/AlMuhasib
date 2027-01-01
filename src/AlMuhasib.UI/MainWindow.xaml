@@ -1840,6 +1840,27 @@
                         <DataTemplate DataType="{x:Type vm:EmployeeStatementViewModel}">
                             <views:EmployeeStatementView />
                         </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrShiftsViewModel}">
+                            <views:HrShiftsView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrAttendanceViewModel}">
+                            <views:HrAttendanceView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrLeavesViewModel}">
+                            <views:HrLeavesView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrAdjustmentsViewModel}">
+                            <views:HrAdjustmentsView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrAdvanceSchedulesViewModel}">
+                            <views:HrAdvanceSchedulesView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrPayrollViewModel}">
+                            <views:HrPayrollView />
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type vm:HrReportsViewModel}">
+                            <views:HrReportsView />
+                        </DataTemplate>
                         <DataTemplate DataType="{x:Type vm:SalesRepresentativesViewModel}">
                             <views:SalesRepresentativesView />
                         </DataTemplate>

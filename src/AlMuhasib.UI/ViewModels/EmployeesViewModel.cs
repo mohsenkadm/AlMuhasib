@@ -11,6 +11,7 @@ using AlMuhasib.UI.Models;
 using AlMuhasib.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 
 namespace AlMuhasib.UI.ViewModels;
@@ -21,6 +22,8 @@ public partial class EmployeesViewModel : ViewModelBase
     private readonly IExportService _exportService;
     private readonly ICurrentUserService _currentUserService;
     private readonly IUserPreferencesService _userPreferences;
+    private readonly IFeatureFlagService _featureFlags;
+    private readonly IServiceProvider _services;
 
     public ObservableCollection<EmployeeListRow> Employees { get; } = [];
     public ObservableCollection<CurrencyOption> CurrencyOptions { get; } = new(CurrencyOption.All);
@@ -48,6 +51,14 @@ public partial class EmployeesViewModel : ViewModelBase
     [ObservableProperty] private CurrencyOption? _editOpeningCurrencyOption;
     [ObservableProperty] private string _editNotes = string.Empty;
     [ObservableProperty] private string _dialogError = string.Empty;
+    [ObservableProperty] private bool _showHrFields;
+    [ObservableProperty] private bool _missingHrOnly;
+    [ObservableProperty] private HrShift? _bulkShift;
+    public ObservableCollection<HrShift> ShiftOptions { get; } = [];
+    [ObservableProperty] private HrShift? _editShift;
+    [ObservableProperty] private string _editBaseSalary = string.Empty;
+    [ObservableProperty] private CurrencyOption? _editSalaryCurrencyOption;
+    [ObservableProperty] private string _editFingerprintCode = string.Empty;
 
     [ObservableProperty] private bool _isDeleteDialogOpen;
     [ObservableProperty] private EmployeeListRow? _employeeToDelete;
@@ -67,15 +78,21 @@ public partial class EmployeesViewModel : ViewModelBase
         IUnitOfWork unitOfWork,
         IExportService exportService,
         ICurrentUserService currentUserService,
-        IUserPreferencesService userPreferences)
+        IUserPreferencesService userPreferences,
+        IFeatureFlagService featureFlags,
+        IServiceProvider services)
     {
         _unitOfWork = unitOfWork;
         _exportService = exportService;
         _currentUserService = currentUserService;
         _userPreferences = userPreferences;
+        _featureFlags = featureFlags;
+        _services = services;
         IsCardView = ListViewModeHelper.LoadIsCardView(_userPreferences, ListViewModeKeys.Employees);
         PageTitle = "الموظفون";
         EditOpeningCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
+        EditSalaryCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
+        ShowHrFields = _featureFlags.HrManagement;
     }
 
     public override async Task InitializeAsync()
@@ -122,6 +139,21 @@ public partial class EmployeesViewModel : ViewModelBase
                                        || (e.Address != null && e.Address.Contains(filter!)));
         }
 
+        if (ShowHrFields && MissingHrOnly)
+        {
+            var all = (await _unitOfWork.Employees.GetAllAsync())
+                .Where(e => (searchPredicate is null || searchPredicate.Compile()(e))
+                            && (e.BaseSalary is null or <= 0 || e.HrShiftId is null))
+                .OrderByDescending(e => e.CreatedAt)
+                .ToList();
+            TotalCount = all.Count;
+            TotalPages = PaginationHelper.ComputeTotalPages(TotalCount, PageSize);
+            PaginationText = PaginationHelper.BuildPaginationText(TotalCount, CurrentPage, PageSize);
+            var pageItems = all.Skip((CurrentPage - 1) * PageSize).Take(PageSize).ToList();
+            await FillEmployeeRowsAsync(pageItems);
+            return;
+        }
+
         var (items, totalCount) = await _unitOfWork.Employees.GetPagedAsync(
             CurrentPage, PageSize, searchPredicate, q => q.OrderByDescending(e => e.CreatedAt));
         var itemsList = items as IList<Employee> ?? items.ToList();
@@ -141,17 +173,36 @@ public partial class EmployeesViewModel : ViewModelBase
                 v.EmployeeId != null && pageIds.Contains(v.EmployeeId.Value))).ToList();
         var vouchersByEmp = GroupVouchersByEmployee(pageVouchers);
 
+        await FillEmployeeRowsAsync(itemsList);
+
+        if (refreshTotals)
+            await RefreshAdvanceTotalsAsync();
+    }
+
+    private async Task FillEmployeeRowsAsync(IList<Employee> itemsList)
+    {
+        var pageIds = itemsList.Select(e => e.Id).ToList();
+        var pageVouchers = pageIds.Count == 0
+            ? []
+            : (await _unitOfWork.Vouchers.FindAsync(v =>
+                v.EmployeeId != null && pageIds.Contains(v.EmployeeId.Value))).ToList();
+        var vouchersByEmp = GroupVouchersByEmployee(pageVouchers);
+        Dictionary<int, string> shiftNames = [];
+        if (ShowHrFields)
+        {
+            await LoadHrDialogAsync();
+            shiftNames = ShiftOptions.ToDictionary(s => s.Id, s => s.Name);
+        }
+
         Employees.Clear();
         foreach (var emp in itemsList)
         {
             var rows = vouchersByEmp.GetValueOrDefault(emp.Id);
             var balance = EmployeeBalanceHelper.ComputeAdvanceBalances(
                 emp.OpeningBalance, emp.OpeningBalanceCurrency, rows ?? EmptyVoucherRows);
-            Employees.Add(new EmployeeListRow(emp, balance));
+            var shiftName = emp.HrShiftId is int sid && shiftNames.TryGetValue(sid, out var name) ? name : "—";
+            Employees.Add(new EmployeeListRow(emp, balance, shiftName));
         }
-
-        if (refreshTotals)
-            await RefreshAdvanceTotalsAsync();
     }
 
     private static readonly List<EmployeeVoucherAmount> EmptyVoucherRows = [];
@@ -276,6 +327,30 @@ public partial class EmployeesViewModel : ViewModelBase
         _ = LoadAsync();
     }
 
+    partial void OnMissingHrOnlyChanged(bool value)
+    {
+        CurrentPage = 1;
+        _ = LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task AssignBulkShiftAsync()
+    {
+        if (!ShowHrFields || BulkShift is null) return;
+        var ids = Employees.Where(e => e.IsSelected).Select(e => e.Id).ToList();
+        if (ids.Count == 0)
+        {
+            BeautifulMessageDialog.ShowWarning("حدد موظفاً واحداً على الأقل");
+            return;
+        }
+
+        var hr = _services.GetService(typeof(IHrService)) as IHrService;
+        if (hr is null) return;
+        await hr.AssignShiftAsync(ids, BulkShift.Id);
+        BeautifulMessageDialog.ShowSuccess("تم تعيين الشيفت للمحددين");
+        await LoadAsync();
+    }
+
     [RelayCommand] private async Task FirstPage() { CurrentPage = 1; await LoadAsync(); }
     [RelayCommand] private async Task PreviousPage() { if (CurrentPage > 1) { CurrentPage--; await LoadAsync(); } }
     [RelayCommand] private async Task NextPage() { if (CurrentPage < TotalPages) { CurrentPage++; await LoadAsync(); } }
@@ -317,7 +392,12 @@ public partial class EmployeesViewModel : ViewModelBase
         EditOpeningBalance = string.Empty;
         EditOpeningCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
         EditNotes = string.Empty;
+        EditBaseSalary = string.Empty;
+        EditSalaryCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
+        EditFingerprintCode = string.Empty;
+        EditShift = null;
         DialogError = string.Empty;
+        _ = LoadHrDialogAsync();
         IsDialogOpen = true;
     }
 
@@ -339,7 +419,12 @@ public partial class EmployeesViewModel : ViewModelBase
         EditOpeningCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == emp.OpeningBalanceCurrency)
             ?? CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
         EditNotes = emp.Notes ?? string.Empty;
+        EditBaseSalary = emp.BaseSalary?.ToString("0.##") ?? string.Empty;
+        EditSalaryCurrencyOption = CurrencyOptions.FirstOrDefault(c => c.Currency == (emp.SalaryCurrency ?? AccountingCurrency.IQD))
+            ?? CurrencyOptions.FirstOrDefault(c => c.Currency == AccountingCurrency.IQD);
+        EditFingerprintCode = emp.FingerprintCode ?? string.Empty;
         DialogError = string.Empty;
+        _ = LoadHrDialogAsync(emp.HrShiftId);
         IsDialogOpen = true;
     }
 
@@ -451,6 +536,37 @@ public partial class EmployeesViewModel : ViewModelBase
         emp.OpeningBalance = opening;
         emp.OpeningBalanceCurrency = openingCurrency;
         emp.Notes = string.IsNullOrWhiteSpace(EditNotes) ? null : EditNotes.Trim();
+        if (_featureFlags.HrManagement)
+        {
+            emp.HrShiftId = EditShift?.Id;
+            if (decimal.TryParse(EditBaseSalary.Replace(",", ""), out var salary) && salary > 0)
+                emp.BaseSalary = AccountingCurrencyHelper.NormalizeAmount(salary, EditSalaryCurrencyOption?.Currency ?? AccountingCurrency.IQD);
+            else
+                emp.BaseSalary = null;
+            emp.SalaryCurrency = EditSalaryCurrencyOption?.Currency ?? AccountingCurrency.IQD;
+            emp.FingerprintCode = string.IsNullOrWhiteSpace(EditFingerprintCode) ? null : EditFingerprintCode.Trim();
+        }
+    }
+
+    private async Task LoadHrDialogAsync(int? selectedShiftId = null)
+    {
+        ShowHrFields = _featureFlags.HrManagement;
+        if (!ShowHrFields)
+            return;
+        try
+        {
+            var hr = _services.GetService(typeof(IHrService)) as IHrService;
+            if (hr is null) return;
+            var shifts = await hr.GetShiftsAsync();
+            ShiftOptions.Clear();
+            foreach (var shift in shifts.Where(s => s.IsActive))
+                ShiftOptions.Add(shift);
+            EditShift = selectedShiftId is int id ? ShiftOptions.FirstOrDefault(s => s.Id == id) : null;
+        }
+        catch
+        {
+            // الحوار يبقى صالحاً حتى لو تعذر تحميل الشيفتات
+        }
     }
 
     [RelayCommand] private void CancelDialog() => IsDialogOpen = false;
@@ -588,12 +704,18 @@ public partial class EmployeesViewModel : ViewModelBase
 
 public sealed class EmployeeListRow
 {
-    public EmployeeListRow(Employee employee, DualCurrencyBalance advanceBalance)
+    public EmployeeListRow(Employee employee, DualCurrencyBalance advanceBalance, string shiftName = "—")
     {
         Employee = employee;
         AdvanceBalanceIqd = advanceBalance.Iqd;
         AdvanceBalanceUsd = advanceBalance.Usd;
+        ShiftName = shiftName;
     }
+
+    public bool IsSelected { get; set; }
+    public string ShiftName { get; }
+    public string BaseSalaryDisplay => Employee.BaseSalary?.ToString("N0") ?? "—";
+    public string FingerprintCode => Employee.FingerprintCode ?? "—";
 
     public Employee Employee { get; }
     public int Id => Employee.Id;

@@ -381,6 +381,10 @@
                                                     Description="ملخص مرئي للمبيعات والعملاء والمخزون، مع حماية بيانات الأرباح حسب الصلاحية"
                                                     Icon="ChartTimelineVariant" IconBackground="{DynamicResource DashboardKpiIndigoLightBrush}" IconForeground="#3949AB"
                                                     IsChecked="{Binding MonthlyBusinessStory}"/>
+                        <controls:FeatureToggleCard Title="الموارد البشرية"
+                                                    Description="الشيفتات والحضور والإجازات وكشف الرواتب وتسديدها من الصندوق — معطّلة افتراضياً"
+                                                    Icon="AccountGroupOutline" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00695C"
+                                                    IsChecked="{Binding HrManagement}"/>
                     </UniformGrid>
 
                     <Border Margin="0,12,0,0" Padding="16" CornerRadius="12"

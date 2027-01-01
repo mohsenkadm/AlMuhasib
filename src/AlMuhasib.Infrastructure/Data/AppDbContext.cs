@@ -84,6 +84,14 @@ public class AppDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Driver> Drivers => Set<Driver>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<HrShift> HrShifts => Set<HrShift>();
+    public DbSet<HrAttendanceRecord> HrAttendanceRecords => Set<HrAttendanceRecord>();
+    public DbSet<HrLeave> HrLeaves => Set<HrLeave>();
+    public DbSet<HrAdjustment> HrAdjustments => Set<HrAdjustment>();
+    public DbSet<HrAdvanceSchedule> HrAdvanceSchedules => Set<HrAdvanceSchedule>();
+    public DbSet<HrPayrollRun> HrPayrollRuns => Set<HrPayrollRun>();
+    public DbSet<HrPayrollLine> HrPayrollLines => Set<HrPayrollLine>();
+    public DbSet<HrPayrollPayment> HrPayrollPayments => Set<HrPayrollPayment>();
     public DbSet<SalesRepresentative> SalesRepresentatives => Set<SalesRepresentative>();
     public DbSet<SalesRepCommissionRule> SalesRepCommissionRules => Set<SalesRepCommissionRule>();
     public DbSet<SalesRepCommissionEntry> SalesRepCommissionEntries => Set<SalesRepCommissionEntry>();

@@ -69,6 +69,14 @@
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource FilledTextBox}"
                              MinWidth="220" Margin="16,0,0,0"/>
+                    <CheckBox Content="ناقص بيانات الراتب أو الشيفت" IsChecked="{Binding MissingHrOnly}"
+                              Visibility="{Binding ShowHrFields, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <ComboBox ItemsSource="{Binding ShiftOptions}" SelectedItem="{Binding BulkShift}" DisplayMemberPath="Name"
+                              Visibility="{Binding ShowHrFields, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              Width="150" Margin="12,0,0,0" md:HintAssist.Hint="شيفت جماعي"/>
+                    <Button Command="{Binding AssignBulkShiftCommand}" Style="{StaticResource FlatButton}" Margin="8,0,0,0"
+                            Visibility="{Binding ShowHrFields, Converter={StaticResource BooleanToVisibilityConverter}}">تعيين للمحددين</Button>
                 </StackPanel>
             </StackPanel>
         </md:Card>
@@ -90,18 +98,25 @@
                 <DataGrid x:Name="EmployeesGrid" Grid.Row="1"
                           ItemsSource="{Binding Employees}"
                           SelectedItem="{Binding SelectedEmployee}"
-                          AutoGenerateColumns="False" IsReadOnly="True"
+                          AutoGenerateColumns="False"
                           CanUserAddRows="False" SelectionMode="Single"
                           HeadersVisibility="Column"
                           Style="{StaticResource ModernDataGrid}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*"/>
+                        <DataGridCheckBoxColumn Header="تحديد" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="55"/>
+                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
                         <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="120"/>
                         <DataGridTextColumn Header="المسمى الوظيفي" Binding="{Binding JobTitle}" Width="140"/>
                         <DataGridTextColumn Header="تاريخ التعيين" Binding="{Binding HireDate, StringFormat=yyyy/MM/dd}" Width="110"/>
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusDisplay}" Width="90"/>
                         <DataGridTextColumn Header="رصيد السلفة" Binding="{Binding AdvanceBalanceDisplay}" Width="160"/>
-                        <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="140"/>
+                        <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="140" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="الراتب الأساسي" Binding="{Binding BaseSalaryDisplay}" Width="110" IsReadOnly="True"
+                                            Visibility="{Binding DataContext.ShowHrFields, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <DataGridTextColumn Header="الشيفت" Binding="{Binding ShiftName}" Width="110" IsReadOnly="True"
+                                            Visibility="{Binding DataContext.ShowHrFields, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <DataGridTextColumn Header="رقم البصمة" Binding="{Binding FingerprintCode}" Width="100" IsReadOnly="True"
+                                            Visibility="{Binding DataContext.ShowHrFields, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <DataGridTemplateColumn Header="الإجراءات" Width="110" MinWidth="110">
                             <DataGridTemplateColumn.CellStyle>
                                 <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>
@@ -164,6 +179,24 @@
                                      Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"
                                      TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48"/>
+                            <StackPanel Visibility="{Binding ShowHrFields, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBox ItemsSource="{Binding ShiftOptions}"
+                                          SelectedItem="{Binding EditShift}"
+                                          DisplayMemberPath="Name"
+                                          md:HintAssist.Hint="الشيفت"
+                                          Style="{StaticResource FilledComboBox}" Margin="0,0,0,12"/>
+                                <TextBox md:HintAssist.Hint="الراتب الأساسي"
+                                         Text="{Binding EditBaseSalary, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>
+                                <ComboBox ItemsSource="{Binding CurrencyOptions}"
+                                          SelectedItem="{Binding EditSalaryCurrencyOption}"
+                                          DisplayMemberPath="DisplayName"
+                                          md:HintAssist.Hint="عملة الراتب"
+                                          Style="{StaticResource FilledComboBox}" Margin="0,0,0,12"/>
+                                <TextBox md:HintAssist.Hint="رقم البصمة"
+                                         Text="{Binding EditFingerprintCode, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FilledTextBox}" Margin="0,0,0,12"/>
+                            </StackPanel>
                             <TextBlock Text="{Binding DialogError}" Foreground="#D32F2F" Margin="0,0,0,8"
                                        Visibility="{Binding DialogError, Converter={StaticResource NullToCollapsedConverter}}"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,8,0,0">

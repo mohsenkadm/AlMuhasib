@@ -150,6 +150,7 @@ public static class DependencyInjection
         services.AddSingleton<IInternalChatService, InternalChatService>();
         services.AddSingleton<IInternalChatRealtime, InternalChatRealtimeService>();
         services.AddScoped<ICustomerFollowUpService, CustomerFollowUpService>();
+        services.AddScoped<IHrService, HrService>();
         services.AddScoped<ICloudSyncSettingsService, CloudSyncSettingsService<AppDbContext>>();
         services.AddScoped<SyncApiClient>();
         services.AddSingleton<ISyncService, SyncService>();

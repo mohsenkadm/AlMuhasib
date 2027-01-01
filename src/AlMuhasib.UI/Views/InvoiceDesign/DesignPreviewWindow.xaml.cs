@@ -27,7 +27,8 @@ public partial class DesignPreviewWindow : Window
         {
             Width = template.Page.GetWidth(),
             Height = template.Page.GetHeight(),
-            Background = ParseBrush(template.Page.PageBackground, Brushes.White)
+            Background = ParseBrush(template.Page.PageBackground, Brushes.White),
+            FlowDirection = FlowDirection.LeftToRight
         };
 
         foreach (var el in template.Elements.OrderBy(e => e.ZIndex))
@@ -83,26 +84,7 @@ public partial class DesignPreviewWindow : Window
                 BorderThickness = new Thickness(el.BorderThickness),
                 CornerRadius = new CornerRadius(el.CornerRadius),
                 Padding = new Thickness(el.Padding),
-                Child = new TextBlock
-                {
-                    Text = DummyInvoicePreviewData.Resolve(el.FieldKey, el.Text),
-                    FontFamily = new FontFamily(el.FontFamily),
-                    FontSize = el.FontSize,
-                    FontWeight = el.IsBold ? FontWeights.Bold : FontWeights.Normal,
-                    FontStyle = el.IsItalic ? FontStyles.Italic : FontStyles.Normal,
-                    Foreground = ParseBrush(el.Foreground, Brushes.Black),
-                    TextAlignment = el.TextAlignment switch
-                    {
-                        DesignTextAlignment.Center => TextAlignment.Center,
-                        DesignTextAlignment.Left => TextAlignment.Left,
-                        _ => TextAlignment.Right
-                    },
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextWrapping = el.Type == DesignElementType.MultilineText ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                    FlowDirection = el.FlowDirection == DesignFlowDirection.LeftToRight
-                        ? FlowDirection.LeftToRight
-                        : FlowDirection.RightToLeft
-                }
+                Child = CreatePreviewText(el)
             }
         };
 
@@ -116,10 +98,8 @@ public partial class DesignPreviewWindow : Window
 
     private static FrameworkElement BuildTable(DesignElement el)
     {
-        var grid = new Grid();
-        var columns = el.Columns.Where(c => c.IsVisible).ToList();
-        if (columns.Count == 0)
-            columns = DesignElementFactory.CreateDefaultColumns();
+        var grid = new Grid { FlowDirection = FlowDirection.LeftToRight };
+        var columns = DesignTextLayout.VisualColumns(el.Columns);
 
         foreach (var col in columns)
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(20, col.Width), GridUnitType.Star) });
@@ -162,16 +142,9 @@ public partial class DesignPreviewWindow : Window
                 : ParseBrush(el.AlternatingRowBackground, new SolidColorBrush(Color.FromRgb(0xE3, 0xF2, 0xFD)));
             for (var c = 0; c < columns.Count; c++)
             {
-                var text = columns[c].FieldKey switch
-                {
-                    "Description" => line.Description,
-                    "Unit" => line.Unit,
-                    "Quantity" => line.Quantity,
-                    "Price" => line.Price,
-                    "Discount" => line.Discount,
-                    "LineTotal" => line.LineTotal,
-                    _ => "—"
-                };
+                var text = InvoiceTableFields.CellText(
+                    columns[c].FieldKey,
+                    InvoiceTableFields.FromDummy(line, r));
                 var cell = new Border
                 {
                     Background = bg,
@@ -230,6 +203,23 @@ public partial class DesignPreviewWindow : Window
                 Foreground = Brushes.Gray
             }
         };
+    }
+
+    private static TextBlock CreatePreviewText(DesignElement el)
+    {
+        var block = new TextBlock
+        {
+            Text = DummyInvoicePreviewData.Resolve(el.FieldKey, el.Text),
+            FontFamily = new FontFamily(el.FontFamily),
+            FontSize = el.FontSize,
+            FontWeight = el.IsBold ? FontWeights.Bold : FontWeights.Normal,
+            FontStyle = el.IsItalic ? FontStyles.Italic : FontStyles.Normal,
+            Foreground = ParseBrush(el.Foreground, Brushes.Black),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = el.Type == DesignElementType.MultilineText ? TextWrapping.Wrap : TextWrapping.NoWrap
+        };
+        DesignTextLayout.Apply(block, el.TextAlignment, el.FlowDirection);
+        return block;
     }
 
     private static Brush ParseBrush(string? hex, Brush fallback)

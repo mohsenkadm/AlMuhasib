@@ -51,7 +51,7 @@ public sealed class InvoiceDesignThumbnailService
                     case DesignElementType.QrCode:
                     case DesignElementType.Barcode:
                         dc.DrawRectangle(BrushFrom("#ECEFF1"), new Pen(BrushFrom("#B0BEC5"), 1), rect);
-                        DrawCenteredText(dc, el.Name, rect, 9, "#78909C", false);
+                        DrawAlignedText(dc, el.Name, rect, 9, "#78909C", false, DesignTextAlignment.Center);
                         break;
                     default:
                         var bg = IsTransparent(el.Background) ? null : BrushFrom(el.Background);
@@ -60,9 +60,9 @@ public sealed class InvoiceDesignThumbnailService
                         var text = DummyInvoicePreviewData.Resolve(el.FieldKey, el.Text);
                         if (string.IsNullOrWhiteSpace(text))
                             text = el.Name;
-                        DrawCenteredText(dc, text, rect, Math.Max(8, el.FontSize * 0.85),
+                        DrawAlignedText(dc, text, rect, Math.Max(8, el.FontSize * 0.85),
                             string.IsNullOrWhiteSpace(el.Foreground) ? "#212121" : el.Foreground,
-                            el.IsBold);
+                            el.IsBold, el.TextAlignment);
                         break;
                 }
             }
@@ -100,9 +100,11 @@ public sealed class InvoiceDesignThumbnailService
     private static void DrawTable(DrawingContext dc, DesignElement el, Rect rect)
     {
         var headerH = Math.Min(28, rect.Height * 0.18);
-        dc.DrawRectangle(BrushFrom(el.HeaderBackground, "#1565C0"), null,
+        dc.DrawRectangle(BrushFrom(el.HeaderBackground, "#E6EEF5"), null,
             new Rect(rect.X, rect.Y, rect.Width, headerH));
-        DrawCenteredText(dc, "جدول البنود", new Rect(rect.X, rect.Y, rect.Width, headerH), 10, "#FFFFFF", true);
+        DrawAlignedText(dc, "جدول البنود", new Rect(rect.X, rect.Y, rect.Width, headerH), 10,
+            string.IsNullOrWhiteSpace(el.HeaderForeground) ? "#0B2C4A" : el.HeaderForeground, true,
+            DesignTextAlignment.Center);
 
         var rowH = Math.Max(14, (rect.Height - headerH) / Math.Max(1, el.PreviewRowCount));
         for (var i = 0; i < Math.Min(5, el.PreviewRowCount); i++)
@@ -127,8 +129,9 @@ public sealed class InvoiceDesignThumbnailService
             dc.DrawRoundedRectangle(fill, pen, rect, el.CornerRadius, el.CornerRadius);
     }
 
-    private static void DrawCenteredText(
-        DrawingContext dc, string text, Rect rect, double fontSize, string color, bool bold)
+    private static void DrawAlignedText(
+        DrawingContext dc, string text, Rect rect, double fontSize, string color, bool bold,
+        DesignTextAlignment align)
     {
         var ft = new FormattedText(
             text,
@@ -144,7 +147,13 @@ public sealed class InvoiceDesignThumbnailService
         ft.MaxTextHeight = Math.Max(1, rect.Height);
         ft.Trimming = TextTrimming.CharacterEllipsis;
 
-        var x = rect.X + 2;
+        var textWidth = Math.Min(ft.Width, ft.MaxTextWidth);
+        var x = align switch
+        {
+            DesignTextAlignment.Left => rect.X + 2,
+            DesignTextAlignment.Center => rect.X + Math.Max(2, (rect.Width - textWidth) / 2),
+            _ => rect.Right - textWidth - 2
+        };
         var y = rect.Y + Math.Max(0, (rect.Height - ft.Height) / 2);
         dc.DrawText(ft, new Point(x, y));
     }

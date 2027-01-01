@@ -241,8 +241,9 @@ public sealed class InvoiceDesignTemplateStore : IInvoiceDesignTemplateStore
                     var isSystem = t.IsSystemDefault ||
                                    string.Equals(t.Name, InvoiceDesignTemplate.DefaultTemplateName, StringComparison.Ordinal) ||
                                    string.Equals(t.Name, "القالب الافتراضي", StringComparison.Ordinal);
-                    // Refresh the seeded default to the sales-card layout (v2).
-                    if (isSystem && t.SchemaVersion < InvoiceDesignTemplate.CurrentSchemaVersion)
+                    var untouched = Math.Abs((t.ModifiedAt - t.CreatedAt).TotalSeconds) < 3;
+                    // Refresh the seeded default to the current sales-print layout.
+                    if (isSystem && t.SchemaVersion < InvoiceDesignTemplate.CurrentSchemaVersion && untouched)
                     {
                         var upgraded = DesignElementFactory.CreateStarterTemplate(
                             InvoiceDesignTemplate.DefaultTemplateName,
@@ -253,6 +254,12 @@ public sealed class InvoiceDesignTemplateStore : IInvoiceDesignTemplateStore
                         upgraded.CreatedAt = t.CreatedAt;
                         SaveUnlocked(upgraded);
                         t = upgraded;
+                        dirty = true;
+                    }
+                    else if (isSystem && t.SchemaVersion < InvoiceDesignTemplate.CurrentSchemaVersion)
+                    {
+                        t.SchemaVersion = InvoiceDesignTemplate.CurrentSchemaVersion;
+                        SaveUnlocked(t);
                         dirty = true;
                     }
 

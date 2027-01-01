@@ -16,6 +16,8 @@ namespace AlMuhasib.UI.ViewModels;
 public partial class EmployeeStatementViewModel : ReportViewModelBase
 {
     private readonly IWhatsAppShareService _whatsAppShare;
+    private readonly IHrService? _hr;
+    private readonly IFeatureFlagService? _featureFlags;
 
     [ObservableProperty] private string _employeeName = "—";
     [ObservableProperty] private string _totalPayments = "0";
@@ -30,6 +32,8 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
     public ObservableCollection<Employee> Employees { get; } = [];
     public ObservableCollection<Employee> FilteredEmployees { get; } = [];
     public ObservableCollection<EmployeeStatementRow> Rows { get; } = [];
+    public ObservableCollection<HrPayrollPayment> PayrollPayments { get; } = [];
+    [ObservableProperty] private bool _showPayrollPayments;
 
     private List<EmployeeStatementRow> _allRows = [];
 
@@ -38,10 +42,14 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
         IUnitOfWork unitOfWork,
         IExportService exportService,
         ICurrentUserService currentUserService,
-        IWhatsAppShareService whatsAppShare)
+        IWhatsAppShareService whatsAppShare,
+        IHrService hr,
+        IFeatureFlagService featureFlags)
         : base(reportService, unitOfWork, exportService, currentUserService)
     {
         _whatsAppShare = whatsAppShare;
+        _hr = hr;
+        _featureFlags = featureFlags;
         PageTitle = "كشف حساب موظف";
         DateFrom = null;
         DateTo = null;
@@ -62,8 +70,21 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
     partial void OnSelectedEmployeeChanged(Employee? value)
     {
         if (value is not null)
+        {
             EmployeeSearchText = value.Name;
+            _ = LoadDataAsync();
+        }
     }
+
+    [RelayCommand] private void PeriodThisMonth() { DateFrom = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); DateTo = DateTime.Today; _ = LoadDataAsync(); }
+    [RelayCommand] private void PeriodLastMonth()
+    {
+        var start = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1);
+        DateFrom = start;
+        DateTo = start.AddMonths(1).AddDays(-1);
+        _ = LoadDataAsync();
+    }
+    [RelayCommand] private void PeriodAll() { DateFrom = null; DateTo = null; _ = LoadDataAsync(); }
 
     partial void OnEmployeeSearchTextChanged(string value)
     {
@@ -188,9 +209,8 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
             }
 
             _allRows = rows;
-            Rows.Clear();
-            foreach (var r in _allRows)
-                Rows.Add(r);
+            CurrentPage = 1;
+            OnPageChanged();
 
             EmployeeName = emp.Name;
             TotalPayments = FormatDual(
@@ -200,6 +220,13 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
             Balance = FormatDual(dual.Iqd, dual.Usd);
             TransactionCount = vouchers.Count.ToString("N0");
             PeriodLabel = BuildPeriodLabel();
+            ShowPayrollPayments = _featureFlags?.HrManagement == true;
+            PayrollPayments.Clear();
+            if (ShowPayrollPayments && _hr is not null)
+            {
+                foreach (var p in await _hr.GetEmployeePayrollPaymentsAsync(emp.Id, DateFrom, DateTo))
+                    PayrollPayments.Add(p);
+            }
         }
         catch (Exception ex)
         {
@@ -306,6 +333,8 @@ public partial class EmployeeStatementViewModel : ReportViewModelBase
             }).ToList()
         });
     }
+
+    protected override void OnPageChanged() => UpdatePagination(_allRows, Rows);
 
     private string BuildPeriodLabel()
     {

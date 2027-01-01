@@ -20,6 +20,17 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .HasConversion<string>()
             .HasMaxLength(10)
             .HasDefaultValue(AlMuhasib.Core.Enums.AccountingCurrency.IQD);
+        builder.Property(x => x.BaseSalary).HasPrecision(18, 2);
+        builder.Property(x => x.SalaryCurrency)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+        builder.Property(x => x.FingerprintCode).HasMaxLength(50);
+        builder.HasOne(x => x.HrShift)
+            .WithMany()
+            .HasForeignKey(x => x.HrShiftId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.HrShiftId);
+        builder.HasIndex(x => x.FingerprintCode);
 
         builder.HasIndex(x => x.Name);
         builder.HasIndex(x => x.IsActive);

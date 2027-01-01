@@ -93,4 +93,7 @@ public class BusinessFeatureFlags
 
     /// <summary>قصة النشاط الشهرية — معطّلة افتراضياً.</summary>
     public bool MonthlyBusinessStory { get; set; }
+
+    /// <summary>الموارد البشرية (شيفتات، حضور، إجازات، رواتب) — معطّلة افتراضياً.</summary>
+    public bool HrManagement { get; set; }
 }

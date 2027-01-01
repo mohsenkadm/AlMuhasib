@@ -208,9 +208,7 @@ public sealed class InvoiceDesignExportService
 
     private static void RenderTable(IContainer container, DesignElement el, bool useDummyData)
     {
-        var columns = el.Columns.Where(c => c.IsVisible).ToList();
-        if (columns.Count == 0)
-            columns = DesignElementFactory.CreateDefaultColumns();
+        var columns = DesignTextLayout.VisualColumns(el.Columns);
 
         container.Table(table =>
         {
@@ -227,12 +225,12 @@ public sealed class InvoiceDesignExportService
                     foreach (var col in columns)
                     {
                         header.Cell()
-                            .Background(ParseQuestColor(el.HeaderBackground, "#1565C0"))
+                            .Background(ParseQuestColor(el.HeaderBackground, "#E6EEF5"))
                             .Padding(4)
                             .AlignCenter()
                             .Text(col.Header)
                             .FontSize((float)el.HeaderFontSize)
-                            .FontColor(ParseQuestColor(el.HeaderForeground, "#FFFFFF"))
+                            .FontColor(ParseQuestColor(el.HeaderForeground, "#0B2C4A"))
                             .Bold();
                     }
                 });
@@ -241,7 +239,7 @@ public sealed class InvoiceDesignExportService
             var rows = useDummyData
                 ? DummyInvoicePreviewData.Lines.ToList()
                 : Enumerable.Range(0, Math.Max(1, el.PreviewRowCount))
-                    .Select(i => new DummyInvoicePreviewData.DummyLineItem($"صنف {i + 1}", "قطعة", "1", "0", "0", "0"))
+                    .Select(i => new DummyInvoicePreviewData.DummyLineItem($"صنف {i + 1}", "قطعة", "1", "0", "0", "0", "المخزن الرئيسي"))
                     .ToList();
 
             for (var r = 0; r < rows.Count; r++)
@@ -253,26 +251,21 @@ public sealed class InvoiceDesignExportService
 
                 foreach (var col in columns)
                 {
-                    var cellText = col.FieldKey switch
-                    {
-                        "Number" => (r + 1).ToString(),
-                        "Description" => row.Description,
-                        "Unit" => row.Unit,
-                        "Quantity" => row.Quantity,
-                        "Price" => row.Price,
-                        "Discount" => row.Discount,
-                        "LineTotal" => row.LineTotal,
-                        _ => "—"
-                    };
+                    var cellText = InvoiceTableFields.CellText(
+                        col.FieldKey,
+                        InvoiceTableFields.FromDummy(row, r));
 
-                    table.Cell()
+                    var cell = table.Cell()
                         .Background(bg)
                         .BorderBottom((float)el.TableBorderThickness)
-                        .BorderColor(ParseQuestColor(el.TableBorderColor, "#90CAF9"))
+                        .BorderColor(ParseQuestColor(el.TableBorderColor, "#0E4D8B"))
                         .Padding(3)
-                        .AlignCenter()
-                        .Text(cellText)
-                        .FontSize((float)el.CellFontSize);
+                        .AlignCenter();
+                    if (el.ShowVerticalGrid)
+                        cell = cell.BorderRight((float)el.TableBorderThickness);
+                    cell.Text(cellText)
+                        .FontSize((float)el.CellFontSize)
+                        .FontColor(ParseQuestColor(el.CellForeground, "#1A1A1A"));
                 }
             }
         });

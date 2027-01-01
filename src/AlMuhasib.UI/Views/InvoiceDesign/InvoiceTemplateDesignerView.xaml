@@ -1,10 +1,12 @@
 <UserControl x:Class="AlMuhasib.UI.Views.InvoiceDesign.InvoiceTemplateDesignerView"
+             x:Name="DesignerRoot"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:design="clr-namespace:AlMuhasib.UI.Controls.InvoiceDesign"
              xmlns:converters="clr-namespace:AlMuhasib.UI.Converters"
              xmlns:models="clr-namespace:AlMuhasib.UI.Models.InvoiceDesign"
+             xmlns:services="clr-namespace:AlMuhasib.UI.Services.InvoiceDesign"
              FlowDirection="RightToLeft"
              FontFamily="{DynamicResource AppFont}"
              Background="{DynamicResource BackgroundBrush}">
@@ -189,13 +191,15 @@
                                 <TextBlock Text="إعدادات الصفحة" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                                 <TextBlock Text="مصدر الهيدر والفوتر" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                                <RadioButton Content="اعتماد إعدادات الطباعة المثبتة"
-                                             GroupName="BrandingMode"
-                                             IsChecked="{Binding BrandingMode, Converter={StaticResource EnumToBool}, ConverterParameter=UsePrintSettings}"
+                                <RadioButton x:Name="BrandingPrintRadio"
+                                             Content="اعتماد إعدادات الطباعة المثبتة"
+                                             IsChecked="{Binding BrandingMode, Converter={StaticResource EnumToBool}, ConverterParameter=UsePrintSettings, Mode=OneWay}"
+                                             Checked="BrandingPrint_Checked"
                                              Margin="0,0,0,6"/>
-                                <RadioButton Content="تخصيص يدوي (شعار وعناصر حرة)"
-                                             GroupName="BrandingMode"
-                                             IsChecked="{Binding BrandingMode, Converter={StaticResource EnumToBool}, ConverterParameter=Custom}"
+                                <RadioButton x:Name="BrandingCustomRadio"
+                                             Content="تخصيص يدوي (شعار وعناصر حرة)"
+                                             IsChecked="{Binding BrandingMode, Converter={StaticResource EnumToBool}, ConverterParameter=Custom, Mode=OneWay}"
+                                             Checked="BrandingCustom_Checked"
                                              Margin="0,0,0,8"/>
                                 <TextBlock Text="{Binding BrandingModeHint}"
                                            TextWrapping="Wrap" FontSize="11" Opacity="0.75" Margin="0,0,0,14"/>
@@ -312,8 +316,50 @@
 
                                 <!-- Table -->
                                 <StackPanel Visibility="{Binding SelectedElement.IsTable, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="خصائص الجدول" FontWeight="SemiBold" Margin="0,14,0,8"/>
+                                    <TextBlock Text="أشكال الجداول الجاهزة" FontWeight="SemiBold" Margin="0,14,0,6"/>
+                                    <TextBlock Text="اختر شكلاً جاهزاً لتغيير ألوان الجدول وتصميمه بسرعة، ثم يمكنك تعديل التفاصيل يدوياً."
+                                               FontSize="11" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <ItemsControl ItemsSource="{Binding TableStylePresets}" Margin="0,0,0,10">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Margin="0,0,6,6" Padding="0" Width="118" Height="72"
+                                                        Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                        Command="{Binding DataContext.ApplyTableStyleCommand, ElementName=DesignerRoot}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip="{Binding Name}">
+                                                    <Border CornerRadius="8" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+                                                            Background="{DynamicResource CardBrush}" Padding="6">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="10"
+                                                                       TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                                                            <Border BorderBrush="{Binding TableBorderColor, Converter={StaticResource HexBrush}}"
+                                                                    BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                                                <Grid>
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="14"/>
+                                                                        <RowDefinition Height="10"/>
+                                                                        <RowDefinition Height="10"/>
+                                                                    </Grid.RowDefinitions>
+                                                                    <Border Grid.Row="0" Background="{Binding HeaderBackground, Converter={StaticResource HexBrush}}"/>
+                                                                    <Border Grid.Row="1" Background="{Binding RowBackground, Converter={StaticResource HexBrush}}"/>
+                                                                    <Border Grid.Row="2" Background="{Binding AlternatingRowBackground, Converter={StaticResource HexBrush}}"/>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="خصائص الجدول" FontWeight="SemiBold" Margin="0,6,0,8"/>
                                     <CheckBox Content="إظهار الترويسة" IsChecked="{Binding SelectedElement.ShowTableHeader}" Margin="0,0,0,8"/>
+                                    <CheckBox Content="خطوط رأسية بين الأعمدة" IsChecked="{Binding SelectedElement.ShowVerticalGrid}" Margin="0,0,0,8"/>
                                     <TextBlock Text="لون رأس الجدول" FontSize="11" Opacity="0.7"/>
                                     <TextBox Text="{Binding SelectedElement.HeaderBackground, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
                                     <TextBlock Text="لون نص الرأس" FontSize="11" Opacity="0.7"/>
@@ -331,27 +377,38 @@
                                         <Button Content="+" Width="32" Height="28" HorizontalAlignment="Left"
                                                 Style="{StaticResource PrimaryButton}" Command="{Binding AddTableColumnCommand}"/>
                                     </DockPanel>
+                                    <TextBlock Text="لكل عمود اختر حقل بيانات الفاتورة، ثم عدّل العنوان والعرض عند الحاجة."
+                                               FontSize="11" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <ItemsControl ItemsSource="{Binding SelectedElement.Columns}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Margin="0,0,0,6" Padding="8" CornerRadius="8"
                                                         Background="{DynamicResource BackgroundBrush}">
                                                     <StackPanel>
+                                                        <TextBlock Text="ربط البيانات" FontSize="11" Opacity="0.7" Margin="0,0,0,2"/>
+                                                        <ComboBox ItemsSource="{Binding Source={x:Static services:InvoiceTableFields.All}}"
+                                                                  DisplayMemberPath="Label"
+                                                                  SelectedValuePath="Key"
+                                                                  SelectedValue="{Binding FieldKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  Margin="0,0,0,6"
+                                                                  ToolTip="اختر بيانات الفاتورة التي تظهر في هذا العمود"/>
+                                                        <TextBlock Text="عنوان العمود" FontSize="11" Opacity="0.7" Margin="0,0,0,2"/>
                                                         <TextBox Text="{Binding Header, UpdateSourceTrigger=LostFocus}" Margin="0,0,0,4"/>
                                                         <DockPanel>
-                                                            <TextBox Width="60" Text="{Binding Width, UpdateSourceTrigger=LostFocus}" Margin="0,0,6,0"/>
+                                                            <TextBox Width="60" Text="{Binding Width, UpdateSourceTrigger=LostFocus}" Margin="0,0,6,0"
+                                                                     ToolTip="عرض العمود"/>
                                                             <Button Style="{StaticResource DesignerToolButton}"
-                                                                    Command="{Binding DataContext.MoveColumnUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Command="{Binding DataContext.MoveColumnUpCommand, ElementName=DesignerRoot}"
                                                                     CommandParameter="{Binding}" ToolTip="أعلى">
                                                                 <materialDesign:PackIcon Kind="ArrowUp" Width="16" Height="16"/>
                                                             </Button>
                                                             <Button Style="{StaticResource DesignerToolButton}"
-                                                                    Command="{Binding DataContext.MoveColumnDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Command="{Binding DataContext.MoveColumnDownCommand, ElementName=DesignerRoot}"
                                                                     CommandParameter="{Binding}" ToolTip="أسفل">
                                                                 <materialDesign:PackIcon Kind="ArrowDown" Width="16" Height="16"/>
                                                             </Button>
                                                             <Button Style="{StaticResource DesignerToolButton}"
-                                                                    Command="{Binding DataContext.RemoveTableColumnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Command="{Binding DataContext.RemoveTableColumnCommand, ElementName=DesignerRoot}"
                                                                     CommandParameter="{Binding}" ToolTip="حذف"
                                                                     Foreground="#C62828">
                                                                 <materialDesign:PackIcon Kind="Close" Width="16" Height="16"/>
@@ -413,24 +470,26 @@
                 </Thumb.Template>
             </Thumb>
 
-            <!-- Canvas -->
-            <design:DesignCanvasControl x:Name="DesignCanvas" Grid.Column="2"
-                                        Designer="{Binding}"
-                                        Elements="{Binding Elements}"
-                                        SelectedElement="{Binding SelectedElement, Mode=TwoWay}"
-                                        Zoom="{Binding Zoom, Mode=TwoWay}"
-                                        PageWidth="{Binding PageWidth}"
-                                        PageHeight="{Binding PageHeight}"
-                                        PageBackground="{Binding PageBackground}"
-                                        WorkspaceBackground="{Binding WorkspaceBackground}"
-                                        ShowGrid="{Binding ShowGrid}"
-                                        SnapEnabled="{Binding SnapEnabled}"
-                                        ShowAlignmentGuides="{Binding ShowAlignmentGuides}"
-                                        ShowPrintMargins="{Binding ShowPrintMargins}"
-                                        MarginLeft="{Binding MarginLeft}"
-                                        MarginTop="{Binding MarginTop}"
-                                        MarginRight="{Binding MarginRight}"
-                                        MarginBottom="{Binding MarginBottom}"/>
+            <!-- Canvas: LTR island so the RTL studio does not mirror page coordinates -->
+            <Border Grid.Column="2" FlowDirection="LeftToRight">
+                <design:DesignCanvasControl x:Name="DesignCanvas"
+                                            Designer="{Binding}"
+                                            Elements="{Binding Elements}"
+                                            SelectedElement="{Binding SelectedElement, Mode=TwoWay}"
+                                            Zoom="{Binding Zoom, Mode=TwoWay}"
+                                            PageWidth="{Binding PageWidth}"
+                                            PageHeight="{Binding PageHeight}"
+                                            PageBackground="{Binding PageBackground}"
+                                            WorkspaceBackground="{Binding WorkspaceBackground}"
+                                            ShowGrid="{Binding ShowGrid}"
+                                            SnapEnabled="{Binding SnapEnabled}"
+                                            ShowAlignmentGuides="{Binding ShowAlignmentGuides}"
+                                            ShowPrintMargins="{Binding ShowPrintMargins}"
+                                            MarginLeft="{Binding MarginLeft}"
+                                            MarginTop="{Binding MarginTop}"
+                                            MarginRight="{Binding MarginRight}"
+                                            MarginBottom="{Binding MarginBottom}"/>
+            </Border>
 
             <!-- Resize handle: كانفاس ↔ مكتبة -->
             <Thumb Grid.Column="3"

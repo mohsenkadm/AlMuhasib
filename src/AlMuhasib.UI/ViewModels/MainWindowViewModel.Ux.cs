@@ -88,6 +88,13 @@ public partial class MainWindowViewModel
             var t when t == typeof(MaintenanceReportViewModel) => flags.TemplateMobileShop,
             var t when t == typeof(PriceQuotesReportViewModel) => flags.PriceQuotes,
             var t when t == typeof(MonthlyBusinessStoryViewModel) => flags.MonthlyBusinessStory,
+            var t when t == typeof(HrShiftsViewModel) => flags.HrManagement,
+            var t when t == typeof(HrAttendanceViewModel) => flags.HrManagement,
+            var t when t == typeof(HrLeavesViewModel) => flags.HrManagement,
+            var t when t == typeof(HrAdjustmentsViewModel) => flags.HrManagement,
+            var t when t == typeof(HrAdvanceSchedulesViewModel) => flags.HrManagement,
+            var t when t == typeof(HrPayrollViewModel) => flags.HrManagement,
+            var t when t == typeof(HrReportsViewModel) => flags.HrManagement,
             var t when t == typeof(PricingTypesViewModel) => flags.ProductPricingEnabled,
             var t when t == typeof(ProductPricingViewModel) => flags.ProductPricingEnabled,
             // Bulk sale-price update is permission-gated only (not multi-pricing feature).
@@ -209,11 +216,15 @@ public partial class MainWindowViewModel
             // لا تُدرج شاشات الميزات المعطّلة — حفظ التخصيص كان يضيفها لـ HiddenMenuScreens بالخطأ
             if (!IsFeatureFlagVisible(item, flags))
                 continue;
+            if (!item.IsVisible)
+                continue;
             // شاشات الميزات تظهر/تختفي مع العلم فقط — ليست ضمن تخصيص القائمة
             if (IsControlledByFeatureFlag(item))
                 continue;
 
             var key = GetMenuPreferenceKey(item);
+            if (MenuVisibilityOptions.Any(o => o.PreferenceKey == key))
+                continue;
             MenuVisibilityOptions.Add(new MenuVisibilityOption
             {
                 MenuItem = item,
@@ -386,7 +397,9 @@ public partial class MainWindowViewModel
         var type = ScreenPermissionRegistry.GetDefaultViewModelType(screenName);
         if (type is null) return;
 
-        var menu = FlattenMenuItems().FirstOrDefault(m => m.ScreenName == screenName && m.ViewModelType == type)
+        var menu = FlattenMenuItems().FirstOrDefault(m => m.ScreenName == screenName && m.ViewModelType == type && m.IsVisible)
+                   ?? FlattenMenuItems().FirstOrDefault(m => m.ScreenName == screenName && m.IsVisible)
+                   ?? FlattenMenuItems().FirstOrDefault(m => m.ScreenName == screenName && m.ViewModelType == type)
                    ?? FlattenMenuItems().FirstOrDefault(m => m.ScreenName == screenName);
         var title = menu?.Title ?? ScreenPermissionRegistry.GetLabel(screenName);
         var icon = menu?.Icon ?? PackIconKind.Application;

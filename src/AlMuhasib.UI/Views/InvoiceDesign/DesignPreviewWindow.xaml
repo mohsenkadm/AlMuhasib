@@ -21,7 +21,8 @@
         </Border>
         <ScrollViewer Background="#2B2F36" Padding="32" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <Border x:Name="PreviewHost" HorizontalAlignment="Center" VerticalAlignment="Top"
-                    Background="White" Effect="{StaticResource MaterialDesignShadowDepth2}">
+                    Background="White" FlowDirection="LeftToRight"
+                    Effect="{StaticResource MaterialDesignShadowDepth2}">
                 <ContentControl x:Name="PreviewContent"/>
             </Border>
         </ScrollViewer>

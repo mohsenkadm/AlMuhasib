@@ -1,0 +1,404 @@
+<UserControl x:Class="AlMuhasib.UI.Views.HrAttendanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:AlMuhasib.UI.Controls"
+             xmlns:behaviors="clr-namespace:AlMuhasib.UI.Behaviors"
+             Style="{StaticResource PageStyle}" FlowDirection="RightToLeft">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <ContextMenu x:Key="PageActionsMenu">
+            <MenuItem Header="تحديث" Command="{Binding ReloadCommand}">
+                <MenuItem.Icon><md:PackIcon Kind="Refresh" Width="16" Height="16"/></MenuItem.Icon>
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="حفظ حضور اليوم" Command="{Binding SaveCommand}">
+                <MenuItem.Icon><md:PackIcon Kind="ContentSave" Width="16" Height="16"/></MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+        <Style x:Key="AttendanceTimeBox" TargetType="TextBox" BasedOn="{StaticResource FilledTextBox}">
+            <Setter Property="Width" Value="92"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="StatusChipButton" TargetType="Button">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24" behaviors:PageContextMenuBehavior.Menu="{StaticResource PageActionsMenu}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,16">
+            <controls:AnimatedStatCard Title="حاضر" Value="{Binding KpiPresent}"
+                                       Icon="AccountCheck" IconBackground="{DynamicResource DashboardKpiGreenLightBrush}" IconForeground="#2E7D32" ValueForeground="#2E7D32"/>
+            <controls:AnimatedStatCard Title="متأخر" Value="{Binding KpiLate}"
+                                       Icon="ClockAlert" IconBackground="{DynamicResource DashboardKpiBlueLightBrush}" IconForeground="#EF6C00" ValueForeground="#EF6C00"/>
+            <controls:AnimatedStatCard Title="غائب" Value="{Binding KpiAbsent}"
+                                       Icon="AccountOff" IconBackground="{DynamicResource DashboardKpiRedLightBrush}" IconForeground="#C62828" ValueForeground="#C62828"/>
+            <controls:AnimatedStatCard Title="إجازة / عطلة" Value="{Binding KpiLeave}"
+                                       Icon="Beach" IconBackground="{DynamicResource DashboardKpiTealLightBrush}" IconForeground="#00796B" ValueForeground="#00796B"/>
+        </UniformGrid>
+
+        <md:Card Grid.Row="1" Style="{StaticResource ElevatedCard}" Padding="20" Margin="0,0,0,12">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <TextBlock Text="{Binding CounterText}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource PrimaryHueMidBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding SaveStateText}" DockPanel.Dock="Right" Foreground="#2E7D32" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <WrapPanel>
+                    <Button Command="{Binding PreviousDayCommand}" Style="{StaticResource FlatButton}" Margin="0,0,6,8" ToolTip="اليوم السابق">◀</Button>
+                    <DatePicker SelectedDate="{Binding SelectedDate}" Style="{StaticResource FilledDatePicker}" Width="170" Margin="0,0,6,8"/>
+                    <Button Command="{Binding NextDayCommand}" Style="{StaticResource FlatButton}" Margin="0,0,6,8" ToolTip="اليوم التالي">▶</Button>
+                    <Button Command="{Binding TodayCommand}" Style="{StaticResource FlatButton}" Margin="0,0,12,8">اليوم</Button>
+                    <TextBox md:HintAssist.Hint="بحث باسم الموظف..."
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FilledTextBox}" MinWidth="180" Margin="0,0,8,8"/>
+                    <ComboBox ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding StatusFilter}" DisplayMemberPath="Label"
+                              Style="{StaticResource FilledComboBox}" Width="140" Margin="0,0,8,8"/>
+                    <CheckBox Content="غير المسجلين فقط" IsChecked="{Binding UnrecordedOnly}" VerticalAlignment="Center" Margin="0,0,12,8"/>
+                    <Button Command="{Binding MarkAllPresentCommand}" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="0,0,8,8" IsEnabled="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="AccountCheck" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="بداية الشيفت للجميع" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding CopyFromYesterdayCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ContentCopy" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="نسخ من أمس"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding SaveCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8" IsEnabled="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ContentSave" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="حفظ"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ImportCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Fingerprint" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="استيراد بصمة"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ReloadCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Refresh" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="تحديث"/>
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Command="{Binding ShowDailyCommand}" Style="{StaticResource FlatButton}" Margin="0,0,6,0">يومي</Button>
+                    <Button Command="{Binding ShowWeeklyCommand}" Style="{StaticResource FlatButton}" Margin="0,0,6,0">أسبوعي</Button>
+                    <Button Command="{Binding ShowMonthlyCommand}" Style="{StaticResource FlatButton}">شهري</Button>
+                </StackPanel>
+            </StackPanel>
+        </md:Card>
+
+        <md:Card Grid.Row="2" Padding="16" Margin="0,0,0,8">
+            <md:Card.Style>
+                <Style TargetType="md:Card" BasedOn="{StaticResource ElevatedCard}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ViewMode}" Value="1"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <DataTrigger Binding="{Binding ViewMode}" Value="2"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </md:Card.Style>
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="وقت التسجيل" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,8"/>
+                    <md:TimePicker Is24Hours="True" SelectedTime="{Binding BulkPunchTime}" Width="150" Margin="0,0,8,8"
+                                   md:HintAssist.Hint="وقت واحد للجميع"/>
+                    <Button Command="{Binding UseCurrentPunchTimeCommand}" Style="{StaticResource FlatButton}" Margin="0,0,8,8">الآن</Button>
+                    <Button Command="{Binding ApplyBulkPunchCommand}" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="0,0,12,8"
+                            IsEnabled="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ClockOutline" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding ApplyPunchButtonText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding NextPunchHint}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                </WrapPanel>
+                <WrapPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding SelectedCount, StringFormat=محدد {0}}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Button Content="حاضر" Background="#2E7D32" Style="{StaticResource StatusChipButton}"
+                            Command="{Binding ApplyBulkStatusCommand}" CommandParameter="Present"/>
+                    <Button Content="متأخر" Background="#EF6C00" Style="{StaticResource StatusChipButton}"
+                            Command="{Binding ApplyBulkStatusCommand}" CommandParameter="Late"/>
+                    <Button Content="غائب" Background="#C62828" Style="{StaticResource StatusChipButton}"
+                            Command="{Binding ApplyBulkStatusCommand}" CommandParameter="Absent"/>
+                    <Button Content="إجازة" Background="#1565C0" Style="{StaticResource StatusChipButton}"
+                            Command="{Binding ApplyBulkStatusCommand}" CommandParameter="Leave"/>
+                    <Button Content="نصف يوم" Background="#6A1B9A" Style="{StaticResource StatusChipButton}"
+                            Command="{Binding ApplyBulkStatusCommand}" CommandParameter="HalfDay"/>
+                </WrapPanel>
+            </StackPanel>
+        </md:Card>
+
+        <Grid Grid.Row="3">
+            <md:Card Padding="0">
+                <md:Card.Style>
+                    <Style TargetType="md:Card" BasedOn="{StaticResource ElevatedCard}">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewMode}" Value="1"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding ViewMode}" Value="2"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </md:Card.Style>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <controls:ListTableHeaderBar Grid.Row="0" Title="حضور اليوم"
+                                                 TargetDataGrid="{Binding ElementName=AttendanceGrid}"
+                                                 ExportCommand="{Binding ExportCommand}"
+                                                 PrintCommand="{Binding PrintCommand}"
+                                                 ShowCardToggle="False"/>
+                    <DataGrid x:Name="AttendanceGrid" Grid.Row="1" ItemsSource="{Binding Rows}"
+                              AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single"
+                              HeadersVisibility="Column" Style="{StaticResource ModernDataGrid}"
+                              CanUserResizeColumns="True" FrozenColumnCount="2">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="58" MinWidth="58" CanUserResize="False">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox IsChecked="{Binding DataContext.SelectAll, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              HorizontalAlignment="Center"/>
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName, Mode=OneWay}" Width="*" MinWidth="140" IsReadOnly="True"/>
+                            <DataGridTemplateColumn Header="الشيفت" Width="140" MinWidth="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Left" Content="تعيين" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.OpenAssignShiftCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding MissingShift, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                    Style="{StaticResource FlatButton}" Height="26" Padding="8,0"/>
+                                            <TextBlock Text="{Binding ShiftName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="بداية الدوام" Width="118" MinWidth="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding CheckInText, UpdateSourceTrigger=LostFocus}"
+                                                 Tag="In" PreviewKeyDown="TimeBox_PreviewKeyDown" LostFocus="TimeBox_LostFocus"
+                                                 Style="{StaticResource AttendanceTimeBox}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="نهاية الدوام" Width="118" MinWidth="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding CheckOutText, UpdateSourceTrigger=LostFocus}"
+                                                 Tag="Out" PreviewKeyDown="TimeBox_PreviewKeyDown" LostFocus="TimeBox_LostFocus"
+                                                 Style="{StaticResource AttendanceTimeBox}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="الحالة" Width="110" MinWidth="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding StatusColor}" CornerRadius="8" Padding="10,3"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontSize="12" HorizontalAlignment="Center"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="تأخير" Binding="{Binding LateMinutes, Mode=OneWay}" Width="70" MinWidth="60" IsReadOnly="True"/>
+                            <DataGridTemplateColumn Header="تسجيل الحالة" Width="280" MinWidth="250">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Button Content="حاضر" Background="#2E7D32" Style="{StaticResource StatusChipButton}"
+                                                    Command="{Binding DataContext.MarkPresentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/>
+                                            <Button Content="متأخر" Background="#EF6C00" Style="{StaticResource StatusChipButton}"
+                                                    Command="{Binding DataContext.MarkLateCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/>
+                                            <Button Content="غائب" Background="#C62828" Style="{StaticResource StatusChipButton}"
+                                                    Command="{Binding DataContext.MarkAbsentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/>
+                                            <Button Content="إجازة" Background="#1565C0" Style="{StaticResource StatusChipButton}"
+                                                    Command="{Binding DataContext.MarkLeaveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/>
+                                            <Button Content="نصف" Background="#6A1B9A" Style="{StaticResource StatusChipButton}"
+                                                    Command="{Binding DataContext.MarkHalfDayCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="مسح" Width="64" MinWidth="64">
+                                <DataGridTemplateColumn.CellStyle>
+                                    <Style TargetType="DataGridCell" BasedOn="{StaticResource TableActionsCellStyle}"/>
+                                </DataGridTemplateColumn.CellStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.ClearRowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}" Style="{StaticResource TableEditIconButton}" ToolTip="إرجاع الصف إلى غير مسجل">
+                                            <md:PackIcon Kind="BackupRestore" Width="18" Height="18"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:PaginationBar Grid.Row="2"/>
+                </Grid>
+            </md:Card>
+
+            <md:Card Padding="0">
+                <md:Card.Style>
+                    <Style TargetType="md:Card" BasedOn="{StaticResource ElevatedCard}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewMode}" Value="1"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </md:Card.Style>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="العرض الأسبوعي — اضغط الخلية لتبديل الحالة" FontWeight="SemiBold" Margin="16,10"/>
+                    <ItemsControl ItemsSource="{Binding WeekRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="8,4">
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding EmployeeName}" Width="140" VerticalAlignment="Center"/>
+                                    <ItemsControl ItemsSource="{Binding Days}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="7"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Margin="2" Padding="6,8"
+                                                        Command="{Binding DataContext.CycleWeekCellCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Date, StringFormat=dd/MM}" FontSize="10" HorizontalAlignment="Center"/>
+                                                        <Border Background="{Binding StatusColor}" CornerRadius="6" Padding="4,2">
+                                                            <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontSize="11" HorizontalAlignment="Center"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </md:Card>
+
+            <md:Card Padding="0">
+                <md:Card.Style>
+                    <Style TargetType="md:Card" BasedOn="{StaticResource ElevatedCard}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewMode}" Value="2"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </md:Card.Style>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="ملخص الشهر قبل توليد الرواتب" FontWeight="SemiBold" Margin="16,10"/>
+                    <DataGrid ItemsSource="{Binding MonthRows}" AutoGenerateColumns="False" IsReadOnly="True" Style="{StaticResource ModernDataGrid}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*"/>
+                            <DataGridTextColumn Header="حضور" Binding="{Binding PresentDays}" Width="70"/>
+                            <DataGridTextColumn Header="تأخير" Binding="{Binding LateCount}" Width="70"/>
+                            <DataGridTextColumn Header="دقائق" Binding="{Binding LateMinutes}" Width="70"/>
+                            <DataGridTextColumn Header="غياب" Binding="{Binding AbsenceDays}" Width="70"/>
+                            <DataGridTextColumn Header="إجازة" Binding="{Binding LeaveDays}" Width="70"/>
+                            <DataGridTextColumn Header="إضافي" Binding="{Binding OvertimeHours}" Width="70"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </md:Card>
+        </Grid>
+
+        <md:Card Grid.Row="4" Margin="0,12,0,0" Padding="16" Style="{StaticResource ElevatedCard}"
+                 Visibility="{Binding ShowAssignShift, Converter={StaticResource BoolToVis}}">
+            <WrapPanel>
+                <TextBlock Text="{Binding MissingShiftRow.EmployeeName, StringFormat=تعيين شيفت لـ {0}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ComboBox ItemsSource="{Binding ShiftChoices}" SelectedItem="{Binding AssignShiftChoice}" DisplayMemberPath="Name" Width="180" Margin="0,0,8,0"/>
+                <Button Command="{Binding AssignMissingShiftCommand}" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0">تعيين</Button>
+            </WrapPanel>
+        </md:Card>
+
+        <md:Card Grid.Row="4" Margin="0,12,0,0" Padding="16" Style="{StaticResource ElevatedCard}"
+                 Visibility="{Binding ShowImportMapping, Converter={StaticResource BoolToVis}}">
+            <WrapPanel>
+                <TextBlock Text="تعيين أعمدة ملف البصمة" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ComboBox ItemsSource="{Binding ImportColumns}" SelectedItem="{Binding IdentityColumn}" DisplayMemberPath="Label"
+                          Width="140" Margin="0,0,8,0" md:HintAssist.Hint="رقم البصمة / الاسم"/>
+                <ComboBox ItemsSource="{Binding ImportColumns}" SelectedItem="{Binding DateColumn}" DisplayMemberPath="Label"
+                          Width="140" Margin="0,0,8,0" md:HintAssist.Hint="التاريخ"/>
+                <ComboBox ItemsSource="{Binding ImportColumns}" SelectedItem="{Binding TimeColumn}" DisplayMemberPath="Label"
+                          Width="140" Margin="0,0,8,0" md:HintAssist.Hint="الوقت"/>
+                <Button Command="{Binding PreviewMappedImportCommand}" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="0,0,8,0">معاينة</Button>
+                <Button Command="{Binding CancelImportCommand}" Style="{StaticResource FlatButton}">إلغاء</Button>
+            </WrapPanel>
+        </md:Card>
+
+        <md:Card Grid.Row="5" Margin="0,12,0,0" Padding="0" Style="{StaticResource ElevatedCard}"
+                 Visibility="{Binding ShowImport, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,12">
+                    <TextBlock Text="معاينة مجمّعة: أول بصمة دخول وآخر بصمة خروج — يمكن تعديل الأوقات قبل الحفظ" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <Button Command="{Binding CommitImportCommand}" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="ContentSave" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Text="حفظ الصفوف المطابقة" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding CancelImportCommand}" Style="{StaticResource FlatButton}">إغلاق المعاينة</Button>
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding ImportPreview}" AutoGenerateColumns="False" Height="180"
+                          Style="{StaticResource ModernDataGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*"/>
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date, StringFormat=yyyy/MM/dd}" Width="110" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="دخول" Binding="{Binding CheckIn, StringFormat=HH:mm}" Width="80"/>
+                        <DataGridTextColumn Header="خروج" Binding="{Binding CheckOut, StringFormat=HH:mm}" Width="80"/>
+                        <DataGridTextColumn Header="عدد البصمات" Binding="{Binding PunchCount}" Width="90" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Error}" Width="*" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </md:Card>
+    </Grid>
+</UserControl>

@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using AlMuhasib.UI.Models.InvoiceDesign;
+using AlMuhasib.UI.Services.InvoiceDesign;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AlMuhasib.UI.ViewModels.InvoiceDesign;
@@ -8,9 +11,12 @@ public partial class DesignElementViewModel : ObservableObject
 {
     public DesignElement Model { get; }
 
+    private bool _syncingColumns;
+
     public DesignElementViewModel(DesignElement model)
     {
         Model = model;
+        Columns.CollectionChanged += OnColumnsChanged;
         SyncColumnsFromModel();
     }
 
@@ -247,6 +253,24 @@ public partial class DesignElementViewModel : ObservableObject
         set { if (Model.ShowTableHeader != value) { Model.ShowTableHeader = value; OnPropertyChanged(); NotifyGeometryChanged(); } }
     }
 
+    public string CellForeground
+    {
+        get => Model.CellForeground;
+        set { if (Model.CellForeground != value) { Model.CellForeground = value; OnPropertyChanged(); NotifyGeometryChanged(); } }
+    }
+
+    public bool ShowVerticalGrid
+    {
+        get => Model.ShowVerticalGrid;
+        set { if (Model.ShowVerticalGrid != value) { Model.ShowVerticalGrid = value; OnPropertyChanged(); NotifyGeometryChanged(); } }
+    }
+
+    public string TableStyleId
+    {
+        get => Model.TableStyleId;
+        set { if (Model.TableStyleId != value) { Model.TableStyleId = value; OnPropertyChanged(); } }
+    }
+
     public ObservableCollection<TableColumnDefinition> Columns { get; } = [];
 
     public bool IsTextLike => Type is DesignElementType.Text or DesignElementType.Heading
@@ -285,15 +309,60 @@ public partial class DesignElementViewModel : ObservableObject
 
     public void SyncColumnsFromModel()
     {
+        _syncingColumns = true;
+        foreach (var col in Columns)
+            col.PropertyChanged -= OnColumnPropertyChanged;
         Columns.Clear();
         foreach (var col in Model.Columns)
+        {
+            HookColumn(col);
             Columns.Add(col);
+        }
+        _syncingColumns = false;
     }
 
     public void SyncColumnsToModel()
     {
         Model.Columns = Columns.ToList();
         NotifyGeometryChanged();
+    }
+
+    private void OnColumnsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+        {
+            foreach (TableColumnDefinition col in e.OldItems)
+                col.PropertyChanged -= OnColumnPropertyChanged;
+        }
+
+        if (e.NewItems is not null)
+        {
+            foreach (TableColumnDefinition col in e.NewItems)
+                HookColumn(col);
+        }
+
+        // Column add/remove/reorder is committed by the designer commands.
+    }
+
+    private void HookColumn(TableColumnDefinition col)
+    {
+        col.PropertyChanged -= OnColumnPropertyChanged;
+        col.PropertyChanged += OnColumnPropertyChanged;
+    }
+
+    private void OnColumnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_syncingColumns)
+            return;
+
+        if (e.PropertyName == nameof(TableColumnDefinition.FieldKey) && sender is TableColumnDefinition column)
+        {
+            _syncingColumns = true;
+            InvoiceTableFields.ApplyFieldDefaults(column);
+            _syncingColumns = false;
+        }
+
+        SyncColumnsToModel();
     }
 
     public void RaiseAll()

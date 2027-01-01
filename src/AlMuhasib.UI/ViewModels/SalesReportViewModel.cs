@@ -313,7 +313,11 @@ public partial class SalesReportViewModel : ReportViewModelBase
                     item.CustomFieldsJson),
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
-                TotalPrice = item.TotalPrice
+                TotalPrice = item.TotalPrice,
+                DiscountPercent = item.DiscountPercent,
+                DiscountAmount = item.DiscountAmount,
+                WarehouseName = item.Warehouse?.Name ?? invoice.Warehouse?.Name,
+                UnitName = InvoiceCustomFieldsHelper.GetUnitName(item.CustomFieldsJson)
             }).ToList()
         };
 

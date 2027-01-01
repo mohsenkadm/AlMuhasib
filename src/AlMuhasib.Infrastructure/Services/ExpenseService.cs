@@ -181,6 +181,12 @@ public class ExpenseService : IExpenseService
             if (expense.IsDeleted)
                 return;
 
+            var linkedToPayroll = await context.HrPayrollPayments
+                .IgnoreQueryFilters()
+                .AnyAsync(p => p.ExpenseId == id && !p.IsReversed && !p.IsDeleted);
+            if (linkedToPayroll)
+                throw new InvalidOperationException("هذا مرتبط بتسديد راتب — ألغِ التسديد من كشف الرواتب");
+
             var username = _currentUserService.Username;
             var cashBox = await context.CashBoxes.FindAsync(expense.CashBoxId)
                 ?? throw new InvalidOperationException("القاصة غير موجودة");
