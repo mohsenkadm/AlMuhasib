@@ -44,9 +44,14 @@ $widgetHostOut = Join-Path $root "publish\widgethost-sc"
 if (Test-Path $widgetHostOut) { Remove-Item $widgetHostOut -Recurse -Force }
 New-Item -ItemType Directory -Path $widgetHostOut | Out-Null
 Write-Host "Publishing self-contained Qaid.WidgetHost ..." -ForegroundColor Cyan
-dotnet publish $widgetHostProject -c Release -r win-x64 --self-contained true -o $widgetHostOut
+dotnet publish $widgetHostProject -c Release -r win-x64 --self-contained true -o $widgetHostOut `
+    /p:Version=$Version /p:AssemblyVersion=$Version.0 /p:FileVersion=$Version.0
 if ($LASTEXITCODE -ne 0) { throw "widget host publish failed" }
-Copy-Item (Join-Path $widgetHostOut "*") $publishDir -Force
+# Copy ONLY widget-host files. Copying the whole folder overwrites AlMuhasib.Core/Infrastructure
+# with 1.0.0.0 builds and the desktop app fails to start after update.
+Get-ChildItem -Path $widgetHostOut -File | Where-Object { $_.Name -like "Qaid.WidgetHost.*" } | ForEach-Object {
+    Copy-Item $_.FullName (Join-Path $publishDir $_.Name) -Force
+}
 
 # Force self-contained single-file updater into the publish folder (must not need machine-wide .NET).
 $updaterProject = Join-Path $root "src\AlMuhasib.Updater\AlMuhasib.Updater.csproj"
@@ -69,6 +74,17 @@ if ($updaterInfo.Length -lt 5MB) {
     throw "AlMuhasib.Updater.exe looks framework-dependent ($([math]::Round($updaterInfo.Length/1KB)) KB)."
 }
 Write-Host "Updater OK: $([math]::Round($updaterInfo.Length/1MB,1)) MB" -ForegroundColor Green
+
+$expectedAsm = [version]"$Version.0"
+foreach ($dllName in @("AlMuhasib.dll", "AlMuhasib.Core.dll", "AlMuhasib.Infrastructure.dll", "AlMuhasib.Shared.dll", "AlMuhasib.Sync.dll", "Qaid.Widgets.dll")) {
+    $dllPath = Join-Path $publishDir $dllName
+    if (-not (Test-Path $dllPath)) { throw "Missing publish assembly: $dllName" }
+    $actualAsm = [System.Reflection.AssemblyName]::GetAssemblyName($dllPath).Version
+    if ($actualAsm -ne $expectedAsm) {
+        throw "Assembly version mismatch: $dllName is $actualAsm but UI expects $expectedAsm. Refusing to ship a broken update."
+    }
+}
+Write-Host "Assembly versions OK: $expectedAsm" -ForegroundColor Green
 
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipPath -CompressionLevel Optimal

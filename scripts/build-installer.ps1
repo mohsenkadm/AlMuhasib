@@ -40,9 +40,13 @@ $widgetHostOut = Join-Path $root "publish\widgethost-sc"
 if (Test-Path $widgetHostOut) { Remove-Item $widgetHostOut -Recurse -Force }
 New-Item -ItemType Directory -Path $widgetHostOut | Out-Null
 Write-Host "Publishing self-contained Qaid.WidgetHost ..." -ForegroundColor Cyan
-dotnet publish $widgetHostProject -c Release -r win-x64 --self-contained true -o $widgetHostOut
+dotnet publish $widgetHostProject -c Release -r win-x64 --self-contained true -o $widgetHostOut `
+    /p:Version=$Version /p:AssemblyVersion=$Version.0 /p:FileVersion=$Version.0
 if ($LASTEXITCODE -ne 0) { throw "widget host publish failed" }
-Copy-Item (Join-Path $widgetHostOut "*") $publishPath -Force
+# Copy ONLY widget-host files so shared libraries keep the UI assembly version.
+Get-ChildItem -Path $widgetHostOut -File | Where-Object { $_.Name -like "Qaid.WidgetHost.*" } | ForEach-Object {
+    Copy-Item $_.FullName (Join-Path $publishPath $_.Name) -Force
+}
 
 $updaterProject = Join-Path $root "src\AlMuhasib.Updater\AlMuhasib.Updater.csproj"
 $updaterOut = Join-Path $root "publish\updater-sc"
@@ -61,6 +65,17 @@ $updaterInfo = Get-Item (Join-Path $publishPath "AlMuhasib.Updater.exe")
 if ($updaterInfo.Length -lt 5MB) {
     throw "AlMuhasib.Updater.exe looks framework-dependent ($([math]::Round($updaterInfo.Length/1KB)) KB)."
 }
+
+$expectedAsm = [version]"$Version.0"
+foreach ($dllName in @("AlMuhasib.dll", "AlMuhasib.Core.dll", "AlMuhasib.Infrastructure.dll", "AlMuhasib.Shared.dll", "AlMuhasib.Sync.dll", "Qaid.Widgets.dll")) {
+    $dllPath = Join-Path $publishPath $dllName
+    if (-not (Test-Path $dllPath)) { throw "Missing publish assembly: $dllName" }
+    $actualAsm = [System.Reflection.AssemblyName]::GetAssemblyName($dllPath).Version
+    if ($actualAsm -ne $expectedAsm) {
+        throw "Assembly version mismatch: $dllName is $actualAsm but UI expects $expectedAsm. Refusing to ship a broken installer."
+    }
+}
+Write-Host "Assembly versions OK: $expectedAsm" -ForegroundColor Green
 
 function Get-RemoteFile {
     param(
