@@ -10,9 +10,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <NoWarn>NU1701</NoWarn>
-     <Version>1.14.59</Version>
-    <AssemblyVersion>1.14.59.0</AssemblyVersion>
-    <FileVersion>1.14.59.0</FileVersion>
+     <Version>1.14.60</Version>
+    <AssemblyVersion>1.14.60.0</AssemblyVersion>
+    <FileVersion>1.14.60.0</FileVersion>
     <ApplicationIcon>Assets\Brand\qayd-icon.ico</ApplicationIcon>
   </PropertyGroup>
 

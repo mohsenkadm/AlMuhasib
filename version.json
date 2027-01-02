@@ -1,11 +1,11 @@
 ﻿{
-    "version":  "1.14.59",
+    "version":  "1.14.60",
     "releaseDate":  "2027-01-02",
-    "downloadUrl":  "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.59/AlMuhasib-1.14.59.zip",
-    "installerUrl":  "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.59/Qayd-Setup-1.14.59.exe",
-    "sha256":  "A9B7AE94D9D938CF58DF71523F6E25E9934873233CF49630C32C46C813C537D6",
-    "sizeBytes":  193740679,
-    "releaseNotes":  "إصلاح تعطل التشغيل بعد تحديث 1.14.58 — تحديث اختياري آمن بدون تأثير على كونكشن العملاء الحاليين",
+    "downloadUrl":  "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.60/AlMuhasib-1.14.60.zip",
+    "installerUrl":  "https://github.com/mohsenkadm/AlMuhasib/releases/download/v1.14.60/Qayd-Setup-1.14.60.exe",
+    "sha256":  "1355EB9D1AEFAC9199A32B1BB63DE9146CF7C37BBA3AE2647BBCA1FDA8F71DE5",
+    "sizeBytes":  193740860,
+    "releaseNotes":  "إصلاح الاتصال بقاعدة LocalDB بعد التحديث من 1.14.57 إلى 1.14.59 — البيانات والكونكشن يبقيان كما هما",
     "isMandatory":  false,
     "minSupportedVersion":  "1.0.0"
 }

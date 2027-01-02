@@ -104,6 +104,17 @@ begin
   StringChange(Result, '\', '\\');
 end;
 
+procedure SaveAppSettingsUtf8(const FileName, Content: string);
+var
+  Lines: TArrayOfString;
+begin
+  { ANSI SaveStringToFile turns Arabic folder names such as قيد into ???. }
+  SetArrayLength(Lines, 1);
+  Lines[0] := Content;
+  if not SaveStringsToUTF8File(FileName, Lines, False) then
+    SaveStringToFile(FileName, Content, False);
+end;
+
 function IsSuccessExitCode(const Code: Integer): Boolean;
 begin
   { 0=ok, 3010/1641=reboot required, 1638=newer/same product already installed }
@@ -491,11 +502,11 @@ begin
   begin
     Content := string(ContentA);
     StringChange(Content, '{DATA_DIRECTORY}', DataDirJson);
-    SaveStringToFile(TargetPath, Content, False);
+    SaveAppSettingsUtf8(TargetPath, Content);
   end
   else
   begin
-    SaveStringToFile(TargetPath,
+    SaveAppSettingsUtf8(TargetPath,
       '{' + #13#10 +
       '  "Installation": {' + #13#10 +
       '    "DataDirectory": "' + DataDirJson + '"' + #13#10 +
@@ -503,7 +514,7 @@ begin
       '  "ConnectionStrings": {' + #13#10 +
       '    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=AlMuhasibDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"' + #13#10 +
       '  }' + #13#10 +
-      '}', False);
+      '}');
   end;
 end;
 
